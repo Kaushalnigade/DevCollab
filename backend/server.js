@@ -8,7 +8,7 @@ const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
-connectDB();
+connectDB();    //Connect backend to MongoDB 
 
 app.use(express.json()); //Reads the data from the frontend 
 
