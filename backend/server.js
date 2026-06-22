@@ -1,7 +1,8 @@
-require("dotenv").config();            //Main thing of the File is to Start Express Server
+               //Main thing of the File is to Start Express Server
+require("dotenv").config();    //Loads the Environemnt Variable 
 
-const express = require("express");
-const connectDB = require("./config/db");
+const express = require("express"); //Creates a backend Server
+const connectDB = require("./config/db"); //Create --> Runs MongoDB connection & connect to MongoDB atlas
 
 const authRoutes = require("./routes/authRoutes");
 
@@ -9,7 +10,7 @@ const app = express();
 
 connectDB();
 
-app.use(express.json());
+app.use(express.json()); //Reads the data from the frontend 
 
 app.use("/api/auth", authRoutes);
 
@@ -19,6 +20,6 @@ app.get("/", (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+app.listen(PORT, () => {     //Start Server 
   console.log(`Server running on port ${PORT}`);
 });
