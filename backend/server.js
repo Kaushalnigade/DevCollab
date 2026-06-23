@@ -6,6 +6,8 @@ const connectDB = require("./config/db"); //Create --> Runs MongoDB connection &
 
 const authRoutes = require("./routes/authRoutes");
 
+const teamRoutes = require("./routes/teamRoutes");
+
 const app = express();
 
 connectDB();    //Connect backend to MongoDB 
