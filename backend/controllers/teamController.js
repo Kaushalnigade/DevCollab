@@ -1,0 +1,36 @@
+const Team = require("../models/Team");
+
+const createTeam = async (req, res) => {
+  try {
+    const { name } = req.body;
+
+    const team = await Team.create({
+      name,
+      createdBy: req.user._id,
+      members: [req.user._id],
+    });
+
+    res.status(201).json(team);
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+const getTeams = async (req, res) => {
+  try {
+    const teams = await Team.find();
+
+    res.status(200).json(teams);
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+module.exports = {
+  createTeam,
+  getTeams,
+};
