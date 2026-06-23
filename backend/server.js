@@ -16,6 +16,8 @@ app.use(express.json()); //Reads the data from the frontend
 
 app.use("/api/auth", authRoutes);
 
+app.use("/api/teams", teamRoutes);
+
 app.get("/", (req, res) => {
   res.send("DevCollab Backend Running");
 });
