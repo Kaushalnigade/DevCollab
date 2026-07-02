@@ -5,6 +5,7 @@ const {
   getTeams,
   getTeamById,
   updateTeam,
+  deleteTeam,
 } = require("../controllers/teamController");
 
 const { protect } = require("../middleware/authMiddleware");
@@ -18,5 +19,7 @@ router.get("/", protect, getTeams);
 router.get("/:id", protect, getTeamById);
 
 router.patch("/:id", protect, updateTeam);
+
+router.delete("/:id", protect, deleteTeam);
 
 module.exports = router;

@@ -103,4 +103,5 @@ module.exports = {
   getTeams,
   getTeamById,
   updateTeam,
+  deleteTeam,
 };
