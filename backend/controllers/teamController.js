@@ -76,6 +76,28 @@ const updateTeam = async (req, res) => {
   }
 };
 
+const deleteTeam = async (req, res) => {
+  try {
+    const team = await Team.findById(req.params.id);
+
+    if (!team) {
+      return res.status(404).json({
+        message: "Team not found",
+      });
+    }
+
+    await team.deleteOne();
+
+    res.status(200).json({
+      message: "Team Deleted Successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createTeam,
   getTeams,
