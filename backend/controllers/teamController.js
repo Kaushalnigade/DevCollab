@@ -98,10 +98,54 @@ const deleteTeam = async (req, res) => {
   }
 };
 
+const addMember = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    const team = await Team.findById(req.params.id);
+
+    if (!team) {
+      return res.status(404).json({
+        message: "Team not found",
+      });
+    }
+
+    const User = require("../models/User");
+
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    if (team.members.includes(user._id)) {
+      return res.status(400).json({
+        message: "User already in team",
+      });
+    }
+
+    team.members.push(user._id);
+
+    await team.save();
+
+    res.status(200).json({
+      message: "Member Added Successfully",
+      team,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createTeam,
   getTeams,
   getTeamById,
   updateTeam,
   deleteTeam,
+  addMember,
 };
