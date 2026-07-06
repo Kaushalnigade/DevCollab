@@ -141,6 +141,58 @@ const addMember = async (req, res) => {
   }
 };
 
+const removeMember = async (req, res) => {
+  try {
+    const team = await Team.findById(req.params.id);
+
+    if (!team) {
+      return res.status(404).json({
+        message: "Team not found",
+      });
+    }
+
+    // Only creator can remove members
+    if (team.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "Only team creator can remove members",
+      });
+    }
+
+    const memberId = req.params.memberId;
+
+    // Creator cannot remove themselves
+    if (team.createdBy.toString() === memberId) {
+      return res.status(400).json({
+        message: "Team creator cannot remove themselves",
+      });
+    }
+
+    // Check if member exists in team
+    if (!team.members.includes(memberId)) {
+      return res.status(404).json({
+        message: "Member not found in team",
+      });
+    }
+
+    // Remove member
+    team.members = team.members.filter(
+      (member) => member.toString() !== memberId
+    );
+
+    await team.save();
+
+    res.status(200).json({
+      message: "Member removed successfully",
+      team,
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createTeam,
   getTeams,
@@ -148,4 +200,5 @@ module.exports = {
   updateTeam,
   deleteTeam,
   addMember,
+  removeMember,
 };

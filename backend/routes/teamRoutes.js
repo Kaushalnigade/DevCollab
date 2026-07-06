@@ -7,6 +7,7 @@ const {
   updateTeam,
   deleteTeam,
   addMember,
+  removeMember,
 } = require("../controllers/teamController");
 
 const { protect } = require("../middleware/authMiddleware");
@@ -24,5 +25,7 @@ router.patch("/:id", protect, updateTeam);
 router.delete("/:id", protect, deleteTeam);
 
 router.post("/:id/members", protect, addMember);
+
+router.delete("/:id/members/:memberId", protect, removeMember);
 
 module.exports = router;
