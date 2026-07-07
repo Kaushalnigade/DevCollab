@@ -8,6 +8,8 @@ const authRoutes = require("./routes/authRoutes");
 
 const teamRoutes = require("./routes/teamRoutes");
 
+const invitationRoutes = require("./routes/invitationRoutes");
+
 const app = express();
 
 connectDB();    //Connect backend to MongoDB 
@@ -17,6 +19,8 @@ app.use(express.json()); //Reads the data from the frontend
 app.use("/api/auth", authRoutes);
 
 app.use("/api/teams", teamRoutes);
+
+app.use("/api/invitations", invitationRoutes);
 
 app.get("/", (req, res) => {
   res.send("DevCollab Backend Running");
