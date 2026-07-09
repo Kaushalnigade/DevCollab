@@ -164,4 +164,5 @@ const rejectInvitation = async (req, res) => {
 module.exports = {
   sendInvitation,
   acceptInvitation,
+  rejectInvitation,
 };
