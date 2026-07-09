@@ -121,6 +121,46 @@ const acceptInvitation = async (req, res) => {
   }
 };
 
+const rejectInvitation = async (req, res) => {
+  try {
+    const invitation = await Invitation.findById(req.params.id);
+
+    if (!invitation) {
+      return res.status(404).json({
+        message: "Invitation not found",
+      });
+    }
+
+    // Only the receiver can reject the invitation
+    if (invitation.receiver.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "You are not authorized to reject this invitation",
+      });
+    }
+
+    // Invitation must be pending
+    if (invitation.status !== "pending") {
+      return res.status(400).json({
+        message: "Invitation already processed",
+      });
+    }
+
+    invitation.status = "rejected";
+
+    await invitation.save();
+
+    res.status(200).json({
+      message: "Invitation rejected successfully",
+      invitation,
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   sendInvitation,
   acceptInvitation,
