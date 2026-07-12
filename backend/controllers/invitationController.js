@@ -161,8 +161,27 @@ const rejectInvitation = async (req, res) => {
   }
 };
 
+const getPendingInvitations = async (req, res) => {
+  try {
+    const invitations = await Invitation.find({
+      receiver: req.user._id,
+      status: "pending",
+    })
+      .populate("team", "name")
+      .populate("sender", "name email");
+
+    res.status(200).json(invitations);
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   sendInvitation,
   acceptInvitation,
   rejectInvitation,
+  getPendingInvitations,
 };
