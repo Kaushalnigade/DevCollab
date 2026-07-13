@@ -24,6 +24,8 @@ app.use("/api/teams", teamRoutes);
 
 app.use("/api/invitations", invitationRoutes);
 
+app.use("/api/projects", projectRoutes);
+
 app.get("/", (req, res) => {
   res.send("DevCollab Backend Running");
 });
