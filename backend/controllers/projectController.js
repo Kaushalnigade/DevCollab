@@ -62,7 +62,38 @@ const getProjects = async (req, res) => {
   }
 };
 
+const getProjectById = async (req, res) => {
+  try {
+
+    const project = await Project.findById(req.params.id)
+      .populate("team", "name")
+      .populate("createdBy", "name email");
+
+    if (!project) {
+      return res.status(404).json({
+        message: "Project not found",
+      });
+    }
+
+    const team = await Team.findById(project.team._id);
+
+    if (!team.members.includes(req.user._id)) {
+      return res.status(403).json({
+        message: "You are not authorized to view this project",
+      });
+    }
+
+    res.status(200).json(project);
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createProject,
   getProjects,
+  getProjectById,
 };
