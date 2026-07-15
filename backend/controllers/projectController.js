@@ -92,8 +92,57 @@ const getProjectById = async (req, res) => {
   }
 };
 
+const updateProject = async (req, res) => {
+  try {
+    const { name, description } = req.body;
+
+    const project = await Project.findById(req.params.id);
+
+    if (!project) {
+      return res.status(404).json({
+        message: "Project not found",
+      });
+    }
+
+    const team = await Team.findById(project.team);
+
+    if (!team) {
+      return res.status(404).json({
+        message: "Team not found",
+      });
+    }
+
+    if (!team.members.includes(req.user._id)) {
+      return res.status(403).json({
+        message: "You are not authorized to update this project",
+      });
+    }
+
+    if (name) {
+      project.name = name;
+    }
+
+    if (description) {
+      project.description = description;
+    }
+
+    await project.save();
+
+    res.status(200).json({
+      message: "Project updated successfully",
+      project,
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createProject,
   getProjects,
   getProjectById,
+  updateProject,
 };
