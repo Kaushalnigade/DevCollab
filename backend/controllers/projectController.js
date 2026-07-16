@@ -140,9 +140,47 @@ const updateProject = async (req, res) => {
   }
 };
 
+const deleteProject = async (req, res) => {
+  try {
+    const project = await Project.findById(req.params.id);
+
+    if (!project) {
+      return res.status(404).json({
+        message: "Project not found",
+      });
+    }
+
+    const team = await Team.findById(project.team);
+
+    if (!team) {
+      return res.status(404).json({
+        message: "Team not found",
+      });
+    }
+
+    if (!team.members.includes(req.user._id)) {
+      return res.status(403).json({
+        message: "You are not authorized to delete this project",
+      });
+    }
+
+    await Project.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({
+      message: "Project deleted successfully",
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createProject,
   getProjects,
   getProjectById,
   updateProject,
+  deleteProject,
 };
