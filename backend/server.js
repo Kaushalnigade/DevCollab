@@ -6,6 +6,7 @@ const connectDB = require("./config/db"); //Create --> Runs MongoDB connection &
 
 const authRoutes = require("./routes/authRoutes");
 
+const reviewRoutes = require("./routes/reviewRoutes");
 const teamRoutes = require("./routes/teamRoutes");
 
 const invitationRoutes = require("./routes/invitationRoutes");
@@ -24,7 +25,7 @@ app.use("/api/teams", teamRoutes);
 
 app.use("/api/invitations", invitationRoutes);
 
-app.use("/api/projects", projectRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 app.use("/api/projects", projectRoutes);
 
