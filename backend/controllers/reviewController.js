@@ -56,7 +56,29 @@ const getReviews = async (req, res) => {
   }
 };
 
+const getReviewById = async (req, res) => {
+  try {
+    const review = await Review.findById(req.params.id)
+      .populate("createdBy", "name email")
+      .populate("project", "name description");
+
+    if (!review) {
+      return res.status(404).json({
+        message: "Review not found",
+      });
+    }
+
+    res.status(200).json(review);
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createReview,
   getReviews,
+  getReviewById,
 };
