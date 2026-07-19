@@ -77,6 +77,37 @@ const getReviewById = async (req, res) => {
   }
 };
 
+const updateReviewStatus = async (req, res) => {
+  try {
+    const { status } = req.body;
+
+    const review = await Review.findById(req.params.id);
+
+    if (!review) {
+      return res.status(404).json({
+        message: "Review not found",
+      });
+    }
+
+    if (!["Open", "Approved", "Changes Requested"].includes(status)) {
+      return res.status(400).json({
+        message: "Invalid status",
+      });
+    }
+
+    review.status = status;
+
+    await review.save();
+
+    res.status(200).json(review);
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createReview,
   getReviews,
