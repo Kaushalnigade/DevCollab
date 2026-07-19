@@ -112,4 +112,5 @@ module.exports = {
   createReview,
   getReviews,
   getReviewById,
+  updateReviewStatus,
 };

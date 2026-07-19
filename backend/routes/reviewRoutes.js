@@ -2,7 +2,8 @@ const express = require("express");
 
 const { createReview,
         getReviews,
-        getReviewById
+        getReviewById,
+        updateReviewStatus,
         } = require("../controllers/reviewController");
 
 const { protect } = require("../middleware/authMiddleware");
@@ -14,5 +15,7 @@ router.post("/", protect, createReview);
 router.get("/project/:projectId", protect, getReviews);
 
 router.get("/:id", protect, getReviewById);
+
+router.patch("/:id/status", protect, updateReviewStatus);
 
 module.exports = router;
