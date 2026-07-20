@@ -136,4 +136,5 @@ module.exports = {
   getReviews,
   getReviewById,
   updateReviewStatus,
+  deleteReview,
 };
