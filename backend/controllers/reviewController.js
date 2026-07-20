@@ -108,6 +108,29 @@ const updateReviewStatus = async (req, res) => {
   }
 };
 
+const deleteReview = async (req, res) => {
+  try {
+    const review = await Review.findById(req.params.id);
+
+    if (!review) {
+      return res.status(404).json({
+        message: "Review not found",
+      });
+    }
+
+    await Review.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({
+      message: "Review deleted successfully",
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createReview,
   getReviews,
