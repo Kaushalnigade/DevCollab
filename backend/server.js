@@ -13,6 +13,8 @@ const invitationRoutes = require("./routes/invitationRoutes");
 
 const projectRoutes = require("./routes/projectRoutes");
 
+const commentRoutes = require("./routes/commentRoutes");
+
 const app = express();
 
 connectDB();    //Connect backend to MongoDB 
