@@ -31,6 +31,8 @@ app.use("/api/reviews", reviewRoutes);
 
 app.use("/api/projects", projectRoutes);
 
+app.use("/api/comments", commentRoutes);
+
 app.get("/", (req, res) => {
   res.send("DevCollab Backend Running");
 });
