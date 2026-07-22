@@ -28,6 +28,34 @@ const createComment = async (req, res) => {
   }
 };
 
+const getCommentsByReview = async (req, res) => {
+  try {
+    const { reviewId } = req.params;
+
+    const review = await Review.findById(reviewId);
+
+    if (!review) {
+      return res.status(404).json({
+        message: "Review not found",
+      });
+    }
+
+    const comments = await Comment.find({
+      review: reviewId,
+    })
+      .populate("createdBy", "name email")
+      .sort({ createdAt: 1 });
+
+    res.status(200).json(comments);
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createComment,
+  getCommentsByReview,
 };
