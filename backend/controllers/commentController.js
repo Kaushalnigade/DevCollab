@@ -55,7 +55,33 @@ const getCommentsByReview = async (req, res) => {
   }
 };
 
+const updateComment = async (req, res) => {
+  try {
+    const { content } = req.body;
+
+    const comment = await Comment.findById(req.params.id);
+
+    if (!comment) {
+      return res.status(404).json({
+        message: "Comment not found",
+      });
+    }
+
+    comment.content = content;
+
+    await comment.save();
+
+    res.status(200).json(comment);
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createComment,
   getCommentsByReview,
+  updateComment,
 };
