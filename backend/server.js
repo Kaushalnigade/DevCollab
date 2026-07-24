@@ -15,6 +15,8 @@ const projectRoutes = require("./routes/projectRoutes");
 
 const commentRoutes = require("./routes/commentRoutes");
 
+const notificationRoutes = require("./routes/notificationRoutes");
+
 const app = express();
 
 connectDB();    //Connect backend to MongoDB 
@@ -32,6 +34,8 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/projects", projectRoutes);
 
 app.use("/api/comments", commentRoutes);
+
+app.use("/api/notifications", notificationRoutes);
 
 app.get("/", (req, res) => {
   res.send("DevCollab Backend Running");
