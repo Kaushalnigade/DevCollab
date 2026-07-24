@@ -80,8 +80,32 @@ const updateComment = async (req, res) => {
   }
 };
 
+const deleteComment = async (req, res) => {
+  try {
+    const comment = await Comment.findById(req.params.id);
+
+    if (!comment) {
+      return res.status(404).json({
+        message: "Comment not found",
+      });
+    }
+
+    await Comment.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({
+      message: "Comment deleted successfully",
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createComment,
   getCommentsByReview,
   updateComment,
+  deleteComment,
 };
