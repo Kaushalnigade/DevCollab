@@ -50,7 +50,25 @@ const markNotificationAsRead = async (req, res) => {
   }
 };
 
+const getMyNotifications = async (req, res) => {
+  try {
+    const notifications = await Notification.find({
+      recipient: req.user._id,
+    })
+      .populate("sender", "name email")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json(notifications);
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createNotification,
   markNotificationAsRead,
+  getMyNotifications,
 };
