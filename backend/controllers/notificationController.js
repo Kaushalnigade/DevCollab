@@ -67,8 +67,34 @@ const getMyNotifications = async (req, res) => {
   }
 };
 
+const markAllNotificationsAsRead = async (req, res) => {
+  try {
+    await Notification.updateMany(
+      {
+        recipient: req.user._id,
+        isRead: false,
+      },
+      {
+        $set: {
+          isRead: true,
+        },
+      }
+    );
+
+    res.status(200).json({
+      message: "All notifications marked as read",
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+
 module.exports = {
   createNotification,
   markNotificationAsRead,
   getMyNotifications,
+  markAllNotificationsAsRead,
 };
