@@ -91,10 +91,32 @@ const markAllNotificationsAsRead = async (req, res) => {
   }
 };
 
+const deleteNotification = async (req, res) => {
+  try {
+    const notification = await Notification.findById(req.params.id);
+
+    if (!notification) {
+      return res.status(404).json({
+        message: "Notification not found",
+      });
+    }
+
+    await Notification.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({
+      message: "Notification deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
 
 module.exports = {
   createNotification,
   markNotificationAsRead,
   getMyNotifications,
   markAllNotificationsAsRead,
+  deleteNotification,
 };

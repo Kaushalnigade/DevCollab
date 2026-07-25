@@ -5,6 +5,7 @@ const {
   markNotificationAsRead,
   getMyNotifications,
   markAllNotificationsAsRead,
+  deleteNotification,
 } = require("../controllers/notificationController");
 
 const {
@@ -20,5 +21,7 @@ router.get("/", protect, getMyNotifications);
 router.patch("/read-all", protect, markAllNotificationsAsRead);
 
 router.patch("/:id/read", protect, markNotificationAsRead);
+
+router.delete("/:id", protect, deleteNotification);
 
 module.exports = router;
