@@ -17,6 +17,8 @@ const commentRoutes = require("./routes/commentRoutes");
 
 const notificationRoutes = require("./routes/notificationRoutes");
 
+const activityRoutes = require("./routes/activityRoutes");
+
 const app = express();
 
 connectDB();    //Connect backend to MongoDB 
@@ -34,6 +36,8 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/projects", projectRoutes);
 
 app.use("/api/comments", commentRoutes);
+
+app.use("/api/activities", activityRoutes);
 
 app.use("/api/notifications", notificationRoutes);
 
