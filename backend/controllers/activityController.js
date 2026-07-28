@@ -33,6 +33,33 @@ const createActivity = async (req, res) => {
   }
 };
 
+// GET TEAM ACTIVITIES
+const getTeamActivities = async (req, res) => {
+  try {
+    const team = await Team.findById(req.params.teamId);
+
+    if (!team) {
+      return res.status(404).json({
+        message: "Team not found",
+      });
+    }
+
+    const activities = await Activity.find({
+      team: req.params.teamId,
+    })
+      .populate("user", "name email")
+      .populate("project", "title")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json(activities);
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createActivity,
+  getTeamActivities,
 };
