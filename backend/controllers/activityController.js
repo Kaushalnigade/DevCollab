@@ -59,7 +59,26 @@ const getTeamActivities = async (req, res) => {
   }
 };
 
+// GET PROJECT ACTIVITIES
+const getProjectActivities = async (req, res) => {
+  try {
+    const activities = await Activity.find({
+      project: req.params.projectId,
+    })
+      .populate("user", "name email")
+      .populate("project", "title")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json(activities);
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   createActivity,
   getTeamActivities,
+  getProjectActivities,
 };
