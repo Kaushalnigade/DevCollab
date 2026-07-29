@@ -9,6 +9,7 @@ const activityRoutes = require("./routes/activityRoutes");
 const authRoutes = require("./routes/authRoutes");
 
 const reviewRoutes = require("./routes/reviewRoutes");
+
 const teamRoutes = require("./routes/teamRoutes");
 
 const invitationRoutes = require("./routes/invitationRoutes");
@@ -17,9 +18,13 @@ const projectRoutes = require("./routes/projectRoutes");
 
 const commentRoutes = require("./routes/commentRoutes");
 
+const fileRoutes = require("./routes/fileRoutes");
+
 const notificationRoutes = require("./routes/notificationRoutes");
 
 const app = express();
+
+const path = require("path");
 
 connectDB();    //Connect backend to MongoDB 
 
@@ -37,9 +42,14 @@ app.use("/api/reviews", reviewRoutes);
 
 app.use("/api/projects", projectRoutes);
 
+app.use("/api/files", fileRoutes);
+
 app.use("/api/comments", commentRoutes);
 
 app.use("/api/notifications", notificationRoutes);
+
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
 
 app.get("/", (req, res) => {
   res.send("DevCollab Backend Running");

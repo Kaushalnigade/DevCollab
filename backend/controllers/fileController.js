@@ -4,10 +4,15 @@ const Project = require("../models/Project");
 // UPLOAD FILE
 const uploadFile = async (req, res) => {
   try {
+
     const { projectId } = req.body;
 
-    // Check if project exists
+    console.log("Body:", req.body);
+    console.log("Project ID:", projectId);
+
     const project = await Project.findById(projectId);
+
+    console.log("Project Found:", project);
 
     if (!project) {
       return res.status(404).json({
