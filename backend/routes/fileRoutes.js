@@ -1,16 +1,10 @@
-const express = require("express");
-const router = express.Router();
-
-const { protect } = require("../middleware/authMiddleware");
-const upload = require("../middleware/uploadMiddleware");
-
-const { uploadFile } = require("../controllers/fileController");
-
 router.post(
   "/upload",
   protect,
+  (req, res, next) => {
+    console.log("Content-Type:", req.headers["content-type"]);
+    next();
+  },
   upload.single("file"),
   uploadFile
 );
-
-module.exports = router;

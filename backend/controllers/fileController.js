@@ -19,7 +19,7 @@ const uploadFile = async (req, res) => {
         message: "Project not found",
       });
     }
-
+    console.log("req.file:", req.file);
     // Check if file is uploaded
     if (!req.file) {
       return res.status(400).json({
