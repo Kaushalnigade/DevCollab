@@ -7,17 +7,15 @@ const { uploadFile } = require("../controllers/fileController");
 
 router.post(
   "/upload",
-  (req, res, next) => {
-    console.log("Headers:", req.headers);
-    next();
-  },
-  upload.single("file"),
-  (req, res, next) => {
-    console.log("After Multer req.file:", req.file);
-    console.log("After Multer req.body:", req.body);
-    next();
-  },
-  protect,
-  uploadFile
+  upload.any(),
+  (req, res) => {
+    console.log("Files:", req.files);
+    console.log("Body:", req.body);
+
+    res.json({
+      files: req.files,
+      body: req.body
+    });
+  }
 );
 module.exports = router;
