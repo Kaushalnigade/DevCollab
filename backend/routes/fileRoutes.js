@@ -11,16 +11,9 @@ const {
 
 router.post(
   "/upload",
-  upload.any(),
-  (req, res) => {
-    console.log("Files:", req.files);
-    console.log("Body:", req.body);
-
-    res.json({
-      files: req.files,
-      body: req.body
-    });
-  }
+  protect,
+  upload.single("file"),
+  uploadFile
 );
 
 router.get(
