@@ -3,7 +3,11 @@ const router = express.Router();
 
 const { protect } = require("../middleware/authMiddleware");
 const upload = require("../middleware/uploadMiddleware");
-const { uploadFile } = require("../controllers/fileController");
+
+const {
+  uploadFile,
+  getProjectFiles,
+} = require("../controllers/fileController");
 
 router.post(
   "/upload",
@@ -18,4 +22,11 @@ router.post(
     });
   }
 );
+
+router.get(
+  "/project/:projectId",
+  protect,
+  getProjectFiles
+);
+
 module.exports = router;

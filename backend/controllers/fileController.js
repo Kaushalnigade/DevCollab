@@ -49,6 +49,40 @@ const uploadFile = async (req, res) => {
   }
 };
 
+const getProjectFiles = async (req, res) => {
+  try {
+    const { projectId } = req.params;
+
+    // Check project exists
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+      return res.status(404).json({
+        message: "Project not found",
+      });
+    }
+
+    // Get all files of the project
+    const files = await File.find({
+      project: projectId,
+    })
+      .populate("uploadedBy", "name email")
+      .sort({
+        createdAt: -1,
+      });
+
+    res.status(200).json({
+      totalFiles: files.length,
+      files,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   uploadFile,
+  getProjectFiles,
 };
