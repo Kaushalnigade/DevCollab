@@ -136,4 +136,5 @@ module.exports = {
   uploadFile,
   getProjectFiles,
   downloadFile,
+  deleteFile,
 };

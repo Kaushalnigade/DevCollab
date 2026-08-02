@@ -8,6 +8,7 @@ const {
   uploadFile,
   getProjectFiles,
   downloadFile,
+  deleteFile,
 } = require("../controllers/fileController");
 
 router.post(
@@ -28,6 +29,12 @@ router.get(
   "/download/:fileId",
   protect,
   downloadFile
+);
+
+router.delete(
+  "/:fileId",
+  protect,
+  deleteFile
 );
 
 module.exports = router;
