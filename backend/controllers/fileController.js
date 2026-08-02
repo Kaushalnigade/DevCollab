@@ -82,7 +82,28 @@ const getProjectFiles = async (req, res) => {
   }
 };
 
+const downloadFile = async (req, res) => {
+  try {
+    const { fileId } = req.params;
+
+    const file = await File.findById(fileId);
+
+    if (!file) {
+      return res.status(404).json({
+        message: "File not found",
+      });
+    }
+
+    res.download(file.fileUrl, file.originalName);
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   uploadFile,
   getProjectFiles,
+  downloadFile,
 };

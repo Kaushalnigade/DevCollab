@@ -7,6 +7,7 @@ const upload = require("../middleware/uploadMiddleware");
 const {
   uploadFile,
   getProjectFiles,
+  downloadFile,
 } = require("../controllers/fileController");
 
 router.post(
@@ -19,7 +20,14 @@ router.post(
 router.get(
   "/project/:projectId",
   protect,
-  getProjectFiles
+  getProjectFiles,
+  downloadFile
+);
+
+router.get(
+  "/download/:fileId",
+  protect,
+  downloadFile
 );
 
 module.exports = router;
