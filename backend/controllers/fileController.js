@@ -102,6 +102,36 @@ const downloadFile = async (req, res) => {
   }
 };
 
+const deleteFile = async (req, res) => {
+  try {
+    const { fileId } = req.params;
+
+    const file = await File.findById(fileId);
+
+    if (!file) {
+      return res.status(404).json({
+        message: "File not found",
+      });
+    }
+
+    const fs = require("fs");
+
+    if (fs.existsSync(file.fileUrl)) {
+      fs.unlinkSync(file.fileUrl);
+    }
+
+    await File.findByIdAndDelete(fileId);
+
+    res.status(200).json({
+      message: "File deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   uploadFile,
   getProjectFiles,
