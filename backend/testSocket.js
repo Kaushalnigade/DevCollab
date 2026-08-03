@@ -3,10 +3,27 @@ const { io } = require("socket.io-client");
 const socket = io("http://localhost:5000");
 
 socket.on("connect", () => {
+
     console.log("Connected");
-    console.log(socket.id);
+
+    socket.emit(
+        "joinProject",
+        "DevCollab_Project_001"
+    );
+
+    setTimeout(() => {
+
+        socket.emit("sendMessage", {
+            sender: "Kaushal",
+            message: "Hello DevCollab!"
+        });
+
+    }, 2000);
+
 });
 
-socket.on("disconnect", () => {
-    console.log("Disconnected");
+socket.on("receiveMessage", (data) => {
+
+    console.log(data);
+
 });
