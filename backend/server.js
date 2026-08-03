@@ -26,6 +26,10 @@ const app = express();
 
 const path = require("path");
 
+const http = require("http");
+const { Server } = require("socket.io");
+const setupSocket = require("./socket/socket");
+
 connectDB();    //Connect backend to MongoDB 
 
 app.use(express.json()); //Reads the data from the frontend 
@@ -56,6 +60,17 @@ app.get("/", (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {     //Start Server 
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"],
+  },
+});
+
+setupSocket(io);
+
+server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
