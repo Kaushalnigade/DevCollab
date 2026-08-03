@@ -1,8 +1,16 @@
+const onlineUsers = new Map();
+
 const setupSocket = (io) => {
 
     io.on("connection", (socket) => {
 
         console.log("Client Connected:", socket.id);
+
+        onlineUsers.set(socket.id, true);
+
+        console.log("Online Users:",
+            onlineUsers.size
+);
 
         socket.on("joinProject", (projectId) => {
 
@@ -33,6 +41,12 @@ const setupSocket = (io) => {
         socket.on("disconnect", () => {
 
             console.log("Client Disconnected:", socket.id);
+
+            onlineUsers.delete(socket.id);
+
+        console.log("Online Users:",
+            onlineUsers.size
+        );
 
         });
 
