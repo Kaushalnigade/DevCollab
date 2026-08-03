@@ -20,6 +20,15 @@ socket.on("connect", () => {
 
     }, 2000);
 
+    setTimeout(() => {
+
+        socket.emit(
+            "leaveProject",
+            "DevCollab_Project_001"
+        );
+
+    }, 5000);
+
 });
 
 socket.on("receiveMessage", (data) => {

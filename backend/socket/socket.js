@@ -14,6 +14,16 @@ const setupSocket = (io) => {
 
             });
 
+            socket.on("leaveProject", (projectId) => {
+
+                socket.leave(projectId);
+
+            console.log(
+                `${socket.id} left project ${projectId}`
+            );
+
+});
+
             console.log(
                 `${socket.id} joined project ${projectId}`
             );
