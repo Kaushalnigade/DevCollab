@@ -10,7 +10,20 @@ const setupSocket = (io) => {
 
         console.log("Online Users:",
             onlineUsers.size
-);
+        );
+
+        console.log("Online Users:", onlineUsers.size);
+
+        socket.on("registerUser", (userId) => {
+
+        console.log("========== REGISTER EVENT ==========");
+        console.log("User ID:", userId);
+
+        socket.join(userId);
+
+        console.log(`User ${userId} registered for notifications`);
+
+});
 
         socket.on("joinProject", (projectId) => {
 
@@ -30,7 +43,7 @@ const setupSocket = (io) => {
                 `${socket.id} left project ${projectId}`
             );
 
-});
+            });
 
             console.log(
                 `${socket.id} joined project ${projectId}`

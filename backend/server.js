@@ -22,6 +22,8 @@ const fileRoutes = require("./routes/fileRoutes");
 
 const notificationRoutes = require("./routes/notificationRoutes");
 
+const { setIO } = require("./utils/socket");
+
 const app = express();
 
 const path = require("path");
@@ -70,6 +72,8 @@ const io = new Server(server, {
 });
 
 setupSocket(io);
+
+setIO(io);
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

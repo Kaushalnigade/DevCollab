@@ -7,32 +7,16 @@ socket.on("connect", () => {
     console.log("Connected");
 
     socket.emit(
-        "joinProject",
-        "DevCollab_Project_001"
+        "registerUser",
+        "6a4f8a227a0228845f27bc88"
     );
-
-    setTimeout(() => {
-
-        socket.emit("sendMessage", {
-            sender: "Kaushal",
-            message: "Hello DevCollab!"
-        });
-
-    }, 2000);
-
-    setTimeout(() => {
-
-        socket.emit(
-            "leaveProject",
-            "DevCollab_Project_001"
-        );
-
-    }, 5000);
 
 });
 
-socket.on("receiveMessage", (data) => {
+socket.on("newNotification", (notification) => {
 
-    console.log(data);
+    console.log("Notification Received");
+
+    console.log(notification);
 
 });
