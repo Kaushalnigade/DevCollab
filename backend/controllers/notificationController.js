@@ -1,7 +1,10 @@
+const { getIO } = require("../utils/socket");
+
 const Notification = require("../models/Notification");
 
 const createNotification = async (req, res) => {
   try {
+
     const {
       recipient,
       type,
@@ -15,12 +18,21 @@ const createNotification = async (req, res) => {
       message,
     });
 
+    const io = getIO();
+
+    io.to(recipient.toString()).emit(
+      "newNotification",
+      notification
+    );
+
     res.status(201).json(notification);
 
   } catch (error) {
+
     res.status(500).json({
       message: error.message,
     });
+
   }
 };
 
