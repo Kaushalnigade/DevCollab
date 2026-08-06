@@ -7,16 +7,16 @@ socket.on("connect", () => {
     console.log("Connected");
 
     socket.emit(
-        "registerUser",
-        "6a4f8a227a0228845f27bc88"
+        "joinProject",
+        "6a6105ddc061fdb8a55ca912"
     );
 
 });
 
-socket.on("newNotification", (notification) => {
+socket.on("newComment", (comment) => {
 
-    console.log("Notification Received");
+    console.log("New Comment Received");
 
-    console.log(notification);
+    console.log(comment);
 
 });

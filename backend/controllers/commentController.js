@@ -1,3 +1,5 @@
+const { getIO } = require("../utils/socket");
+
 const Comment = require("../models/Comment");
 const Review = require("../models/Review");
 
@@ -18,6 +20,16 @@ const createComment = async (req, res) => {
       review: reviewId,
       createdBy: req.user._id,
     });
+
+    const io = getIO();
+
+    const populatedComment = await Comment.findById(comment._id)
+    .populate("createdBy", "name email");
+
+    io.to(reviewId.toString()).emit(
+      "newComment",
+      populatedComment
+    );
 
     res.status(201).json(comment);
 
