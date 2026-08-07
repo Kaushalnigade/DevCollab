@@ -1,3 +1,5 @@
+const { getIO } = require("../utils/socket");
+
 const Project = require("../models/Project");
 const Review = require("../models/Review");
 
@@ -99,7 +101,18 @@ const updateReviewStatus = async (req, res) => {
 
     await review.save();
 
-    res.status(200).json(review);
+    const io = getIO();
+
+    const populatedReview = await Review.findById(review._id)
+      .populate("createdBy", "name email")
+      .populate("project", "name description");
+
+    io.to(review._id.toString()).emit(
+      "reviewStatusUpdated",
+      populatedReview
+    );
+
+    res.status(200).json(populatedReview);
 
   } catch (error) {
     res.status(500).json({

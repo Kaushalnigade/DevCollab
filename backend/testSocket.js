@@ -13,10 +13,10 @@ socket.on("connect", () => {
 
 });
 
-socket.on("newComment", (comment) => {
+socket.on("reviewStatusUpdated", (review) => {
 
-    console.log("New Comment Received");
+    console.log("Review Status Updated");
 
-    console.log(comment);
+    console.log(review);
 
 });
