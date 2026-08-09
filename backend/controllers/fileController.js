@@ -1,5 +1,6 @@
 const File = require("../models/File");
 const Project = require("../models/Project");
+const { getIO } = require("../utils/socket");
 
 // UPLOAD FILE
 const uploadFile = async (req, res) => {
@@ -19,7 +20,9 @@ const uploadFile = async (req, res) => {
         message: "Project not found",
       });
     }
+
     console.log("req.file:", req.file);
+
     // Check if file is uploaded
     if (!req.file) {
       return res.status(400).json({
@@ -38,10 +41,22 @@ const uploadFile = async (req, res) => {
       fileUrl: req.file.path,
     });
 
+    // Send real-time file upload event
+    const io = getIO();
+
+    const populatedFile = await File.findById(file._id)
+      .populate("uploadedBy", "name email");
+
+    io.to(projectId.toString()).emit(
+      "fileUploaded",
+      populatedFile
+    );
+
     res.status(201).json({
       message: "File uploaded successfully",
-      file,
+      file: populatedFile,
     });
+
   } catch (error) {
     res.status(500).json({
       message: error.message,

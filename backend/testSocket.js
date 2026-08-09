@@ -8,15 +8,15 @@ socket.on("connect", () => {
 
     socket.emit(
         "joinProject",
-        "6a6105ddc061fdb8a55ca912"
+        "6a5a744140467069cf13086e"
     );
 
 });
 
-socket.on("reviewStatusUpdated", (review) => {
+socket.on("fileUploaded", (file) => {
 
-    console.log("Review Status Updated");
+    console.log("File Uploaded");
 
-    console.log(review);
+    console.log(file);
 
 });
