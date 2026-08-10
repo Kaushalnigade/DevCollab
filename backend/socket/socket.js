@@ -25,30 +25,61 @@ const setupSocket = (io) => {
 
 });
 
+        // JOIN PROJECT ROOM
         socket.on("joinProject", (projectId) => {
 
             socket.join(projectId);
 
-            socket.on("sendMessage", (data) => {
+            console.log(
+            `${socket.id} joined project ${projectId}`
+        );
 
-                io.to(projectId).emit("receiveMessage", data);
+        });
 
-            });
 
-            socket.on("leaveProject", (projectId) => {
+// LEAVE PROJECT ROOM
+        socket.on("leaveProject", (projectId) => {
 
-                socket.leave(projectId);
+            socket.leave(projectId);
 
             console.log(
-                `${socket.id} left project ${projectId}`
+            `${socket.id} left project ${projectId}`
             );
 
-            });
+        });
+
+
+// JOIN REVIEW ROOM
+        socket.on("joinReview", (reviewId) => {
+
+        socket.join(reviewId);
+
+        console.log(
+            `${socket.id} joined review ${reviewId}`
+        );
+
+        });
+
+
+// LEAVE REVIEW ROOM
+        socket.on("leaveReview", (reviewId) => {
+
+            socket.leave(reviewId);
 
             console.log(
-                `${socket.id} joined project ${projectId}`
+                `${socket.id} left review ${reviewId}`
             );
 
+        });
+
+
+// PROJECT CHAT
+        socket.on("sendMessage", ({ projectId, data }) => {
+
+            io.to(projectId).emit(
+                "receiveMessage",
+            data
+        );
         });
 
         socket.on("disconnect", () => {
