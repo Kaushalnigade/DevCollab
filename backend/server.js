@@ -22,6 +22,8 @@ const fileRoutes = require("./routes/fileRoutes");
 
 const notificationRoutes = require("./routes/notificationRoutes");
 
+const aiRoutes = require("./routes/aiRoutes");
+
 const { setIO } = require("./utils/socket");
 
 const app = express();
@@ -49,6 +51,8 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/projects", projectRoutes);
 
 app.use("/api/files", fileRoutes);
+
+app.use("/api/ai", aiRoutes);
 
 app.use("/api/comments", commentRoutes);
 
