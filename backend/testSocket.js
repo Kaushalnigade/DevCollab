@@ -22,12 +22,6 @@ socket.on("connect", () => {
 
     socket.emit("joinReview", REVIEW_ID);
 
-    socket.emit("registerUser", USER_ID);
-
-    socket.emit("joinProject", PROJECT_ID);
-
-    socket.emit("joinReview", REVIEW_ID);
-
 });
 
 socket.on("newNotification", (notification) => {
