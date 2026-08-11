@@ -11,7 +11,7 @@ const reviewFileWithAI = async (req, res) => {
 
     try {
 
-        const { fileId } = req.params;
+        const { fileId, reviewId } = req.params;
 
         // Find uploaded file
         const file = await File.findById(fileId);
@@ -22,20 +22,42 @@ const reviewFileWithAI = async (req, res) => {
             });
         }
 
-        // Read source code from uploaded file
+        // Find review
+        const review = await Review.findById(reviewId);
+
+        if (!review) {
+            return res.status(404).json({
+                message: "Review not found",
+            });
+        }
+
+        // Make sure file and review belong to the same project
+        if (file.project.toString() !== review.project.toString()) {
+            return res.status(400).json({
+                message: "File and review belong to different projects",
+            });
+        }
+
+        // Read source code
         const code = readSourceCode(file.fileUrl);
 
         // Send code to Gemini
         const aiReview = await reviewCode(code);
 
-        // Return AI review
+        // Save AI review in MongoDB
+        review.aiReview = aiReview;
+
+        await review.save();
+
+        // Return result
         res.status(200).json({
-            message: "AI review generated successfully",
-            file: {
-                id: file._id,
-                name: file.originalName,
+            message: "AI review generated and saved successfully",
+
+            review: {
+                id: review._id,
+                title: review.title,
+                aiReview: review.aiReview,
             },
-            review: aiReview,
         });
 
     } catch (error) {
