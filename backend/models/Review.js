@@ -29,6 +29,11 @@ const reviewSchema = new mongoose.Schema(
       enum: ["Open", "Approved", "Changes Requested"],
       default: "Open",
     },
+
+    aiReview: {
+      type: String,
+      default: "",
+    },
   },
   {
     timestamps: true,
