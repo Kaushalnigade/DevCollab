@@ -1,6 +1,7 @@
 const File = require("../models/File");
 const Review = require("../models/Review");
 const Notification = require("../models/Notification");
+const { getIO } = require("../utils/socket");
 
 const {
     readSourceCode,
@@ -56,6 +57,13 @@ const reviewFileWithAI = async (req, res) => {
         type: "ai_review",
         message: `AI review completed for ${file.originalName}`,
         });
+
+        const io = getIO();
+
+        io.to(req.user._id.toString()).emit(
+            "newNotification",
+        notification
+        );
 
         // Return result
         res.status(200).json({
