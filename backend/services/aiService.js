@@ -30,18 +30,34 @@ const reviewCode = async (code) => {
     const prompt = `
 You are an expert code reviewer.
 
-Review the following source code.
+Analyze the following source code and return ONLY valid JSON.
 
-Analyze it for:
+Do not use markdown.
+Do not use code fences.
+Do not add explanations outside the JSON.
 
-1. Bugs
-2. Code quality
-3. Security issues
-4. Performance issues
-5. Best practices
-6. Suggestions for improvement
+Use exactly this structure:
 
-Give a clear and beginner-friendly review.
+{
+  "summary": "Short overall review",
+  "bugs": [
+    "Bug or issue 1"
+  ],
+  "codeQuality": [
+    "Code quality observation 1"
+  ],
+  "securityIssues": [
+    "Security issue 1"
+  ],
+  "performanceIssues": [
+    "Performance issue 1"
+  ],
+  "suggestions": [
+    "Improvement suggestion 1"
+  ]
+}
+
+If a category has no issues, return an empty array.
 
 Source Code:
 
@@ -53,7 +69,7 @@ ${code}
         input: prompt,
     });
 
-    return response.output_text;
+    return JSON.parse(response.output_text);
 };
 
 module.exports = {
