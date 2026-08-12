@@ -21,6 +21,7 @@ const notificationSchema = new mongoose.Schema(
         "review",
         "invitation",
         "review_status",
+        "ai_review",
       ],
       required: true,
     },

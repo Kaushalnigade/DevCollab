@@ -1,5 +1,6 @@
 const File = require("../models/File");
 const Review = require("../models/Review");
+const Notification = require("../models/Notification");
 
 const {
     readSourceCode,
@@ -49,16 +50,29 @@ const reviewFileWithAI = async (req, res) => {
 
         await review.save();
 
+        const notification = await Notification.create({
+        recipient: req.user._id,
+        sender: req.user._id,
+        type: "ai_review",
+        message: `AI review completed for ${file.originalName}`,
+        });
+
         // Return result
         res.status(200).json({
-            message: "AI review generated and saved successfully",
+        message: "AI review generated, saved, and notification created successfully",
 
-            review: {
-                id: review._id,
-                title: review.title,
-                aiReview: review.aiReview,
-            },
-        });
+        review: {
+            id: review._id,
+            title: review.title,
+            aiReview: review.aiReview,
+        },
+
+        notification: {
+            id: notification._id,
+            type: notification.type,
+            message: notification.message,
+        },
+    });
 
     } catch (error) {
 

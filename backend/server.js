@@ -4,6 +4,8 @@ require("dotenv").config();    //Loads the Environemnt Variable
 const express = require("express"); //Creates a backend Server
 const connectDB = require("./config/db"); //Create --> Runs MongoDB connection & connect to MongoDB atlas
 
+const aiRoutes = require("./routes/aiRoutes");
+
 const activityRoutes = require("./routes/activityRoutes");
 
 const authRoutes = require("./routes/authRoutes");
@@ -21,8 +23,6 @@ const commentRoutes = require("./routes/commentRoutes");
 const fileRoutes = require("./routes/fileRoutes");
 
 const notificationRoutes = require("./routes/notificationRoutes");
-
-const aiRoutes = require("./routes/aiRoutes");
 
 const { setIO } = require("./utils/socket");
 
