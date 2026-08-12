@@ -31,9 +31,36 @@ const reviewSchema = new mongoose.Schema(
     },
 
     aiReview: {
-      type: String,
-      default: "",
+    summary: {
+        type: String,
+        default: "",
     },
+
+    bugs: {
+        type: [String],
+        default: [],
+    },
+
+    codeQuality: {
+        type: [String],
+        default: [],
+    },
+
+    securityIssues: {
+        type: [String],
+        default: [],
+    },
+
+    performanceIssues: {
+        type: [String],
+        default: [],
+    },
+
+    suggestions: {
+        type: [String],
+        default: [],
+    },
+  },
   },
   {
     timestamps: true,
