@@ -36,31 +36,54 @@ const reviewSchema = new mongoose.Schema(
         default: "",
     },
 
-    bugs: {
-        type: [String],
-        default: [],
-    },
+    issues: [
+        {
+            category: {
+                type: String,
+                enum: [
+                    "Bug",
+                    "Code Quality",
+                    "Security",
+                    "Performance",
+                    "Best Practice"
+                ],
+                required: true,
+            },
 
-    codeQuality: {
-        type: [String],
-        default: [],
-    },
+            severity: {
+                type: String,
+                enum: [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low",
+                    "Info"
+                ],
+                required: true,
+            },
 
-    securityIssues: {
-        type: [String],
-        default: [],
-    },
+            issue: {
+                type: String,
+                required: true,
+            },
 
-    performanceIssues: {
-        type: [String],
-        default: [],
-    },
+            explanation: {
+                type: String,
+                default: "",
+            },
 
-    suggestions: {
-        type: [String],
-        default: [],
-    },
-  },
+            suggestedFix: {
+                type: String,
+                default: "",
+            },
+
+            lineNumber: {
+                type: Number,
+                default: null,
+            },
+        },
+    ],
+},
   },
   {
     timestamps: true,
