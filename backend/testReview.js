@@ -7,6 +7,13 @@ function calculateTotal(price, quantity) {
     return price * quantity;
 }
 
+function login(username, password) {
+    return {
+        username: username,
+        password: password
+    };
+}
+
 console.log(calculateTotal(100, 5));
 `;
 
@@ -16,9 +23,9 @@ const runTest = async () => {
 
         const review = await reviewCode(code);
 
-        console.log("========== STRUCTURED AI REVIEW ==========");
+        console.log("========== SEVERITY AI REVIEW ==========");
         console.log(JSON.stringify(review, null, 2));
-        console.log("==========================================");
+        console.log("=========================================");
 
     } catch (error) {
 
