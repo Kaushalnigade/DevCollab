@@ -44,7 +44,21 @@ const reviewFileWithAI = async (req, res) => {
         const code = readSourceCode(file.fileUrl);
 
         // Send code to Gemini
-        const aiReview = await reviewCode(code);
+        const MAX_LINES = 200;
+
+        const totalLines = code.split("\n").length;
+
+        let aiReview;
+
+        if (totalLines <= MAX_LINES) {
+
+            aiReview = await reviewCode(code);
+
+        } else {
+
+            aiReview = await reviewLargeCode(code);
+
+        }
 
         // Save AI review in MongoDB
         review.aiReview = aiReview;

@@ -25,12 +25,12 @@ const testGemini = async () => {
     return response.output_text;
 };
 
-const reviewCode = async (code) => {
+const reviewCode = async (code, startLine = 1) => {
 
-    // Add exact line numbers to the source code
+    // Add exact source-code line numbers
     const numberedCode = code
         .split("\n")
-        .map((line, index) => `${index + 1}: ${line}`)
+        .map((line, index) => `${startLine + index}: ${line}`)
         .join("\n");
 
     const prompt = `
@@ -72,19 +72,17 @@ Allowed severity values:
 - Low
 - Info
 
-IMPORTANT LINE NUMBER RULES:
+LINE NUMBER RULES:
 
-1. Every source-code line is prefixed with its exact line number.
-2. Use the number shown before the line containing the issue.
-3. lineNumber MUST match an actual line number from the provided code.
-4. Do not guess or estimate line numbers.
-5. If an issue applies to multiple lines, use the first relevant line.
-6. Only report issues that are actually relevant.
-7. Do not invent problems.
-8. If there are no issues, return an empty issues array.
-9. Return valid JSON only.
+1. Every source-code line has an exact number before it.
+2. Use that exact number for lineNumber.
+3. Never invent a line number.
+4. If an issue affects multiple lines, use the first relevant line.
+5. Only report real issues.
+6. If there are no issues, return an empty issues array.
+7. Return valid JSON only.
 
-Source Code With Line Numbers:
+Source Code:
 
 ${numberedCode}
 `;
@@ -96,14 +94,13 @@ ${numberedCode}
 
     const result = JSON.parse(response.output_text);
 
-    // Validate and clean returned line numbers
-    const totalLines = code.split("\n").length;
+    const totalLines = startLine + code.split("\n").length - 1;
 
     result.issues = result.issues.map((issue) => {
 
         if (
             typeof issue.lineNumber !== "number" ||
-            issue.lineNumber < 1 ||
+            issue.lineNumber < startLine ||
             issue.lineNumber > totalLines
         ) {
             issue.lineNumber = null;
@@ -113,6 +110,49 @@ ${numberedCode}
     });
 
     return result;
+};
+
+const reviewLargeCode = async (code) => {
+
+    const lines = code.split("\n");
+
+    const CHUNK_SIZE = 200;
+
+    const chunks = [];
+
+    for (let i = 0; i < lines.length; i += CHUNK_SIZE) {
+
+        chunks.push({
+            code: lines.slice(i, i + CHUNK_SIZE).join("\n"),
+            startLine: i + 1,
+        });
+
+    }
+
+    const results = [];
+
+    for (const chunk of chunks) {
+
+        const result = await reviewCode(
+            chunk.code,
+            chunk.startLine
+        );
+
+        results.push(result);
+    }
+
+    const combinedIssues = results.flatMap(
+        (result) => result.issues
+    );
+
+    const summaries = results
+        .map((result) => result.summary)
+        .filter(Boolean);
+
+    return {
+        summary: summaries.join(" "),
+        issues: combinedIssues,
+    };
 };
 
 module.exports = {
