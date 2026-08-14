@@ -159,4 +159,5 @@ module.exports = {
     readSourceCode,
     testGemini,
     reviewCode,
+    reviewLargeCode,
 };

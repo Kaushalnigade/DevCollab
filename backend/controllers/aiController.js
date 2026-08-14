@@ -6,6 +6,7 @@ const { getIO } = require("../utils/socket");
 const {
     readSourceCode,
     reviewCode,
+    reviewLargeCode,
 } = require("../services/aiService");
 
 
@@ -56,7 +57,7 @@ const reviewFileWithAI = async (req, res) => {
 
         } else {
 
-            aiReview = await reviewLargeCode(code);
+        aiReview = await reviewLargeCode(code);
 
         }
 
