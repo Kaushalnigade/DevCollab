@@ -27,6 +27,12 @@ const testGemini = async () => {
 
 const reviewCode = async (code) => {
 
+    // Add exact line numbers to the source code
+    const numberedCode = code
+        .split("\n")
+        .map((line, index) => `${index + 1}: ${line}`)
+        .join("\n");
+
     const prompt = `
 You are an expert software code reviewer.
 
@@ -66,18 +72,21 @@ Allowed severity values:
 - Low
 - Info
 
-Rules:
+IMPORTANT LINE NUMBER RULES:
 
-1. Only report issues that are actually relevant to the code.
-2. Do not invent problems.
-3. If there are no issues, return an empty issues array.
-4. lineNumber should be the approximate source-code line number.
-5. Keep each issue clear and concise.
-6. Return valid JSON only.
+1. Every source-code line is prefixed with its exact line number.
+2. Use the number shown before the line containing the issue.
+3. lineNumber MUST match an actual line number from the provided code.
+4. Do not guess or estimate line numbers.
+5. If an issue applies to multiple lines, use the first relevant line.
+6. Only report issues that are actually relevant.
+7. Do not invent problems.
+8. If there are no issues, return an empty issues array.
+9. Return valid JSON only.
 
-Source Code:
+Source Code With Line Numbers:
 
-${code}
+${numberedCode}
 `;
 
     const response = await ai.interactions.create({
@@ -85,7 +94,25 @@ ${code}
         input: prompt,
     });
 
-    return JSON.parse(response.output_text);
+    const result = JSON.parse(response.output_text);
+
+    // Validate and clean returned line numbers
+    const totalLines = code.split("\n").length;
+
+    result.issues = result.issues.map((issue) => {
+
+        if (
+            typeof issue.lineNumber !== "number" ||
+            issue.lineNumber < 1 ||
+            issue.lineNumber > totalLines
+        ) {
+            issue.lineNumber = null;
+        }
+
+        return issue;
+    });
+
+    return result;
 };
 
 module.exports = {

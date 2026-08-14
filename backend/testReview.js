@@ -2,20 +2,15 @@ require("dotenv").config();
 
 const { reviewCode } = require("./services/aiService");
 
-const code = `
-function calculateTotal(price, quantity) {
-    return price * quantity;
+const code = `const username = "admin";
+const password = "admin123";
+
+function login() {
+    console.log("Username:", username);
+    console.log("Password:", password);
 }
 
-function login(username, password) {
-    return {
-        username: username,
-        password: password
-    };
-}
-
-console.log(calculateTotal(100, 5));
-`;
+login();`;
 
 const runTest = async () => {
 
@@ -23,9 +18,9 @@ const runTest = async () => {
 
         const review = await reviewCode(code);
 
-        console.log("========== SEVERITY AI REVIEW ==========");
+        console.log("========== LINE-LEVEL AI REVIEW ==========");
         console.log(JSON.stringify(review, null, 2));
-        console.log("=========================================");
+        console.log("==========================================");
 
     } catch (error) {
 
