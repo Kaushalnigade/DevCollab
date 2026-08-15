@@ -16,10 +16,13 @@ socket.on("connect", () => {
     console.log("Socket ID:", socket.id);
     console.log("=================================");
 
+    console.log("Sending registerUser...");
     socket.emit("registerUser", USER_ID);
 
+    console.log("Sending joinProject...");
     socket.emit("joinProject", PROJECT_ID);
 
+    console.log("Sending joinReview...");
     socket.emit("joinReview", REVIEW_ID);
 
 });
