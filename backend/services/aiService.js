@@ -112,6 +112,48 @@ ${numberedCode}
     return result;
 };
 
+const deduplicateIssues = (issues) => {
+
+    const uniqueIssues = [];
+
+    for (const currentIssue of issues) {
+
+        const isDuplicate = uniqueIssues.some((existingIssue) => {
+
+            const sameCategory =
+                existingIssue.category === currentIssue.category;
+
+            const sameSeverity =
+                existingIssue.severity === currentIssue.severity;
+
+            const sameLine =
+                existingIssue.lineNumber === currentIssue.lineNumber;
+
+            const existingText =
+                existingIssue.issue.toLowerCase().trim();
+
+            const currentText =
+                currentIssue.issue.toLowerCase().trim();
+
+            const sameIssue =
+                existingText === currentText;
+
+            return (
+                sameCategory &&
+                sameSeverity &&
+                sameLine &&
+                sameIssue
+            );
+        });
+
+        if (!isDuplicate) {
+            uniqueIssues.push(currentIssue);
+        }
+    }
+
+    return uniqueIssues;
+};
+
 const reviewLargeCode = async (code) => {
 
     const lines = code.split("\n");
@@ -145,13 +187,17 @@ const reviewLargeCode = async (code) => {
         (result) => result.issues
     );
 
+    const uniqueIssues = deduplicateIssues(
+        combinedIssues
+    );
+
     const summaries = results
         .map((result) => result.summary)
         .filter(Boolean);
 
     return {
         summary: summaries.join(" "),
-        issues: combinedIssues,
+        issues: uniqueIssues,
     };
 };
 
