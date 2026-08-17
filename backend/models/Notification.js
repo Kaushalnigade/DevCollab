@@ -3,9 +3,10 @@ const mongoose = require("mongoose");
 const notificationSchema = new mongoose.Schema(
   {
     recipient: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+    index: true,
     },
 
     sender: {
@@ -33,8 +34,9 @@ const notificationSchema = new mongoose.Schema(
     },
 
     isRead: {
-      type: Boolean,
-      default: false,
+    type: Boolean,
+    default: false,
+    index: true,
     },
   },
   {
