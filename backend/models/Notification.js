@@ -9,6 +9,7 @@ const notificationSchema = new mongoose.Schema(
     index: true,
     },
 
+    
     sender: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
