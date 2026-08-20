@@ -1,6 +1,7 @@
 const File = require("../models/File");
 const Review = require("../models/Review");
 const Notification = require("../models/Notification");
+const AIReviewHistory = require("../models/AIReviewHistory");
 const { getIO } = require("../utils/socket");
 
 const {
