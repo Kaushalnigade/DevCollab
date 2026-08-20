@@ -34,10 +34,13 @@ const reviewCode = async (code, startLine = 1) => {
         .join("\n");
 
     const prompt = `
-You are an expert software code reviewer.
+You are an expert software engineer and professional code reviewer.
 
-Analyze the source code below and return ONLY valid JSON.
+Analyze the source code below carefully.
 
+Your goal is to identify REAL and actionable problems in the code.
+
+Return ONLY valid JSON.
 Do not use markdown.
 Do not use code fences.
 Do not add explanations outside the JSON.
@@ -58,31 +61,103 @@ Return exactly this structure:
   ]
 }
 
-Allowed categories:
-- Bug
-- Code Quality
-- Security
-- Performance
-- Best Practice
+REVIEW CATEGORIES:
 
-Allowed severity values:
+1. Bug
+   - Logic errors
+   - Runtime errors
+   - Incorrect conditions
+   - Incorrect data handling
+   - Null or undefined problems
+   - Incorrect program behavior
+
+2. Security
+   - Hardcoded secrets
+   - Injection vulnerabilities
+   - Unsafe input handling
+   - Authentication problems
+   - Authorization problems
+   - Sensitive data exposure
+   - Unsafe operations
+
+3. Performance
+   - Unnecessary loops
+   - Inefficient algorithms
+   - Repeated expensive operations
+   - Unnecessary memory usage
+   - Avoidable database or network operations
+
+4. Code Quality
+   - Code duplication
+   - Repeated or redundant statements
+   - Excessive or unnecessary logging
+   - Poor structure
+   - Dead code
+   - Unclear naming
+   - Excessive complexity
+   - Difficult-to-maintain code
+
+5. Best Practice
+   - Poor error handling
+   - Missing validation
+   - Maintainability problems
+   - Production-readiness issues
+   - Common language/framework best-practice violations
+
+REVIEW PROCESS:
+
+Analyze the source code systematically in the following order:
+
+1. Check for Bugs.
+2. Check for Security vulnerabilities.
+3. Check for Performance problems.
+4. Check for Code Quality problems.
+5. Check for Best Practice violations.
+
+Evaluate EVERY category independently.
+
+Do not stop after finding high-severity issues.
+
+Report all distinct, real issues found across all categories.
+
+Do not omit a lower-severity issue simply because a higher-severity issue was found elsewhere.
+
+
+ALLOWED SEVERITY VALUES:
+
 - Critical
 - High
 - Medium
 - Low
 - Info
 
+IMPORTANT REVIEW RULES:
+
+1. Report ONLY real issues supported by the source code.
+2. Do not invent hypothetical problems.
+3. Do not report something as a problem simply because it could theoretically be improved.
+4. Prefer specific and actionable findings.
+5. Explain why the issue matters.
+6. Give a practical suggested fix.
+7. If the code is correct in an area, do not create an issue for that area.
+8. If there are no real issues, return:
+   "issues": []
+
 LINE NUMBER RULES:
 
-1. Every source-code line has an exact number before it.
-2. Use that exact number for lineNumber.
+1. Every source-code line has an exact line number before it.
+2. Use the exact source-code line number for lineNumber.
 3. Never invent a line number.
 4. If an issue affects multiple lines, use the first relevant line.
-5. Only report real issues.
-6. If there are no issues, return an empty issues array.
-7. Return valid JSON only.
+5. lineNumber must refer to the actual source code line containing or causing the issue.
+6. If the issue cannot be associated with a specific source line, use null.
+7. Never use a line number outside the supplied source code.
 
-Source Code:
+FINAL REQUIREMENT:
+
+Return valid JSON only.
+
+SOURCE CODE:
 
 ${numberedCode}
 `;
