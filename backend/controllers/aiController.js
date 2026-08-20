@@ -75,9 +75,21 @@ const reviewFileWithAI = async (req, res) => {
 
         const io = getIO();
 
+        // Send notification to the user
         io.to(req.user._id.toString()).emit(
-            "newNotification",
+        "newNotification",
         notification
+        );
+
+        // Send AI review result to everyone in the review room
+        io.to(review._id.toString()).emit(
+        "aiReviewCompleted",
+        {
+            reviewId: review._id,
+            fileId: file._id,
+            fileName: file.originalName,
+            aiReview: review.aiReview,
+        }
         );
 
         // Return result

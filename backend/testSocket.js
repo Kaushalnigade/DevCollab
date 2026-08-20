@@ -51,6 +51,11 @@ socket.on("reviewStatusUpdated", (review) => {
 
 });
 
+socket.on("aiReviewCompleted", (data) => {
+    console.log("\n🤖 AI REVIEW COMPLETED");
+    console.log(data);
+});
+
 socket.on("fileUploaded", (file) => {
 
     console.log("\n📁 FILE UPLOADED");
