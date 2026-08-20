@@ -109,6 +109,7 @@ const reviewFileWithAI = async (req, res) => {
             id: review._id,
             title: review.title,
             aiReview: review.aiReview,
+            historyId: history._id,
         },
 
         notification: {
