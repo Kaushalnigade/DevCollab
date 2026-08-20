@@ -62,10 +62,18 @@ const reviewFileWithAI = async (req, res) => {
 
         }
 
-        // Save AI review in MongoDB
+        // Save latest AI review in Review
         review.aiReview = aiReview;
 
         await review.save();
+
+        // Save AI review in history
+        const history = await AIReviewHistory.create({
+            review: review._id,
+            file: file._id,
+            reviewedBy: req.user._id,
+            aiReview: aiReview,
+        });
 
         const notification = await Notification.create({
         recipient: req.user._id,
