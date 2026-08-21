@@ -6,11 +6,27 @@ const getReviewHistory = async (req, res) => {
         const { reviewId } = req.params;
 
         // Check whether review exists
-        const review = await Review.findById(reviewId);
+        const review = await Review.findById(reviewId).populate({
+            path: "project",
+            populate: {
+            path: "team",
+            select: "members",
+            },
+        });
 
         if (!review) {
             return res.status(404).json({
-                message: "Review not found",
+            message: "Review not found",
+            });
+        }
+
+        const isMember = review.project.team.members.some(
+            (member) => member.toString() === req.user._id.toString()
+        );
+
+        if (!isMember) {
+            return res.status(403).json({
+            message: "You are not a member of this project",
             });
         }
 
