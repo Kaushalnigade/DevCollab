@@ -41,6 +41,8 @@ connectDB();    //Connect backend to MongoDB
 
 app.use(express.json()); //Reads the data from the frontend 
 
+app.use("/api/ai/history", aiHistoryRoutes);
+
 app.use("/api/auth", authRoutes);
 
 app.use("/api/teams", teamRoutes);
