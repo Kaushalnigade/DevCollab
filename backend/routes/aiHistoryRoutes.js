@@ -2,6 +2,7 @@ const express = require("express");
 
 const {
     getReviewHistory,
+    getSingleReviewHistory,
 } = require("../controllers/aiHistoryController");
 
 const { protect } = require("../middleware/authMiddleware");
@@ -9,9 +10,9 @@ const { protect } = require("../middleware/authMiddleware");
 const router = express.Router();
 
 router.get(
-    "/:reviewId",
+    "/:reviewId/:historyId",
     protect,
-    getReviewHistory
+    getSingleReviewHistory
 );
 
 module.exports = router;
