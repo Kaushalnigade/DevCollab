@@ -1,5 +1,8 @@
 const { getIO } = require("../utils/socket");
 
+const Comment = require("../models/Comment");
+const AIReviewHistory = require("../models/AIReviewHistory");
+
 const Project = require("../models/Project");
 const Review = require("../models/Review");
 
@@ -70,7 +73,24 @@ const getReviewById = async (req, res) => {
       });
     }
 
-    res.status(200).json(review);
+    const comments = await Comment.find({
+      review: review._id,
+    })
+      .populate("createdBy", "name email")
+      .sort({ createdAt: 1 });
+
+    const history = await AIReviewHistory.find({
+      review: review._id,
+    })
+      .populate("file", "fileName originalName fileType")
+      .populate("reviewedBy", "name email")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      review,
+      comments,
+      history,
+    });
 
   } catch (error) {
     res.status(500).json({
