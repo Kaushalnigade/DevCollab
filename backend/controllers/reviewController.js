@@ -73,6 +73,25 @@ const getReviewById = async (req, res) => {
       });
     }
 
+    const project = await Project.findById(review.project._id);
+
+    if (!project) {
+      return res.status(404).json({
+      message: "Project not found",
+    });
+    }
+
+    const isMember = project.members.some(
+      (member) => member.toString() === req.user._id.toString()
+    );
+
+    if (!isMember && project.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+      message: "You are not a member of this project",
+    });
+  }
+
+
     const comments = await Comment.find({
       review: review._id,
     })
