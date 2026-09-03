@@ -6,6 +6,7 @@ const AIReviewHistory = require("../models/AIReviewHistory");
 const Project = require("../models/Project");
 const Review = require("../models/Review");
 const Team = require("../models/Team");
+const ReviewActivity = require("../models/ReviewActivity");
 
 const createReview = async (req, res) => {
   try {
@@ -171,9 +172,18 @@ const updateReviewStatus = async (req, res) => {
       });
     }
 
+    const oldStatus = review.status;
+
     review.status = status;
 
     await review.save();
+    await ReviewActivity.create({
+      review: review._id,
+      performedBy: req.user._id,
+      action: "Status Changed",
+      oldStatus: oldStatus,
+      newStatus: status,
+    });
 
     const io = getIO();
 
