@@ -27,6 +27,12 @@ const createReview = async (req, res) => {
       createdBy: req.user._id,
     });
 
+    await ReviewActivity.create({
+      review: review._id,
+      performedBy: req.user._id,
+      action: "Review Created"
+    });
+
     res.status(201).json(review);
 
   } catch (error) {
