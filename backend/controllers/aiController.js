@@ -2,6 +2,7 @@ const File = require("../models/File");
 const Review = require("../models/Review");
 const Notification = require("../models/Notification");
 const AIReviewHistory = require("../models/AIReviewHistory");
+const ReviewActivity = require("../models/ReviewActivity");
 const { getIO } = require("../utils/socket");
 
 const {
@@ -73,6 +74,12 @@ const reviewFileWithAI = async (req, res) => {
             file: file._id,
             reviewedBy: req.user._id,
             aiReview: aiReview,
+        });
+
+        await ReviewActivity.create({
+            review: review._id,
+            performedBy: req.user._id,
+            action: "AI Review Generated",
         });
 
         const notification = await Notification.create({

@@ -1,0 +1,124 @@
+[33m5408008[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Add review creation activity
+[33m16588de[m Added review Activity controller
+[33m0bd9b23[m Added review activity controller
+[33m6e01c94[m Add review activity tracking
+[33m0fce938[m Secure review status updates
+[33m2925212[m Secure review details API
+[33m695d302[m Secure review details API
+[33meee9b37[m Secure Review Details
+[33m43ce54e[m Improve review details API
+[33me105769[m Added AI review History
+[33mc2ff62f[m Added AI Single Review History
+[33m6dbb286[m Added Unauthorized person Cannot check the AI review feature
+[33mef5c3f5[m Added AI review History
+[33m7e9cd14[m add AI review history
+[33maa7d3b9[m add AI review history
+[33ma2ed445[m add AI review history
+[33m4a42bce[m improve AI code review prompt
+[33m0bc35eb[m add real-time AI review completion event
+[33m6bdfab6[m test real-time comment
+[33m77eb9a1[m feat: integrate real-time notification socket
+[33m52cfb80[m feat: add AI issue deduplication
+[33mdbbb599[m feat: add large file AI review chunking
+[33mac86aab[m feat: add large file AI review chunking
+[33me965a69[m feat: add large file AI review chunking
+[33md8d8d74[m feat: add large file AI review chunking
+[33m5e71803[m feat: improve AI review line-level accuracy
+[33m78e47bd[m feat: add severity-based AI review issues
+[33m90dec5f[m feat: add severity-based AI review issues
+[33mbb24430[m feat: integrate Gemini AI code review
+[33m73d6504[m feat: integrate Gemini AI code review
+[33m8c8e336[m feat: integrate Gemini AI code review
+[33mb92b0d9[m feat: integrate AI review notifications with Socket.IO
+[33m7205d0e[m feat: add AI review notifications
+[33mbc78fe1[m feat: integrate Gemini AI code review service
+[33m7094472[m feat: integrate Gemini AI code review service
+[33m747083d[m feat: integrate Gemini AI code review service
+[33me35878d[m feat: integrate Gemini AI code review service
+[33md94f43d[m refactor: organize Socket.IO rooms and unified test client
+[33m6b423ae[m feat: add real-time file upload alerts
+[33m28df9ba[m chore: remove personal notes from repository
+[33m6de5da1[m feat: add real-time review status updates with Socket.IO
+[33md03657f[m feat: add real-time comments with Socket.IO
+[33m8561502[m feat: implement real-time notifications with Socket.IO
+[33mc507c3a[m Implement Socket.IO foundation and room management
+[33m08d8f85[m Implement Socket.IO room management and online user tracking
+[33m55a955f[m Implement Socket.IO room management and online user tracking
+[33m6093803[m Implement Socket.IO setup and project room communication
+[33m7dc8bd7[m Implement Socket.IO setup and project room communication
+[33m18d8ace[m Socket.io setup
+[33m719ed8a[m socket io setup !
+[33m54c9fca[m Complete File Management Module
+[33meade551[m Added Delete file Feature
+[33m83b61e4[m Added Download File From Project Feature
+[33m97a04f7[m Ignore uploaded files
+[33md3721f6[m Complete local file upload module using Multer
+[33ma15b9d5[m Add Get Files API for project
+[33mb29edfa[m Added some info in notes file
+[33mac46b7b[m Remove personal notes from repository
+[33m434f693[m Remove personal notes from repository tracking
+[33m730341e[m Added
+[33m4f5beaf[m Added File creation Module
+[33m59e106a[m Added File Module
+[33mb501410[m Added file Creation Route
+[33m2dc483f[m Added file Controller !
+[33m14ee5bd[m Added File Upload Route
+[33mf5f551d[m Added File Controller
+[33med9bb51[m Added File Upload Module
+[33ma57b5b6[m Added File Upload MOdule
+[33mfc96b51[m Added Project activity Feature
+[33m9af0741[m Added Get Team Activity Feature
+[33mc540ced[m Added Create Activity API
+[33m89a7b8a[m Add create activity API
+[33m00a539c[m Add create activity API
+[33ma9e6451[m Complete notification APIs
+[33m563c31b[m Complete Notification APi !
+[33md4546fd[m Added Get My Notification API
+[33m4fa8e3d[m Added Mark Notification as Read API
+[33m95603dc[m Add notification model and create notification API
+[33m7c60708[m Added Notification Model and create notification  API
+[33m2272b63[m Added Comment Deleting Feature !
+[33mc89f448[m Add update comment API
+[33mc5bcb76[m Add get comments by review API
+[33mbcbf29d[m Add get comments by review API
+[33m0dfa879[m Add create comment API
+[33m6c31989[m Add create comment API
+[33m2e6ae74[m Added Comment Model
+[33m0cd206b[m Add delete review API
+[33m3c17186[m Added Delete Review Function
+[33mf12c33a[m Add update review status API
+[33m9cc99c5[m Add update review status API
+[33mdb5a8b4[m Added Get Review by ID API
+[33m008267c[m Added Review API !
+[33m6482450[m Added Review Function !
+[33m4f68d55[m Added Review Function
+[33m4bf61ca[m Add delete project API
+[33m62a4f2f[m Added update project API
+[33m3427053[m Add get project by ID API
+[33ma58b3e7[m Add get all projects API
+[33m54ea31c[m Add project model and create project API
+[33m011b337[m Added Project model and create project API
+[33mb7139ac[m Added Invitation Pending Feature
+[33mca2caf5[m Added Invitation Rejection Feature
+[33mab84011[m Added Reject Invitation Function
+[33m40fffd1[m Add accept invitation API
+[33m412eab0[m Added Initation function
+[33ma7d3dd2[m Added Invitation Function !
+[33md0e014d[m Add remove member functionality to team module
+[33m82e2e78[m Add Member to Team !
+[33me73d775[m Add Team Delete API
+[33m4033aec[m Add delete team API
+[33m677551b[m feat: add update team API
+[33m6f22a9a[m feat: add get team by id API
+[33m8cc42fa[m feat: add team module with protected routes
+[33mab2dcd3[m Team Router
+[33mb109d02[m Team Controller
+[33m9dda4ca[m Team Creation
+[33mc746508[m feat: add auth middleware and protected route
+[33m6410268[m feat: add auth middleware and protected route
+[33mafdb214[m feat: add login API and JWT authentication
+[33m9a7440b[m Complete user registration with MongoDB and bcrypt hashing
+[33mc78101d[m Remove temporary MongoDB debugging files
+[33m1f5b311[m Merge branch 'main' of https://github.com/Kaushalnigade/DevCollab
+[33m1b5d118[m Initial project setup
+[33m473688d[m Initial commit
