@@ -121,10 +121,17 @@ if (!isMember) {
       .populate("reviewedBy", "name email")
       .sort({ createdAt: -1 });
 
+    const activities = await ReviewActivity.find({
+      review: review._id,
+    })
+      .populate("performedBy", "name email")
+      .sort({ createdAt: -1 });
+
     res.status(200).json({
       review,
       comments,
       history,
+      activities,
     });
 
   } catch (error) {

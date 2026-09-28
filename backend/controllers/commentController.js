@@ -2,6 +2,7 @@ const { getIO } = require("../utils/socket");
 
 const Comment = require("../models/Comment");
 const Review = require("../models/Review");
+const ReviewActivity = require("../models/ReviewActivity");
 
 const createComment = async (req, res) => {
   try {
@@ -19,6 +20,12 @@ const createComment = async (req, res) => {
       content,
       review: reviewId,
       createdBy: req.user._id,
+    });
+
+    await ReviewActivity.create({
+      review: reviewId,
+      performedBy: req.user._id,
+      action: "Comment Added",
     });
 
     const io = getIO();
