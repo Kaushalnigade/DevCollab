@@ -61,8 +61,6 @@ app.use("/api/files", fileRoutes);
 
 app.use("/api/ai", aiRoutes);
 
-app.use("/api/ai/history", aiHistoryRoutes);
-
 app.use("/api/comments", commentRoutes);
 
 app.use("/api/notifications", notificationRoutes);
