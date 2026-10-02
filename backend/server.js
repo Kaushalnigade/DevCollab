@@ -4,6 +4,7 @@ require("dotenv").config();    //Loads the Environemnt Variable
 
 const express = require("express"); //Creates a backend Server
 const connectDB = require("./config/db"); //Create --> Runs MongoDB connection & connect to MongoDB atlas
+const cors = require("cors");
 
 const aiHistoryRoutes = require("./routes/aiHistoryRoutes");
 
@@ -42,6 +43,7 @@ const setupSocket = require("./socket/socket");
 connectDB();    //Connect backend to MongoDB 
 
 app.use(express.json()); //Reads the data from the frontend 
+app.use(cors());
 
 app.use("/api/ai/history", aiHistoryRoutes);
 
