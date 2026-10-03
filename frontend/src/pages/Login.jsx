@@ -3,6 +3,8 @@ import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 
 function Login() {
+  const { login } = useAuth();
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -23,9 +25,11 @@ function Login() {
     try {
       const response = await api.post("/auth/login", formData);
 
-      console.log(response.data);
+        login(response.data.token);
 
-      setMessage("Login successful!");
+        console.log(response.data);
+
+    setMessage("Login successful!");
     } catch (error) {
       console.error(error);
       setMessage(
