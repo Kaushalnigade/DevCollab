@@ -41,20 +41,51 @@ function TeamDetails() {
   }
 
   return (
-    <div>
-      <h2 className="text-3xl font-bold">
-        {team.name}
-      </h2>
+  <div>
+    <h2 className="text-3xl font-bold">
+      {team.name}
+    </h2>
 
-      <p className="mt-2 text-gray-600">
-        Team ID: {team._id}
+    {/* Creator */}
+    <div className="mt-6">
+      <h3 className="text-lg font-semibold">
+        Created By
+      </h3>
+
+      <p className="mt-1 text-gray-700">
+        {team.createdBy.name}
       </p>
 
-      <p className="mt-2 text-gray-600">
-        Members: {team.members.length}
+      <p className="text-gray-500">
+        {team.createdBy.email}
       </p>
     </div>
-  );
+
+    {/* Members */}
+    <div className="mt-6">
+      <h3 className="text-lg font-semibold">
+        Members ({team.members.length})
+      </h3>
+
+      <div className="mt-3 space-y-3">
+        {team.members.map((member) => (
+          <div
+            key={member._id}
+            className="rounded-lg border p-3"
+          >
+            <p className="font-medium">
+              {member.name}
+            </p>
+
+            <p className="text-sm text-gray-500">
+              {member.email}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
 }
 
 export default TeamDetails;
