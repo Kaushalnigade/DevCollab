@@ -8,6 +8,8 @@ function TeamDetails() {
   const [team, setTeam] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [memberEmail, setMemberEmail] = useState("");
+
 
   useEffect(() => {
     const fetchTeam = async () => {
@@ -83,6 +85,29 @@ function TeamDetails() {
           </div>
         ))}
       </div>
+    </div>
+    {/* Add Member */}
+        <div className="mt-8">
+        <h3 className="text-lg font-semibold">
+            Add Member
+    </h3>
+
+        <form className="mt-3 flex gap-3">
+        <input
+        type="email"
+        placeholder="Enter member email"
+        value={memberEmail}
+        onChange={(e) => setMemberEmail(e.target.value)}
+        className="rounded border px-4 py-2"
+        />
+
+        <button
+            type="submit"
+            className="rounded bg-black px-4 py-2 text-white"
+        >
+        Add Member
+        </button>
+    </form>
     </div>
   </div>
 );
