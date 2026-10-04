@@ -32,7 +32,9 @@ const getTeams = async (req, res) => {
 
 const getTeamById = async (req, res) => {
   try {
-    const team = await Team.findById(req.params.id);
+    const team = await Team.findById(req.params.id)
+      .populate("createdBy", "name email")
+      .populate("members", "name email");
 
     if (!team) {
       return res.status(404).json({
