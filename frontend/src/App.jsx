@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Teams from "./pages/Teams";
 
 function App() {
   return (
@@ -22,6 +23,15 @@ function App() {
                 <Dashboard />
               </ProtectedRoute>
             }
+          />
+
+          <Route
+            path="/teams"
+          element={
+        <ProtectedRoute>
+        <Teams />
+        </ProtectedRoute>
+          }
           />
         </Route>
       </Routes>
