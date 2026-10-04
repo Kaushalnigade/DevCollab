@@ -6,6 +6,8 @@ function Teams() {
   const [teamName, setTeamName] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [message, setMessage] = useState("");
 
   const fetchTeams = useCallback(async () => {
     try {
@@ -35,25 +37,33 @@ function Teams() {
   e.preventDefault();
 
   if (!teamName.trim()) {
+    setError("Team name is required");
     return;
   }
 
+  setCreating(true);
+  setError("");
+  setMessage("");
+
   try {
     const response = await api.post("/teams", {
-      name: teamName,
+      name: teamName.trim(),
     });
 
     console.log("Team created:", response.data);
 
     setTeamName("");
+    setMessage("Team created successfully!");
 
-    fetchTeams();
+    await fetchTeams();
   } catch (error) {
     console.error(error);
 
-    console.error(
+    setError(
       error.response?.data?.message || "Failed to create team"
     );
+  } finally {
+    setCreating(false);
   }
 };
 
@@ -81,12 +91,19 @@ function Teams() {
         />
 
         <button
-          type="submit"
-          className="rounded bg-black px-4 py-2 text-white"
-        >
-          Create Team
-        </button>
+        type="submit"
+        disabled={creating}
+        className="rounded bg-black px-4 py-2 text-white disabled:opacity-50"
+      >
+        {creating ? "Creating..." : "Create Team"}
+      </button>
       </form>
+
+      {message && (
+        <p className="mt-3 text-green-600">
+        {message}
+        </p>
+      )}
 
       {error && (
         <p className="mt-3 text-red-600">
