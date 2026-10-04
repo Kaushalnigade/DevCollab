@@ -1,5 +1,6 @@
 import api from "../services/api";
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 function Teams() {
   const [teams, setTeams] = useState([]);
@@ -119,14 +120,15 @@ function Teams() {
       ) : (
         <div className="mt-6 space-y-4">
           {teams.map((team) => (
-            <div
+            <Link
               key={team._id}
-              className="rounded-lg border p-4"
+              to={`/teams/${team._id}`}
+              className="block rounded-lg border p-4 hover:bg-gray-50"
             >
-              <h3 className="text-xl font-semibold">
-                {team.name}
-              </h3>
-            </div>
+            <h3 className="text-xl font-semibold">
+              {team.name}
+            </h3>
+            </Link>
           ))}
         </div>
       )}
