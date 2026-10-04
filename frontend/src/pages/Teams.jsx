@@ -1,47 +1,102 @@
-import { useEffect, useState } from "react";
 import api from "../services/api";
+import { useCallback, useEffect, useState } from "react";
 
 function Teams() {
   const [teams, setTeams] = useState([]);
+  const [teamName, setTeamName] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const fetchTeams = useCallback(async () => {
+    try {
+      const response = await api.get("/teams");
+
+      setTeams(response.data);
+    } catch (error) {
+      console.error(error);
+
+      setError(
+        error.response?.data?.message || "Failed to fetch teams"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchTeams = async () => {
-      try {
-        const response = await api.get("/teams");
-
-        console.log(response.data);
-
-        setTeams(response.data);
-      } catch (error) {
-        console.error(error);
-
-        setError(
-          error.response?.data?.message || "Failed to fetch teams"
-        );
-      } finally {
-        setLoading(false);
-      }
+    const loadTeams = async () => {
+      await fetchTeams();
     };
 
+  loadTeams();
+}, []);
+
+  const handleCreateTeam = async (e) => {
+  e.preventDefault();
+
+  if (!teamName.trim()) {
+    return;
+  }
+
+  try {
+    const response = await api.post("/teams", {
+      name: teamName,
+    });
+
+    console.log("Team created:", response.data);
+
+    setTeamName("");
+
     fetchTeams();
-  }, []);
+  } catch (error) {
+    console.error(error);
+
+    console.error(
+      error.response?.data?.message || "Failed to create team"
+    );
+  }
+};
 
   if (loading) {
     return <p>Loading teams...</p>;
   }
 
-  if (error) {
-    return <p>{error}</p>;
-  }
-
   return (
     <div>
-      <h2 className="text-3xl font-bold">Teams</h2>
+      <h2 className="text-3xl font-bold">
+        Teams
+      </h2>
 
+      {/* Create Team */}
+      <form
+        onSubmit={handleCreateTeam}
+        className="mt-6 flex gap-3"
+      >
+        <input
+          type="text"
+          placeholder="Enter team name"
+          value={teamName}
+          onChange={(e) => setTeamName(e.target.value)}
+          className="rounded border px-4 py-2"
+        />
+
+        <button
+          type="submit"
+          className="rounded bg-black px-4 py-2 text-white"
+        >
+          Create Team
+        </button>
+      </form>
+
+      {error && (
+        <p className="mt-3 text-red-600">
+          {error}
+        </p>
+      )}
+
+      {/* Teams List */}
       {teams.length === 0 ? (
-        <p className="mt-4 text-gray-600">
+        <p className="mt-6 text-gray-600">
           No teams found.
         </p>
       ) : (
