@@ -6,6 +6,7 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Teams from "./pages/Teams";
+import TeamDetails from "./pages/TeamDetails";
 
 function App() {
   return (
@@ -34,6 +35,14 @@ function App() {
           }
           />
         </Route>
+        <Route
+          path="/teams/:teamId"
+          element={
+        <ProtectedRoute>
+        <TeamDetails />
+      </ProtectedRoute>
+  }
+/>
       </Routes>
     </BrowserRouter>
   );
