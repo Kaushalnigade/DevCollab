@@ -34,7 +34,40 @@ function TeamDetails() {
     fetchTeam();
   }, [teamId]);
 
+  const handleAddMember = async (e) => {
+  e.preventDefault();
+
+  if (!memberEmail.trim()) {
+    return;
+  }
+
+  try {
+    const response = await api.post(
+      `/teams/${teamId}/members`,
+      {
+        email: memberEmail.trim(),
+      }
+    );
+
+    console.log("Member added:", response.data);
+
+    setMemberEmail("");
+
+    // Fetch updated team details
+    const updatedTeam = await api.get(`/teams/${teamId}`);
+
+    setTeam(updatedTeam.data);
+  } catch (error) {
+    console.error(error);
+
+    setError(
+      error.response?.data?.message ||
+        "Failed to add member"
+    );
+  }
+};
   if (loading) {
+    
     return <p>Loading team...</p>;
   }
 
@@ -92,7 +125,10 @@ function TeamDetails() {
             Add Member
     </h3>
 
-        <form className="mt-3 flex gap-3">
+        <form
+  onSubmit={handleAddMember}
+  className="mt-3 flex gap-3"
+>
         <input
         type="email"
         placeholder="Enter member email"
