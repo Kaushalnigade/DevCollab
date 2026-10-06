@@ -10,36 +10,13 @@ function TeamDetails() {
   const [error, setError] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
 
-
-  useEffect(() => {
-    const fetchTeam = async () => {
-      try {
-        const response = await api.get(`/teams/${teamId}`);
-
-        console.log("Team details:", response.data);
-
-        setTeam(response.data);
-      } catch (error) {
-        console.error(error);
-
-        setError(
-          error.response?.data?.message ||
-            "Failed to fetch team details"
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTeam();
-  }, [teamId]);
-
   const handleAddMember = async (e) => {
   e.preventDefault();
 
   if (!memberEmail.trim()) {
     return;
   }
+
 
   try {
     const response = await api.post(
@@ -66,9 +43,55 @@ function TeamDetails() {
     );
   }
 };
-if (loading) {
+
+  const handleRemoveMember = async (memberId) => {
+  try {
+    const response = await api.delete(
+      `/teams/${teamId}/members/${memberId}`
+    );
+
+    console.log("Member removed:", response.data);
+
+    const updatedTeam = await api.get(`/teams/${teamId}`);
+
+    setTeam(updatedTeam.data);
+  } catch (error) {
+    console.error(error);
+
+    setError(
+      error.response?.data?.message ||
+        "Failed to remove member"
+    );
+  }
+};
+
+  useEffect(() => {
+    const fetchTeam = async () => {
+      try {
+        const response = await api.get(`/teams/${teamId}`);
+
+        console.log("Team details:", response.data);
+
+        setTeam(response.data);
+      } catch (error) {
+        console.error(error);
+
+        setError(
+          error.response?.data?.message ||
+            "Failed to fetch team details"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTeam();
+  }, [teamId]);
+
+  if (loading) {
   return <p>Loading team...</p>;
 }
+
 
   if (error) {
     return <p className="text-red-600">{error}</p>;
@@ -103,19 +126,31 @@ if (loading) {
 
       <div className="mt-3 space-y-3">
         {team.members.map((member) => (
-          <div
-            key={member._id}
-            className="rounded-lg border p-3"
-          >
-            <p className="font-medium">
-              {member.name}
-            </p>
+  <div
+    key={member._id}
+    className="flex items-center justify-between rounded-lg border p-3"
+  >
+    <div>
+      <p className="font-medium">
+        {member.name}
+      </p>
 
-            <p className="text-sm text-gray-500">
-              {member.email}
-            </p>
-          </div>
-        ))}
+      <p className="text-sm text-gray-500">
+        {member.email}
+      </p>
+    </div>
+
+    {member._id !== team.createdBy._id && (
+      <button
+  type="button"
+  onClick={() => handleRemoveMember(member._id)}
+  className="rounded bg-red-600 px-3 py-1 text-sm text-white"
+>
+  Remove
+</button>
+    )}
+  </div>
+))}
       </div>
     </div>
     {/* Add Member */}
