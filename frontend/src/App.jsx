@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Teams from "./pages/Teams";
 import TeamDetails from "./pages/TeamDetails";
+import Invitations from "./pages/Invitations";
 
 function App() {
   return (
@@ -41,8 +42,16 @@ function App() {
         <ProtectedRoute>
         <TeamDetails />
       </ProtectedRoute>
-  }
-/>
+          }
+      />
+      <Route
+        path="/invitations"
+        element={
+        <ProtectedRoute>
+          <Invitations />
+        </ProtectedRoute>
+        }
+    />
       </Routes>
     </BrowserRouter>
   );

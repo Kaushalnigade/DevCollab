@@ -1,0 +1,72 @@
+import { useEffect, useState } from "react";
+import api from "../services/api";
+
+function Invitations() {
+  const [invitations, setInvitations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchInvitations = async () => {
+      try {
+        const response = await api.get("/invitations/pending");
+
+        console.log("Pending invitations:", response.data);
+
+        setInvitations(response.data);
+      } catch (error) {
+        console.error(error);
+
+        setError(
+          error.response?.data?.message ||
+            "Failed to fetch invitations"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchInvitations();
+  }, []);
+
+  if (loading) {
+    return <p>Loading invitations...</p>;
+  }
+
+  if (error) {
+    return <p className="text-red-600">{error}</p>;
+  }
+
+  return (
+    <div>
+      <h2 className="text-3xl font-bold">
+        Invitations
+      </h2>
+
+      <div className="mt-6">
+        {invitations.length === 0 ? (
+          <p className="text-gray-500">
+            No pending invitations.
+          </p>
+        ) : (
+          invitations.map((invitation) => (
+            <div
+              key={invitation._id}
+              className="rounded-lg border p-4"
+            >
+              <p className="font-semibold">
+                {invitation.team.name}
+              </p>
+
+              <p className="text-sm text-gray-500">
+                Invited by {invitation.sender.name}
+              </p>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default Invitations;
