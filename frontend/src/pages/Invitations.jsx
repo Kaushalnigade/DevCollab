@@ -61,6 +61,21 @@ function Invitations() {
               <p className="text-sm text-gray-500">
                 Invited by {invitation.sender.name}
               </p>
+              <div className="mt-4 flex gap-3">
+                <button
+                    type="button"
+                    className="rounded bg-green-600 px-4 py-2 text-white"
+                >
+                Accept
+                </button>
+
+                <button
+                    type="button"
+                    className="rounded bg-red-600 px-4 py-2 text-white"
+                >
+                Reject
+                </button>
+                </div>
             </div>
           ))
         )}
