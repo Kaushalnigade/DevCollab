@@ -51,6 +51,29 @@ function Invitations() {
   }
 };
 
+const handleReject = async (invitationId) => {
+  try {
+    const response = await api.patch(
+      `/invitations/${invitationId}/reject`
+    );
+
+    console.log("Invitation rejected:", response.data);
+
+    setInvitations((prevInvitations) =>
+      prevInvitations.filter(
+        (invitation) => invitation._id !== invitationId
+      )
+    );
+  } catch (error) {
+    console.error(error);
+
+    setError(
+      error.response?.data?.message ||
+        "Failed to reject invitation"
+    );
+  }
+};
+
   if (loading) {
     return <p>Loading invitations...</p>;
   }
@@ -94,6 +117,7 @@ function Invitations() {
 
                 <button
                     type="button"
+                    onClick={() => handleReject(invitation._id)}
                     className="rounded bg-red-600 px-4 py-2 text-white"
                 >
                 Reject
