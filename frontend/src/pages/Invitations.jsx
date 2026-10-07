@@ -28,6 +28,28 @@ function Invitations() {
 
     fetchInvitations();
   }, []);
+  const handleAccept = async (invitationId) => {
+  try {
+    const response = await api.patch(
+      `/invitations/${invitationId}/accept`
+    );
+
+    console.log("Invitation accepted:", response.data);
+
+    setInvitations((prevInvitations) =>
+      prevInvitations.filter(
+        (invitation) => invitation._id !== invitationId
+      )
+    );
+  } catch (error) {
+    console.error(error);
+
+    setError(
+      error.response?.data?.message ||
+        "Failed to accept invitation"
+    );
+  }
+};
 
   if (loading) {
     return <p>Loading invitations...</p>;
@@ -64,6 +86,7 @@ function Invitations() {
               <div className="mt-4 flex gap-3">
                 <button
                     type="button"
+                    onClick={() => handleAccept(invitation._id)}
                     className="rounded bg-green-600 px-4 py-2 text-white"
                 >
                 Accept
