@@ -8,6 +8,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Teams from "./pages/Teams";
 import TeamDetails from "./pages/TeamDetails";
 import Invitations from "./pages/Invitations";
+import Notifications from "./pages/Notifications";
 
 function App() {
   return (
@@ -52,6 +53,14 @@ function App() {
         </ProtectedRoute>
         }
     />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute>
+          <Notifications />
+          </ProtectedRoute>
+      }
+      />
       </Routes>
     </BrowserRouter>
   );
