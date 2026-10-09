@@ -81,7 +81,10 @@ function Notifications() {
               {!notification.isRead && (
   <button
     type="button"
-    onClick={() => handleMarkAsRead(notification._id)}
+    onClick={() => {
+  console.log("Mark as Read clicked:", notification._id);
+  handleMarkAsRead(notification._id);
+}}
     className="mt-3 rounded bg-blue-600 px-3 py-1 text-sm text-white"
   >
     Mark as Read
