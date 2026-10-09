@@ -50,6 +50,26 @@ function Notifications() {
   }
 };
 
+  const handleMarkAllAsRead = async () => {
+  try {
+    await api.patch("/notifications/read-all");
+
+    setNotifications((prevNotifications) =>
+      prevNotifications.map((notification) => ({
+        ...notification,
+        isRead: true,
+      }))
+    );
+  } catch (error) {
+    console.error(error);
+
+    setError(
+      error.response?.data?.message ||
+        "Failed to mark all notifications as read"
+    );
+  }
+};
+
   if (loading) {
     return <p>Loading notifications...</p>;
   }
@@ -63,6 +83,13 @@ function Notifications() {
       <h2 className="text-3xl font-bold">
         Notifications
       </h2>
+      <button
+  type="button"
+  onClick={handleMarkAllAsRead}
+  className="mt-3 rounded bg-blue-600 px-4 py-2 text-white"
+>
+  Mark All as Read
+</button>
 
       <div className="mt-6 space-y-3">
         {notifications.length === 0 ? (
