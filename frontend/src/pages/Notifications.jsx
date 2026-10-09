@@ -7,6 +7,28 @@ function Notifications() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+
+    const handleMarkAsRead = async (notificationId) => {
+  try {
+    await api.patch(`/notifications/${notificationId}/read`);
+
+    setNotifications((prevNotifications) =>
+      prevNotifications.map((notification) =>
+        notification._id === notificationId
+          ? { ...notification, isRead: true }
+          : notification
+      )
+    );
+  } catch (error) {
+    console.error(error);
+
+    setError(
+      error.response?.data?.message ||
+        "Failed to mark notification as read"
+    );
+  }
+};
+
     const fetchNotifications = async () => {
       try {
         const response = await api.get("/notifications");
@@ -57,6 +79,15 @@ function Notifications() {
               <p className="font-medium">
                 {notification.message}
               </p>
+              {!notification.isRead && (
+              <button
+                type="button"
+                onClick={() => handleMarkAsRead(notification._id)}
+                className="mt-3 rounded bg-blue-600 px-3 py-1 text-sm text-white"
+              >
+                Mark as Read
+              </button>
+            )}
 
               <p className="mt-1 text-sm text-gray-500">
                 {notification.createdAt}
