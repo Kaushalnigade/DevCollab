@@ -70,6 +70,25 @@ function Notifications() {
   }
 };
 
+const handleDeleteNotification = async (notificationId) => {
+  try {
+    await api.delete(`/notifications/${notificationId}`);
+
+    setNotifications((prevNotifications) =>
+      prevNotifications.filter(
+        (notification) => notification._id !== notificationId
+      )
+    );
+  } catch (error) {
+    console.error(error);
+
+    setError(
+      error.response?.data?.message ||
+        "Failed to delete notification"
+    );
+  }
+};
+
   if (loading) {
     return <p>Loading notifications...</p>;
   }
@@ -84,12 +103,12 @@ function Notifications() {
         Notifications
       </h2>
       <button
-  type="button"
-  onClick={handleMarkAllAsRead}
-  className="mt-3 rounded bg-blue-600 px-4 py-2 text-white"
->
-  Mark All as Read
-</button>
+        type="button"
+        onClick={handleMarkAllAsRead}
+        className="mt-3 rounded bg-blue-600 px-4 py-2 text-white"
+      >
+      Mark All as Read
+      </button>
 
       <div className="mt-6 space-y-3">
         {notifications.length === 0 ? (
@@ -106,17 +125,24 @@ function Notifications() {
                 {notification.message}
               </p>
               {!notification.isRead && (
-  <button
-    type="button"
-    onClick={() => {
-  console.log("Mark as Read clicked:", notification._id);
-  handleMarkAsRead(notification._id);
-}}
-    className="mt-3 rounded bg-blue-600 px-3 py-1 text-sm text-white"
-  >
-    Mark as Read
-  </button>
-)}
+          <button
+            type="button"
+            onClick={() => {
+            console.log("Mark as Read clicked:", notification._id);
+          handleMarkAsRead(notification._id);
+          }}
+            className="mt-3 rounded bg-blue-600 px-3 py-1 text-sm text-white"
+          >
+            Mark as Read
+          </button>
+        )}
+          <button
+            type="button"
+            onClick={() => handleDeleteNotification(notification._id)}
+            className="mt-3 ml-2 rounded bg-red-600 px-3 py-1 text-sm text-white"
+          >
+          Delete
+          </button>
               <p className="mt-1 text-sm text-gray-500">
                 {notification.createdAt}
               </p>
