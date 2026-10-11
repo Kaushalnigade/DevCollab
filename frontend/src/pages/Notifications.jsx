@@ -116,14 +116,21 @@ const handleDeleteNotification = async (notificationId) => {
             No notifications.
           </p>
         ) : (
-          notifications.map((notification) => (
-            <div
-              key={notification._id}
-              className="rounded-lg border p-4"
-            >
-              <p className="font-medium">
-                {notification.message}
-              </p>
+          
+notifications.map((notification) => (
+  <div
+    key={notification._id}
+    className={`rounded-lg border p-4 ${
+      notification.isRead
+        ? "bg-white"
+        : "border-blue-300 bg-blue-50"
+    }`}
+  >
+    <p className="font-medium">
+      {notification.message}
+    </p>
+
+
               {!notification.isRead && (
           <button
             type="button"
@@ -146,7 +153,6 @@ const handleDeleteNotification = async (notificationId) => {
               <p className="mt-1 text-sm text-gray-500">
                 {notification.createdAt}
               </p>
-              
             </div>
           ))
         )}

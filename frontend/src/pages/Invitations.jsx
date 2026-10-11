@@ -122,13 +122,6 @@ const handleReject = async (invitationId) => {
                 >
                 Reject
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteNotification(notification._id)}
-                  className="mt-3 ml-2 rounded bg-red-600 px-3 py-1 text-sm text-white"
-                >
-                Delete
-                </button>
                 </div>
             </div>
           ))
