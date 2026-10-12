@@ -1,13 +1,189 @@
-function Dashboard() {
-  return (
-    <div>
-      <h2 className="text-3xl font-bold">
-        Dashboard
-      </h2>
 
-      <p className="mt-2 text-gray-600">
-        Welcome to DevCollab.
-      </p>
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import api from "../services/api";
+
+function Dashboard() {
+  const [teams, setTeams] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const [teamsResponse, notificationsResponse] =
+          await Promise.all([
+            api.get("/teams"),
+            api.get("/notifications"),
+          ]);
+
+        setTeams(teamsResponse.data);
+        setNotifications(notificationsResponse.data);
+      } catch (error) {
+        console.error("Dashboard error:", error);
+        setError(
+          error.response?.data?.message ||
+            "Failed to load dashboard data"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  if (loading) {
+    return <p>Loading dashboard...</p>;
+  }
+
+  if (error) {
+    return <p className="text-red-600">{error}</p>;
+  }
+
+  const unreadNotifications = notifications.filter(
+    (notification) => !notification.isRead
+  ).length;
+
+  return (
+    <div className="space-y-8">
+      <section>
+        <h2 className="text-3xl font-bold">
+          Dashboard
+        </h2>
+        <p className="mt-2 text-gray-600">
+          Welcome to DevCollab! Here's your workspace overview.
+        </p>
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-gray-500">
+            My Teams
+          </p>
+          <p className="mt-2 text-3xl font-bold">
+            {teams.length}
+          </p>
+          <Link
+            to="/teams"
+            className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline"
+          >
+            View teams →
+          </Link>
+        </div>
+
+        <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-gray-500">
+            Total Notifications
+          </p>
+          <p className="mt-2 text-3xl font-bold">
+            {notifications.length}
+          </p>
+          <Link
+            to="/notifications"
+            className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline"
+          >
+            View notifications →
+          </Link>
+        </div>
+
+        <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-gray-500">
+            Unread Notifications
+          </p>
+          <p className="mt-2 text-3xl font-bold">
+            {unreadNotifications}
+          </p>
+          <p className="mt-3 text-sm text-gray-500">
+            Notifications that need your attention
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-xl font-bold">
+            My Teams
+          </h3>
+          <Link
+            to="/teams"
+            className="text-sm font-medium text-blue-600 hover:underline"
+          >
+            View all
+          </Link>
+        </div>
+
+        {teams.length === 0 ? (
+          <div className="rounded-xl border border-dashed p-6 text-center">
+            <p className="text-gray-600">
+              You haven't joined any teams yet.
+            </p>
+            <Link
+              to="/teams"
+              className="mt-3 inline-block font-medium text-blue-600 hover:underline"
+            >
+              Create or view teams
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {teams.slice(0, 4).map((team) => (
+              <Link
+                key={team._id}
+                to={`/teams/${team._id}`}
+                className="rounded-xl border bg-white p-5 transition hover:bg-gray-50"
+              >
+                <h4 className="font-semibold">
+                  {team.name}
+                </h4>
+                <p className="mt-2 text-sm text-blue-600">
+                  Open team →
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h3 className="mb-4 text-xl font-bold">
+          Recent Notifications
+        </h3>
+
+        {notifications.length === 0 ? (
+          <p className="rounded-xl border p-5 text-gray-500">
+            No notifications yet.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {notifications.slice(0, 3).map((notification) => (
+              <div
+                key={notification._id}
+                className={`rounded-lg border p-4 ${
+                  notification.isRead
+                    ? "bg-white"
+                    : "border-blue-300 bg-blue-50"
+                }`}
+              >
+                <p className="font-medium">
+                  {notification.message}
+                </p>
+                <p className="mt-1 text-sm text-gray-500">
+                  {new Date(notification.createdAt).toLocaleString()}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <Link
+          to="/notifications"
+          className="mt-4 inline-block text-sm font-medium text-blue-600 hover:underline"
+        >
+          Manage notifications →
+        </Link>
+      </section>
     </div>
   );
 }

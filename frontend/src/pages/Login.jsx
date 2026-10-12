@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 
 function Login() {
   const { login } = useAuth();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -29,7 +31,7 @@ function Login() {
 
         console.log(response.data);
 
-    setMessage("Login successful!");
+        navigate("/dashboard");
     } catch (error) {
       console.error(error);
       setMessage(
