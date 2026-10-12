@@ -5,6 +5,7 @@ import api from "../services/api";
 
 function Dashboard() {
   const [teams, setTeams] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -12,12 +13,17 @@ function Dashboard() {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const [teamsResponse, notificationsResponse] =
-          await Promise.all([
-            api.get("/teams"),
-            api.get("/notifications"),
-          ]);
+        const [
+          teamsResponse,
+          projectsResponse,
+          notificationsResponse,
+        ] = await Promise.all([
+          api.get("/teams"),
+          api.get("/projects"),
+          api.get("/notifications"),
+      ]);
 
+        setProjects(projectsResponse.data);
         setTeams(teamsResponse.data);
         setNotifications(notificationsResponse.data);
       } catch (error) {
@@ -58,6 +64,19 @@ function Dashboard() {
       </section>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        
+        <div className="rounded-xl border bg-white p-5 shadow-sm">
+          <p className="text-sm text-gray-500">
+            Total Projects
+          </p>
+          <p className="mt-2 text-3xl font-bold">
+            {projects.length}
+          </p>
+          <p className="mt-3 text-sm text-gray-500">
+            Projects across your teams
+          </p>
+        </div>
+
         <div className="rounded-xl border bg-white p-5 shadow-sm">
           <p className="text-sm text-gray-500">
             My Teams
