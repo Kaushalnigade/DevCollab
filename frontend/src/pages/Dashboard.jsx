@@ -7,6 +7,7 @@ function Dashboard() {
   const [teams, setTeams] = useState([]);
   const [projects, setProjects] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -26,6 +27,18 @@ function Dashboard() {
         setProjects(projectsResponse.data);
         setTeams(teamsResponse.data);
         setNotifications(notificationsResponse.data);
+    const reviewResponses = await Promise.all(
+      projectsResponse.data.map((project) =>
+      api.get(`/reviews/project/${project._id}`)
+      )
+    );
+
+    const allReviews = reviewResponses.flatMap(
+      (response) => response.data
+    );
+
+    setReviews(allReviews);
+
       } catch (error) {
         console.error("Dashboard error:", error);
         setError(
@@ -48,8 +61,19 @@ function Dashboard() {
     return <p className="text-red-600">{error}</p>;
   }
 
-  const unreadNotifications = notifications.filter(
-    (notification) => !notification.isRead
+    const unreadNotifications = notifications.filter(
+      (notification) => !notification.isRead
+      ).length;
+    const openReviews = reviews.filter(
+      (review) => review.status === "Open"
+    ).length;
+
+  const approvedReviews = reviews.filter(
+    (review) => review.status === "Approved"
+  ).length;
+
+  const changesRequestedReviews = reviews.filter(
+    (review) => review.status === "Changes Requested"
   ).length;
 
   return (
@@ -76,7 +100,41 @@ function Dashboard() {
             Projects across your teams
           </p>
         </div>
+      <div className="rounded-xl border bg-white p-5 shadow-sm">
+        <p className="text-sm text-gray-500">
+          Total Reviews
+      </p>
+      <p className="mt-2 text-3xl font-bold">
+        {reviews.length}
+      </p>
+      </div>
 
+      <div className="rounded-xl border bg-white p-5 shadow-sm">
+        <p className="text-sm text-gray-500">
+        Open Reviews
+        </p>
+        <p className="mt-2 text-3xl font-bold">
+          {openReviews}
+        </p>
+      </div>
+
+      <div className="rounded-xl border bg-white p-5 shadow-sm">
+        <p className="text-sm text-gray-500">
+          Approved Reviews
+        </p>
+        <p className="mt-2 text-3xl font-bold">
+          {approvedReviews}
+        </p>
+      </div>
+
+      <div className="rounded-xl border bg-white p-5 shadow-sm">
+        <p className="text-sm text-gray-500">
+          Changes Requested
+        </p>
+        <p className="mt-2 text-3xl font-bold">
+          {changesRequestedReviews}
+        </p>
+      </div>
         <div className="rounded-xl border bg-white p-5 shadow-sm">
           <p className="text-sm text-gray-500">
             My Teams
@@ -202,7 +260,52 @@ function Dashboard() {
         >
           Manage notifications →
         </Link>
-      </section>
+    </section>
+<section>
+  <h3 className="mb-4 text-xl font-bold">
+    Recent Code Reviews
+  </h3>
+  {reviews.length === 0 ? (
+    <p className="rounded-xl border p-5 text-gray-500">
+      No code reviews yet.
+    </p>
+  ) : (
+    <div className="space-y-3">
+      {[...reviews]
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt) - new Date(a.createdAt)
+        )
+        .slice(0, 5)
+        .map((review) => (
+          <div
+            key={review._id}
+            className="rounded-xl border bg-white p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-semibold">
+                {review.title}
+              </h4>
+
+              <span className="rounded-full bg-gray-100 px-3 py-1 text-sm">
+                {review.status}
+              </span>
+            </div>
+
+            <p className="mt-2 text-sm text-gray-600">
+              {review.description}
+            </p>
+
+            <p className="mt-2 text-xs text-gray-500">
+              Created{" "}
+              {new Date(review.createdAt).toLocaleString()}
+            </p>
+          </div>
+        ))}
+    </div>
+  )}
+</section>
+
     </div>
   );
 }
