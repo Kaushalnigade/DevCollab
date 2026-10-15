@@ -1,17 +1,20 @@
+
 import { useState } from "react";
 import { AuthContext } from "./AuthContext";
 
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(
-    localStorage.getItem("token")
+    () => sessionStorage.getItem("token")
   );
 
   const login = (newToken) => {
-    localStorage.setItem("token", newToken);
+    sessionStorage.setItem("token", newToken);
+    localStorage.removeItem("token");
     setToken(newToken);
   };
 
   const logout = () => {
+    sessionStorage.removeItem("token");
     localStorage.removeItem("token");
     setToken(null);
   };
