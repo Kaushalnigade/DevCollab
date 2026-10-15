@@ -1,11 +1,68 @@
+
+import { Link } from "react-router-dom";
+
 function Home() {
   return (
-    <div>
-      <h2 className="text-3xl font-bold">Welcome to DevCollab</h2>
+    <div className="mx-auto max-w-5xl px-6 py-20">
+      <div className="text-center">
+        <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-blue-600">
+          AI-Powered Development
+        </p>
 
-      <p className="mt-2 text-gray-600">
-        AI-powered code review and collaboration platform.
-      </p>
+        <h1 className="text-4xl font-bold tracking-tight text-gray-900 sm:text-6xl">
+          Welcome to DevCollab
+        </h1>
+
+        <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-gray-600">
+          Review code, collaborate with your team, and identify potential
+          issues with AI-powered code analysis — all in one place.
+        </p>
+
+        <div className="mt-10 flex flex-wrap justify-center gap-4">
+          <Link
+            to="/login"
+            className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
+          >
+            Login
+          </Link>
+
+          <Link
+            to="/register"
+            className="rounded-lg border border-gray-300 bg-white px-6 py-3 font-semibold text-gray-700 transition hover:bg-gray-50"
+          >
+            Register
+          </Link>
+        </div>
+      </div>
+
+      <div className="mt-20 grid gap-6 sm:grid-cols-3">
+        <div className="rounded-xl border bg-white p-6 shadow-sm">
+          <h3 className="text-lg font-semibold text-gray-900">
+            AI Code Review
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-gray-600">
+            Analyze code and identify potential bugs and improvements.
+          </p>
+        </div>
+
+        <div className="rounded-xl border bg-white p-6 shadow-sm">
+          <h3 className="text-lg font-semibold text-gray-900">
+            Team Collaboration
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-gray-600">
+            Organize teams and collaborate on code review tasks.
+          </p>
+        </div>
+
+        <div className="rounded-xl border bg-white p-6 shadow-sm">
+          <h3 className="text-lg font-semibold text-gray-900">
+            Review Tracking
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-gray-600">
+            Track review statuses and keep your work organized.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
