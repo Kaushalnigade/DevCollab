@@ -9,6 +9,7 @@ import Teams from "./pages/Teams";
 import TeamDetails from "./pages/TeamDetails";
 import Invitations from "./pages/Invitations";
 import Notifications from "./pages/Notifications";
+import ReviewDetails from "./pages/ReviewDetails";
 
 function App() {
   return (
@@ -37,6 +38,14 @@ function App() {
           }
           />
         </Route>
+        <Route
+          path="/reviews/:reviewId"
+          element={
+          <ProtectedRoute>
+            <ReviewDetails />
+          </ProtectedRoute>
+        }
+      />
         <Route
           path="/teams/:teamId"
           element={
