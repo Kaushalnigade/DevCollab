@@ -7,7 +7,9 @@ function ReviewDetails() {
   const { reviewId } = useParams();
 
   const [review, setReview] = useState(null);
-  const [comments, setComments] = useState([]);
+  const initialComments = [];
+
+  const [comments, setComments] = useState(initialComments);
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -76,6 +78,57 @@ const [commentActionError, setCommentActionError] = useState("");
       setSubmitting(false);
     }
   };
+  const handleEditComment = async (commentId) => {
+  const content = editedContent.trim();
+
+  if (!content) {
+    setCommentActionError("Comment cannot be empty.");
+    return;
+  }
+
+  try {
+    setCommentActionError("");
+
+    await api.patch(`/comments/${commentId}`, { content });
+
+    const response = await api.get(`/comments/review/${reviewId}`);
+    setComments(response.data);
+
+    setEditingCommentId(null);
+    setEditedContent("");
+  } catch (error) {
+    setCommentActionError(
+      error.response?.data?.message || "Failed to update comment."
+    );
+  }
+};
+
+const handleDeleteComment = async (commentId) => {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this comment?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setCommentActionError("");
+
+    await api.delete(`/comments/${commentId}`);
+
+    setComments((previousComments) =>
+      previousComments.filter((comment) => comment._id !== commentId)
+    );
+  } catch (error) {
+    setCommentActionError(
+      error.response?.data?.message || "Failed to delete comment."
+    );
+    {commentActionError && (
+  <p className="mt-2 text-sm text-red-600">
+    {commentActionError}
+  </p>
+)}
+  }
+};
 
   if (loading) {
     return <p className="p-6 text-gray-600">Loading review details...</p>;
@@ -195,28 +248,88 @@ const [commentActionError, setCommentActionError] = useState("");
               </p>
             </div>
           ) : (
-            comments.map((comment) => (
-              <div
-                key={comment._id}
-                className="rounded-lg border border-gray-200 p-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="font-medium text-gray-900">
-                    {comment.createdBy?.name || "Unknown User"}
-                  </p>
+            
+comments.map((comment) => (
+  <div
+    key={comment._id}
+    className="rounded-lg border border-gray-200 p-4"
+  >
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <p className="font-medium text-gray-900">
+        {comment.createdBy?.name || "Unknown User"}
+      </p>
 
-                  <p className="text-xs text-gray-500">
-                    {comment.createdAt
-                      ? new Date(comment.createdAt).toLocaleString()
-                      : ""}
-                  </p>
-                </div>
+      <p className="text-xs text-gray-500">
+        {comment.createdAt
+          ? new Date(comment.createdAt).toLocaleString()
+          : ""}
+      </p>
+    </div>
 
-                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700">
-                  {comment.content}
-                </p>
-              </div>
-            ))
+    {editingCommentId === comment._id ? (
+      <div className="mt-3 space-y-3">
+        <textarea
+          value={editedContent}
+          onChange={(event) => setEditedContent(event.target.value)}
+          rows={3}
+          maxLength={5000}
+          className="w-full rounded-lg border border-gray-300 p-3 text-sm"
+        />
+
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => handleEditComment(comment._id)}
+            className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white"
+          >
+            Save
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingCommentId(null);
+              setEditedContent("");
+              setCommentActionError("");
+            }}
+            className="rounded-lg border px-3 py-2 text-sm"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    ) : (
+      <>
+        <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700">
+          {comment.content}
+        </p>
+
+        <div className="mt-3 flex gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingCommentId(comment._id);
+              setEditedContent(comment.content);
+              setCommentActionError("");
+            }}
+            className="text-sm font-medium text-blue-600 hover:underline"
+          >
+            Edit
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDeleteComment(comment._id)}
+            className="text-sm font-medium text-red-600 hover:underline"
+          >
+            Delete
+          </button>
+        </div>
+      </>
+      )}
+      </div>
+    ))
+
           )}
         </div>
       </div>
