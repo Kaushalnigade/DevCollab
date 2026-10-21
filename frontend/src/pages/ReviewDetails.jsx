@@ -13,6 +13,9 @@ function ReviewDetails() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [commentError, setCommentError] = useState("");
+  const [editingCommentId, setEditingCommentId] = useState(null);
+const [editedContent, setEditedContent] = useState("");
+const [commentActionError, setCommentActionError] = useState("");
 
   useEffect(() => {
     const fetchReview = async () => {
