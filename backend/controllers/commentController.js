@@ -74,9 +74,16 @@ const getCommentsByReview = async (req, res) => {
   }
 };
 
+
 const updateComment = async (req, res) => {
   try {
     const { content } = req.body;
+
+    if (typeof content !== "string" || !content.trim()) {
+      return res.status(400).json({
+        message: "Comment content is required",
+      });
+    }
 
     const comment = await Comment.findById(req.params.id);
 
@@ -86,18 +93,28 @@ const updateComment = async (req, res) => {
       });
     }
 
-    comment.content = content;
+    // Only the comment author can edit it.
+    if (comment.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "You can only edit your own comments",
+      });
+    }
 
+    comment.content = content.trim();
     await comment.save();
 
-    res.status(200).json(comment);
+    const updatedComment = await Comment.findById(comment._id)
+      .populate("createdBy", "name email");
 
+    res.status(200).json(updatedComment);
   } catch (error) {
     res.status(500).json({
       message: error.message,
     });
   }
 };
+
+
 
 const deleteComment = async (req, res) => {
   try {
@@ -109,18 +126,25 @@ const deleteComment = async (req, res) => {
       });
     }
 
-    await Comment.findByIdAndDelete(req.params.id);
+    // Only the comment author can delete it.
+    if (comment.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "You can only delete your own comments",
+      });
+    }
+
+    await Comment.findByIdAndDelete(comment._id);
 
     res.status(200).json({
       message: "Comment deleted successfully",
     });
-
   } catch (error) {
     res.status(500).json({
       message: error.message,
     });
   }
 };
+
 
 module.exports = {
   createComment,
