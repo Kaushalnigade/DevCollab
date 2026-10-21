@@ -290,9 +290,10 @@ function Dashboard() {
         )
         .slice(0, 5)
         .map((review) => (
-          <div
+          <Link
             key={review._id}
-            className="rounded-xl border bg-white p-4"
+            to={`/reviews/${review._id}`}
+            className="block rounded-xl border bg-white p-4 transition hover:border-blue-400 hover:bg-gray-50 cursor-pointer"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-semibold">
@@ -312,7 +313,7 @@ function Dashboard() {
               Created{" "}
               {new Date(review.createdAt).toLocaleString()}
             </p>
-          </div>
+          </Link>
         ))}
     </div>
   )}
