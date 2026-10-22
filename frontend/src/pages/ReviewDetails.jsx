@@ -16,8 +16,10 @@ function ReviewDetails() {
   const [error, setError] = useState("");
   const [commentError, setCommentError] = useState("");
   const [editingCommentId, setEditingCommentId] = useState(null);
-const [editedContent, setEditedContent] = useState("");
-const [commentActionError, setCommentActionError] = useState("");
+  const [editedContent, setEditedContent] = useState("");
+  const [commentActionError, setCommentActionError] = useState("");
+  const [statusUpdating, setStatusUpdating] = useState(false);
+  const [statusError, setStatusError] = useState("");
 
   useEffect(() => {
     const fetchReview = async () => {
@@ -122,11 +124,34 @@ const handleDeleteComment = async (commentId) => {
     setCommentActionError(
       error.response?.data?.message || "Failed to delete comment."
     );
-    {commentActionError && (
-  <p className="mt-2 text-sm text-red-600">
+  }
+  {commentActionError && (
+  <p className="mt-3 text-sm text-red-600">
     {commentActionError}
   </p>
 )}
+
+};
+const handleStatusChange = async (event) => {
+  const status = event.target.value;
+
+  try {
+    setStatusUpdating(true);
+    setStatusError("");
+
+    await api.patch(`/reviews/${reviewId}/status`, { status });
+
+    setReview((previousReview) => ({
+      ...previousReview,
+      status,
+    }));
+  } catch (error) {
+    setStatusError(
+      error.response?.data?.message ||
+        "Failed to update review status."
+    );
+  } finally {
+    setStatusUpdating(false);
   }
 };
 
@@ -171,7 +196,26 @@ const handleDeleteComment = async (commentId) => {
           >
             {review.status || "Open"}
           </span>
+          <select
+            value={review.status || "Open"}
+            onChange={handleStatusChange}
+            disabled={statusUpdating}
+            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+          >
+            <option value="Open">Open</option>
+            <option value="Approved">Approved</option>
+            <option value="Changes Requested">Changes Requested</option>
+          </select>
         </div>
+        {statusError && (
+          <p className="mt-3 text-sm text-red-600">{statusError}</p>
+        )}
+
+        {statusUpdating && (
+          <p className="mt-2 text-sm text-gray-500">
+          Updating review status...
+          </p>
+        )}
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="rounded-lg bg-gray-50 p-4">
