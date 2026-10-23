@@ -94,26 +94,26 @@ function Dashboard() {
   </button>
 </div>
 
-        <p className="mt-2 text-gray-600">
+        <p className="mt-2 text-[#CBD5E1]">
           Welcome to DevCollab! Here's your workspace overview.
         </p>
       </section>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         
-        <div className="rounded-xl border bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">
+        <div className="rounded-xl border bg-[#111C30] p-5 shadow-sm">
+          <p className="text-sm text-[#A7B4CC]">
             Total Projects
           </p>
           <p className="mt-2 text-3xl font-bold">
             {projects.length}
           </p>
-          <p className="mt-3 text-sm text-gray-500">
+          <p className="mt-3 text-sm text-[#A7B4CC]">
             Projects across your teams
           </p>
         </div>
-      <div className="rounded-xl border bg-white p-5 shadow-sm">
-        <p className="text-sm text-gray-500">
+      <div className="rounded-xl border bg-[#111C30] p-5 shadow-sm">
+        <p className="text-sm text-[#A7B4CC]">
           Total Reviews
       </p>
       <p className="mt-2 text-3xl font-bold">
@@ -121,8 +121,8 @@ function Dashboard() {
       </p>
       </div>
 
-      <div className="rounded-xl border bg-white p-5 shadow-sm">
-        <p className="text-sm text-gray-500">
+      <div className="rounded-xl border bg-[#111C30] p-5 shadow-sm">
+        <p className="text-sm text-[#A7B4CC]">
         Open Reviews
         </p>
         <p className="mt-2 text-3xl font-bold">
@@ -130,8 +130,8 @@ function Dashboard() {
         </p>
       </div>
 
-      <div className="rounded-xl border bg-white p-5 shadow-sm">
-        <p className="text-sm text-gray-500">
+      <div className="rounded-xl border bg-[#111C30] p-5 shadow-sm">
+        <p className="text-sm text-[#A7B4CC]">
           Approved Reviews
         </p>
         <p className="mt-2 text-3xl font-bold">
@@ -139,16 +139,16 @@ function Dashboard() {
         </p>
       </div>
 
-      <div className="rounded-xl border bg-white p-5 shadow-sm">
-        <p className="text-sm text-gray-500">
+      <div className="rounded-xl border bg-[#111C30] p-5 shadow-sm">
+        <p className="text-sm text-[#A7B4CC]">
           Changes Requested
         </p>
         <p className="mt-2 text-3xl font-bold">
           {changesRequestedReviews}
         </p>
       </div>
-        <div className="rounded-xl border bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">
+        <div className="rounded-xl border bg-[#111C30] p-5 shadow-sm">
+          <p className="text-sm text-[#A7B4CC]">
             My Teams
           </p>
           <p className="mt-2 text-3xl font-bold">
@@ -162,8 +162,8 @@ function Dashboard() {
           </Link>
         </div>
 
-        <div className="rounded-xl border bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">
+        <div className="rounded-xl border bg-[#111C30] p-5 shadow-sm">
+          <p className="text-sm text-[#A7B4CC]">
             Total Notifications
           </p>
           <p className="mt-2 text-3xl font-bold">
@@ -177,14 +177,14 @@ function Dashboard() {
           </Link>
         </div>
 
-        <div className="rounded-xl border bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">
+        <div className="rounded-xl border bg-[#111C30] p-5 shadow-sm">
+          <p className="text-sm text-[#A7B4CC]">
             Unread Notifications
           </p>
           <p className="mt-2 text-3xl font-bold">
             {unreadNotifications}
           </p>
-          <p className="mt-3 text-sm text-gray-500">
+          <p className="mt-3 text-sm text-[#A7B4CC]">
             Notifications that need your attention
           </p>
         </div>
@@ -205,7 +205,7 @@ function Dashboard() {
 
         {teams.length === 0 ? (
           <div className="rounded-xl border border-dashed p-6 text-center">
-            <p className="text-gray-600">
+            <p className="text-[#CBD5E1]">
               You haven't joined any teams yet.
             </p>
             <Link
@@ -221,7 +221,7 @@ function Dashboard() {
               <Link
                 key={team._id}
                 to={`/teams/${team._id}`}
-                className="rounded-xl border bg-white p-5 transition hover:bg-gray-50"
+                className="rounded-xl border bg-[#111C30] p-5 transition hover:bg-gray-50"
               >
                 <h4 className="font-semibold">
                   {team.name}
@@ -241,7 +241,7 @@ function Dashboard() {
         </h3>
 
         {notifications.length === 0 ? (
-          <p className="rounded-xl border p-5 text-gray-500">
+          <p className="rounded-xl border p-5 text-[#A7B4CC]">
             No notifications yet.
           </p>
         ) : (
@@ -251,14 +251,14 @@ function Dashboard() {
                 key={notification._id}
                 className={`rounded-lg border p-4 ${
                   notification.isRead
-                    ? "bg-white"
+                    ? "bg-[#111C30]"
                     : "border-blue-300 bg-blue-50"
                 }`}
               >
                 <p className="font-medium">
                   {notification.message}
                 </p>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-[#A7B4CC]">
                   {new Date(notification.createdAt).toLocaleString()}
                 </p>
               </div>
@@ -278,7 +278,7 @@ function Dashboard() {
     Recent Code Reviews
   </h3>
   {reviews.length === 0 ? (
-    <p className="rounded-xl border p-5 text-gray-500">
+    <p className="rounded-xl border p-5 text-[#A7B4CC]">
       No code reviews yet.
     </p>
   ) : (
@@ -293,7 +293,7 @@ function Dashboard() {
           <Link
             key={review._id}
             to={`/reviews/${review._id}`}
-            className="block rounded-xl border bg-white p-4 transition hover:border-blue-400 hover:bg-gray-50 cursor-pointer"
+            className="block rounded-xl border bg-[#111C30] p-4 transition hover:border-blue-400 hover:bg-gray-50 cursor-pointer"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-semibold">
@@ -305,11 +305,11 @@ function Dashboard() {
               </span>
             </div>
 
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="mt-2 text-sm text-[#CBD5E1]">
               {review.description}
             </p>
 
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-[#A7B4CC]">
               Created{" "}
               {new Date(review.createdAt).toLocaleString()}
             </p>
