@@ -34,6 +34,18 @@ function Home() {
           </Link>
         </div>
       </div>
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div
+            className="absolute left-1/2 top-0 h-72 w-72
+    -translate-x-1/2 rounded-full bg-indigo-600/20
+    blur-[100px]"
+  />
+
+  <div
+    className="absolute left-1/3 top-20 h-48 w-48
+    rounded-full bg-cyan-400/10 blur-[80px]"
+  />
+        </div>
 
       <div className="mt-20 grid gap-6 sm:grid-cols-3">
         <div className="rounded-xl border bg-white p-6 shadow-sm">
