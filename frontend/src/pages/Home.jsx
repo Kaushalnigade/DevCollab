@@ -5,15 +5,15 @@ function Home() {
   return (
     <div className="mx-auto max-w-5xl px-6 py-20">
       <div className="text-center">
-        <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-blue-600">
+        <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-white">
           AI-Powered Development
         </p>
 
-        <h1 className="text-4xl font-bold tracking-tight text-gray-900 sm:text-6xl">
+        <h1 className="text-4xl font-bold tracking-tight text-blue-600 sm:text-6xl">
           Welcome to DevCollab
         </h1>
 
-        <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-gray-600">
+        <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-white">
           Review code, collaborate with your team, and identify potential
           issues with AI-powered code analysis — all in one place.
         </p>
@@ -48,7 +48,7 @@ function Home() {
         </div>
 
       <div className="mt-20 grid gap-6 sm:grid-cols-3">
-        <div className="rounded-xl border bg-white p-6 shadow-sm">
+        <div className="rounded-xl border bg-orange-300 p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-gray-900">
             AI Code Review
           </h3>
@@ -57,7 +57,7 @@ function Home() {
           </p>
         </div>
 
-        <div className="rounded-xl border bg-white p-6 shadow-sm">
+        <div className="rounded-xl border bg-green-300 p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-gray-900">
             Team Collaboration
           </h3>
@@ -66,7 +66,7 @@ function Home() {
           </p>
         </div>
 
-        <div className="rounded-xl border bg-white p-6 shadow-sm">
+        <div className="rounded-xl border bg-red-300   p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-gray-900">
             Review Tracking
           </h3>
