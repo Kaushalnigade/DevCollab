@@ -48,7 +48,7 @@ function Home() {
         </div>
 
       <div className="mt-20 grid gap-6 sm:grid-cols-3">
-        <div className="rounded-xl border bg-orange-300 p-6 shadow-sm">
+        <div className="rounded-xl border bg-white p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-gray-900">
             AI Code Review
           </h3>
@@ -57,7 +57,7 @@ function Home() {
           </p>
         </div>
 
-        <div className="rounded-xl border bg-green-300 p-6 shadow-sm">
+        <div className="rounded-xl border bg-white p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-gray-900">
             Team Collaboration
           </h3>
@@ -66,7 +66,7 @@ function Home() {
           </p>
         </div>
 
-        <div className="rounded-xl border bg-red-300   p-6 shadow-sm">
+        <div className="rounded-xl border bg-white p-6 shadow-sm">
           <h3 className="text-lg font-semibold text-gray-900">
             Review Tracking
           </h3>
