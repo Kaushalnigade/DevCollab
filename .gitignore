@@ -34,3 +34,6 @@ Thumbs.db
 # Coverage and caches
 coverage/
 .cache/
+
+# Local UI backups
+ui-backup-*/
