@@ -124,13 +124,12 @@ function MainLayout() {
             <nav className="flex items-center gap-2">
               <Link
                 to="/login"
-                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white"
-              >
+                  className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition hover:bg-[var(--color-page)] hover:text-[var(--color-text-primary)]"              >
                 Login
               </Link>
               <Link
                 to="/register"
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
+                  className="rounded-lg bg-[#007F79] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#006963]"
               >
                 Register
               </Link>
@@ -163,7 +162,7 @@ function MainLayout() {
 
       {/* Fixed sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border-subtle bg-[#0B1220] transition-all duration-300 ${sidebarWidth} ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border-subtle bg-[var(--color-sidebar)] transition-all duration-300 ${sidebarWidth} ${
           mobileOpen
             ? "translate-x-0 w-64"
             : "-translate-x-full md:translate-x-0"
