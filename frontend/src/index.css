@@ -1,32 +1,76 @@
 
 @import "tailwindcss";
 
-@theme {
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-800: #3730a3;
-  --color-brand-900: #312e81;
-
-  --color-cyan-accent: #22d3ee;
-  --color-surface: #111c30;
-  --color-page: #FFF8F0;
-  --color-text-primary: #f1f5f9;
-  --color-text-secondary: #a7b4cc;
-  --color-border-subtle: #26334d;
-}
+/* =========================================
+   1. LIGHT THEME — DEFAULT
+========================================= */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+
+  --color-brand-50: #e6f4f2;
+  --color-brand-100: #cce9e5;
+  --color-brand-200: #99d3cd;
+  --color-brand-400: #33a69e;
+  --color-brand-500: #008f86;
+  --color-brand-600: #007f79;
+  --color-brand-700: #006963;
+  --color-brand-800: #00534f;
+  --color-brand-900: #003d3a;
+
+  --color-cyan-accent: #007f79;
+
+  --color-page: #f9fafb;
+  --color-surface: #ffffff;
+  --color-sidebar: #fff8f0;
+  --color-text-primary: #29231f;
+  --color-text-secondary: #756b62;
+  --color-border-subtle: #e5d9cb;
+
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #dc2626;
+
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* =========================================
+   2. DARK THEME
+========================================= */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-brand-50: #e6f4f2;
+  --color-brand-100: #cce9e5;
+  --color-brand-200: #99d3cd;
+  --color-brand-400: #33a69e;
+  --color-brand-500: #008f86;
+  --color-brand-600: #007f79;
+  --color-brand-700: #006963;
+  --color-brand-800: #00534f;
+  --color-brand-900: #003d3a;
+
+  --color-cyan-accent: #33c7bd;
+
+  --color-page: #000000;
+  --color-surface: #111111;
+  --color-sidebar: #0a0a0a;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #a3a3a3;
+  --color-border-subtle: #303030;
+
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+}
+
+/* =========================================
+   3. GLOBAL STYLES
+========================================= */
 
 html {
   min-width: 320px;
@@ -40,15 +84,27 @@ body {
   color: var(--color-text-primary);
 }
 
+/* =========================================
+   4. SELECTION
+========================================= */
+
 ::selection {
-  background: #4338ca;
+  background: var(--color-brand-700);
   color: #ffffff;
 }
+
+/* =========================================
+   5. BUTTONS AND LINKS
+========================================= */
 
 button,
 a {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* =========================================
+   6. ACCESSIBILITY
+========================================= */
 
 button:focus-visible,
 a:focus-visible,
@@ -58,6 +114,10 @@ select:focus-visible {
   outline: 2px solid var(--color-cyan-accent);
   outline-offset: 3px;
 }
+
+/* =========================================
+   7. AMBIENT ANIMATION
+========================================= */
 
 @keyframes ambient-glow {
   0%,
@@ -75,6 +135,10 @@ select:focus-visible {
 .ambient-glow {
   animation: ambient-glow 7s ease-in-out infinite;
 }
+
+/* =========================================
+   8. REDUCED MOTION ACCESSIBILITY
+========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   *,
