@@ -180,8 +180,8 @@ function MainLayout() {
             className="flex min-w-0 items-center gap-3"
             aria-label="DevCollab dashboard"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 text-lg font-bold text-white shadow-lg shadow-indigo-500/20">
-              D
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#007F79] text-white shadow-sm">
+              <Code2 size={23} strokeWidth={2.5} aria-hidden="true" />
             </span>
 
             <span
