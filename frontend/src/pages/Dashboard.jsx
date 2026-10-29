@@ -451,17 +451,17 @@ function Dashboard() {
 
         {/* Recent notifications */}
         <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-sm">
-          <div className="flex items-center justify-between gap-3 border-b border-[#26334D] px-5 py-4">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4">
             <div>
-              <h2 className="font-semibold text-slate-100">
+              <h2 className="font-semibold text-[var(--color-text-primary)]">
                 Recent activity
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
                 Latest notifications from your workspace
               </p>
             </div>
 
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-700)]">
               <Bell size={18} />
             </div>
           </div>
