@@ -65,43 +65,40 @@ function MainLayout() {
 
   const sidebarWidth = collapsed ? "md:w-[76px]" : "md:w-64";
 
-  const renderNavigation = (mobile = false) =>
-    navigation.map(({ label, path, icon: Icon }) => {
-      const active = isActive(path);
 
-      return (
-        <Link
-          key={path}
-          to={path}
-          onClick={() => {
-            if (mobile) setMobileOpen(false);
-          }}
-          title={collapsed && !mobile ? label : undefined}
-          className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
-            active
-              ? "border border-indigo-400/20 bg-indigo-500/15 text-indigo-300 shadow-sm shadow-indigo-950/20"
-              : "border border-transparent text-slate-400 hover:bg-white/[0.05] hover:text-slate-100"
-          } ${collapsed && !mobile ? "md:justify-center md:px-0" : ""}`}
-        >
-          <Icon
-            size={19}
-            strokeWidth={1.8}
-            className={
-              active
-                ? "shrink-0 text-indigo-300"
-                : "shrink-0 text-slate-400 group-hover:text-cyan-300"
-            }
-            aria-hidden="true"
-          />
+const renderNavigation = (mobile = false) =>
+  navigation.map(({ label, path, icon: Icon }) => {
+    const active = isActive(path);
 
-          {(!collapsed || mobile) && <span>{label}</span>}
+    return (
+      <Link
+        key={path}
+        to={path}
+        onClick={() => {
+          if (mobile) setMobileOpen(false);
+        }}
+        title={collapsed && !mobile ? label : undefined}
+        className={`group flex items-center gap-3 rounded-xl border px-3 py-3 text-sm font-bold transition-all duration-200 ${
+          active
+            ? "border-[#B7E4DE] bg-[#E6F4F2] text-black shadow-sm"
+            : "border-transparent text-black hover:bg-[#E6F4F2] hover:text-black"
+        } ${collapsed && !mobile ? "md:justify-center md:px-0" : ""}`}
+      >
+        <Icon
+          size={19}
+          strokeWidth={2.2}
+          className="shrink-0 text-black"
+          aria-hidden="true"
+        />
 
-          {active && (!collapsed || mobile) && (
-            <span className="ml-auto h-1.5 w-1.5 rounded-full bg-cyan-300" />
-          )}
-        </Link>
-      );
-    });
+        {(!collapsed || mobile) && <span>{label}</span>}
+
+        {active && (!collapsed || mobile) && (
+          <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#007F79]" />
+        )}
+      </Link>
+    );
+  });
 
   if (!isAuthenticated) {
     return (
@@ -219,7 +216,7 @@ function MainLayout() {
         </div>
         <nav
           aria-label="Main navigation"
-          className="flex-1 space-y-2 px-3 py-6"x
+          className="flex-1 space-y-2 overflow-y-visible px-3 py-6"x
         >
           <p
             className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#000000] ${

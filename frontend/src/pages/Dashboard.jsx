@@ -368,7 +368,7 @@ function Dashboard() {
         <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-sm">
           <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4 sm:px-6">
             <div>
-              <h2 className="font-semibold text-[var(--color-text-primary)]">
+              <h2 className="font-bold text-[var(--color-text-primary)]">
                 Recent code reviews
               </h2>
               <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
@@ -453,7 +453,7 @@ function Dashboard() {
         <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-sm">
           <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4">
             <div>
-              <h2 className="font-semibold text-[var(--color-text-primary)]">
+              <h2 className="font-bold text-[var(--color-text-primary)]">
                 Recent activity
               </h2>
               <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
