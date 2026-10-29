@@ -226,7 +226,7 @@ function MainLayout() {
           className="flex-1 space-y-2 overflow-y-auto px-3 py-6"
         >
           <p
-            className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 ${
+            className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#000000] ${
               collapsed ? "md:hidden" : ""
             }`}
           >
@@ -238,7 +238,7 @@ function MainLayout() {
           <div className="!my-5 border-t border-border-subtle" />
 
           <p
-            className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 ${
+            className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#000000] ${
               collapsed ? "md:hidden" : ""
             }`}
           >
@@ -269,7 +269,7 @@ function MainLayout() {
           <button
             type="button"
             onClick={() => setCollapsed((value) => !value)}
-            className="hidden w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white md:flex"
+            className="hidden w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm text-[#000000] transition hover:bg-white/5 hover:text-white md:flex"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
@@ -286,7 +286,7 @@ function MainLayout() {
           <button
             type="button"
             onClick={handleLogout}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300 ${
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#000000] transition hover:bg-rose-500/10 hover:text-rose-300 ${
               collapsed ? "md:justify-center md:px-0" : ""
             }`}
             title={collapsed ? "Logout" : undefined}
@@ -304,7 +304,7 @@ function MainLayout() {
         }`}
       >
         {/* Top utility bar */}
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 border-b border-border-subtle bg-[#080D1A]/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -316,7 +316,7 @@ function MainLayout() {
             </button>
 
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-100">
+              <p className="truncate text-sm font-semibold text-[#29231F]">
                 {location.pathname.startsWith("/reviews/")
                   ? "Code review"
                   : location.pathname.startsWith("/teams/")
@@ -327,16 +327,16 @@ function MainLayout() {
                           : item.path === location.pathname
                       )?.label || "DevCollab"}
               </p>
-              <p className="hidden text-xs text-slate-500 sm:block">
+              <p className="text-xs text-[#756B62] sm:block">
                 Your code collaboration workspace
               </p>
             </div>
-          </div>
+          </div> 
 
           <button
             type="button"
             onClick={handleLogout}
-            className="flex shrink-0 items-center gap-2 rounded-xl border border-border-subtle px-3 py-2 text-sm font-medium text-slate-300 transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-300"
+            className="flex shrink-0 items-center gap-2 rounded-xl border border-border-subtle px-3 py-2 text-sm font-medium text-[#29231F] border-[#D6D3D1] transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-300"
           >
             <LogOut size={16} />
             <span className="hidden sm:inline">Logout</span>
