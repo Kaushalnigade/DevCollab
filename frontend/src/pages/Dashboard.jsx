@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -18,32 +17,34 @@ import api from "../services/api";
 
 const cardStyles = {
   indigo: {
-    icon: "bg-indigo-500/15 text-indigo-300",
-    border: "border-indigo-400/15",
+    icon: "bg-[var(--color-brand-50)] text-[var(--color-brand-700)]",
+    border: "border-[var(--color-border-subtle)]",
   },
   cyan: {
-    icon: "bg-cyan-500/15 text-cyan-300",
-    border: "border-cyan-400/15",
+    icon: "bg-[var(--color-brand-50)] text-[var(--color-brand-700)]",
+    border: "border-[var(--color-border-subtle)]",
   },
   violet: {
-    icon: "bg-violet-500/15 text-violet-300",
-    border: "border-violet-400/15",
+    icon: "bg-[var(--color-brand-50)] text-[var(--color-brand-700)]",
+    border: "border-[var(--color-border-subtle)]",
   },
   amber: {
-    icon: "bg-amber-500/15 text-amber-300",
-    border: "border-amber-400/15",
+    icon: "bg-[var(--color-brand-50)] text-[var(--color-brand-700)]",
+    border: "border-[var(--color-border-subtle)]",
   },
 };
 
 function getStatusStyle(status) {
   switch (status) {
     case "Approved":
-      return "border-emerald-400/20 bg-emerald-400/10 text-emerald-300";
+      return "border-green-200 bg-green-50 text-green-700";
+
     case "Changes Requested":
-      return "border-amber-400/20 bg-amber-400/10 text-amber-300";
+      return "border-amber-200 bg-amber-50 text-amber-700";
+
     case "Open":
     default:
-      return "border-indigo-400/20 bg-indigo-400/10 text-indigo-300";
+      return "border-[var(--color-brand-200)] bg-[var(--color-brand-50)] text-[var(--color-brand-700)]";
   }
 }
 
@@ -246,7 +247,7 @@ function Dashboard() {
 
   if (loading) {
     return (
-      <div className="flex min-h-64 items-center justify-center gap-3 text-slate-400">
+      <div className="flex min-h-64 items-center justify-center gap-3 text-[var(--color-text-secondary)]">
         <RefreshCw size={20} className="animate-spin" />
         Loading your workspace...
       </div>
@@ -258,15 +259,15 @@ function Dashboard() {
       notifications.length === 0 &&
       reviews.length === 0) {
     return (
-      <div className="rounded-2xl border border-rose-400/20 bg-rose-400/5 p-6">
-        <h2 className="text-lg font-semibold text-rose-300">
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
+        <h2 className="text-lg font-semibold text-red-700">
           Dashboard unavailable
         </h2>
-        <p className="mt-2 text-sm text-slate-300">{error}</p>
+        <p className="mt-2 text-sm text-red-700">{error}</p>
         <button
           type="button"
           onClick={() => fetchDashboardData(true)}
-          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#007F79] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#006963]"
         >
           <RefreshCw size={16} />
           Try again
@@ -285,14 +286,14 @@ function Dashboard() {
         className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
       >
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-brand-700)]">
             <Activity size={15} />
             Workspace overview
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
             Welcome back!
           </h1>
-          <p className="mt-2 text-sm text-slate-400 sm:text-base">
+          <p className="mt-2 text-sm text-[var(--color-text-secondary)] sm:text-base">
             Here's what's happening across your DevCollab workspace.
           </p>
         </div>
@@ -301,7 +302,7 @@ function Dashboard() {
           type="button"
           onClick={() => fetchDashboardData(true)}
           disabled={refreshing}
-          className="inline-flex w-fit items-center justify-center gap-2 rounded-xl border border-slate-700 bg-[#111C30] px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-indigo-400/40 hover:bg-indigo-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex w-fit items-center justify-center gap-2 rounded-xl border border-[var(--color-brand-600)] bg-[#007F79] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#006963] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <RefreshCw
             size={16}
@@ -334,14 +335,14 @@ function Dashboard() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: index * 0.06 }}
-              className={`group rounded-2xl border ${stat.style.border} bg-[#111C30] p-5 transition duration-200 hover:-translate-y-0.5 hover:bg-[#142039]`}
+              className={`group rounded-2xl border ${stat.style.border} bg-[var(--color-surface)] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-slate-400">
+                  <p className="text-sm font-medium text-[var(--color-text-secondary)]">
                     {stat.label}
                   </p>
-                  <p className="mt-3 text-3xl font-bold tracking-tight text-slate-100">
+                  <p className="mt-3 text-3xl font-bold tracking-tight text-[var(--color-text-primary)]">
                     {stat.value}
                   </p>
                 </div>
@@ -353,7 +354,7 @@ function Dashboard() {
                 </div>
               </div>
 
-              <p className="mt-4 text-xs text-slate-500">
+              <p className="mt-4 text-xs text-[var(--color-text-secondary)]">
                 {stat.description}
               </p>
             </motion.article>

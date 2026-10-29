@@ -113,7 +113,7 @@ function MainLayout() {
               className="flex items-center gap-3"
               aria-label="DevCollab home"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#007F79] text-white shadow-sm">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#007F79] text-[var(--color-text-primary)] shadow-sm">
                 <Code2 size={23} strokeWidth={2.5} aria-hidden="true" />
               </span>
               <span className="text-xl font-bold tracking-tight text-[var(--color-text-primary)]">
@@ -185,12 +185,12 @@ function MainLayout() {
             </span>
 
             <span
-              className={`whitespace-nowrap text-lg font-bold tracking-tight text-white ${
-                collapsed ? "md:hidden" : ""
-              }`}
+              className={`whitespace-nowrap text-lg font-bold tracking-tight text-[#29231F] ${
+              collapsed ? "md:hidden" : ""
+            }`}
             >
-              Dev<span className="text-brand-400">Collab</span>
-            </span>
+              Dev<span className="text-[#007F79]">Collab</span>
+                </span>
           </Link>
 
           <button
