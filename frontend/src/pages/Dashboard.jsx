@@ -483,7 +483,7 @@ function Dashboard() {
               {recentNotifications.map((notification) => (
                 <div
                   key={notification._id}
-                  className="flex gap-3 px-5 py-4 transition hover:bg-white/[0.02]"
+                  className="flex gap-3 px-5 py-4 transition hover:bg-[var(--color-brand-50)]"
                 >
                   <div
                     className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
@@ -497,7 +497,7 @@ function Dashboard() {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="break-words text-sm leading-6 text-slate-200">
+                      <p className="break-words text-sm leading-6 text-[var(--color-text-primary)]">  
                         {notification.message || "New notification"}
                       </p>
 
@@ -510,7 +510,7 @@ function Dashboard() {
                       )}
                     </div>
 
-                    <p className="mt-2 text-xs text-slate-500">
+                    <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
                       {formatDate(notification.createdAt)}
                     </p>
                   </div>
@@ -519,10 +519,10 @@ function Dashboard() {
             </div>
           )}
 
-          <div className="border-t border-[#26334D] px-5 py-4">
+          <div className="border-t border-[var(--color-border-subtle)] px-5 py-4">
             <Link
               to="/notifications"
-              className="inline-flex items-center gap-2 text-sm font-medium text-indigo-300 transition hover:text-cyan-300"
+              className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-brand-700)] transition hover:text-[var(--color-brand-900)]"
             >
               View all notifications
               <ArrowUpRight size={15} />
