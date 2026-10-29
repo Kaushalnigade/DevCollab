@@ -376,7 +376,7 @@ function Dashboard() {
               </p>
             </div>
 
-            <span className="rounded-lg border border-[#26334D] bg-[#111C30] px-2.5 py-1 text-xs text-slate-400">
+            <span className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-page)] px-2.5 py-1 text-xs text-[var(--color-text-secondary)]">
               {reviews.length} total
             </span>
           </div>
@@ -400,12 +400,12 @@ function Dashboard() {
               </Link>
             </div>
           ) : (
-            <div className="divide-y divide-[#26334D]">
+            <div className="divide-y divide-[var(--color-border-subtle)]">
               {recentReviews.map((review) => (
                 <Link
                   key={review._id}
                   to={`/reviews/${review._id}`}
-                  className="group block px-5 py-4 transition hover:bg-white/[0.025] sm:px-6"
+                  className="group block px-5 py-4 transition hover:bg-[var(--color-brand-50)] sm:px-6"
                 >
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-300">
