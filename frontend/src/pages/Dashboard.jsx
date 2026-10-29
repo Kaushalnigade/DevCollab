@@ -365,13 +365,13 @@ function Dashboard() {
       {/* Main content */}
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
         {/* Recent reviews */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-[#26334D] bg-[#0D1729]">
-          <div className="flex items-center justify-between gap-3 border-b border-[#26334D] px-5 py-4 sm:px-6">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-sm">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4 sm:px-6">
             <div>
-              <h2 className="font-semibold text-slate-100">
+              <h2 className="font-semibold text-[var(--color-text-primary)]">
                 Recent code reviews
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
                 Your latest review activity
               </p>
             </div>
