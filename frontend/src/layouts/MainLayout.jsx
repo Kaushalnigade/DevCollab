@@ -202,28 +202,24 @@ function MainLayout() {
             <X size={19} />
           </button>
         </div>
-
-        {/* Create review action */}
         <div className="px-4 pt-5">
           <Link
-            to="/teams"
-            onClick={() => setMobileOpen(false)}
-            title={collapsed ? "Open teams" : undefined}
-            className={`flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 px-3 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-950/30 transition hover:from-indigo-500 hover:to-cyan-600 ${
-              collapsed ? "md:px-0" : ""
-            }`}
+          to="/teams"
+          onClick={() => setMobileOpen(false)}
+          title={collapsed ? "Open teams" : undefined}
+          className={`flex items-center justify-center gap-2 rounded-xl bg-[#007F79] px-3 py-3 text-sm font-semibold text-white shadow-lg shadow-black/10 transition hover:bg-[#006963] ${
+          collapsed ? "md:px-0" : ""
+          }`}
           >
-            <Code2 size={18} />
+          <Code2 size={18} />
             <span className={collapsed ? "md:hidden" : ""}>
               Explore workspace
             </span>
           </Link>
         </div>
-
-        {/* Navigation */}
         <nav
           aria-label="Main navigation"
-          className="flex-1 space-y-2 overflow-y-auto px-3 py-6"
+          className="flex-1 space-y-2 px-3 py-6"x
         >
           <p
             className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#000000] ${
