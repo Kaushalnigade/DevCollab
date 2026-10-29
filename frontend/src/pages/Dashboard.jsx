@@ -383,13 +383,13 @@ function Dashboard() {
 
           {recentReviews.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-12 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-300">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-700)]">
                 <GitPullRequest size={23} />
               </div>
-              <p className="mt-4 font-medium text-slate-200">
+              <p className="mt-4 font-medium text-[var(--color-text-primary)]">
                 No code reviews yet
               </p>
-              <p className="mt-1 max-w-xs text-sm text-slate-500">
+              <p className="mt-1 max-w-xs text-sm text-[var(--color-text-secondary)]">
                 Reviews associated with your projects will appear here.
               </p>
               <Link
