@@ -394,7 +394,7 @@ function Dashboard() {
               </p>
               <Link
                 to="/teams"
-                className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-indigo-300 hover:text-cyan-300"
+                className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-[var(--color-brand-700)] hover:text-[var(--color-brand-900)]"
               >
                 Explore your teams <ArrowUpRight size={15} />
               </Link>
@@ -408,13 +408,13 @@ function Dashboard() {
                   className="group block px-5 py-4 transition hover:bg-[var(--color-brand-50)] sm:px-6"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-300">
+                    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-700)]">
                       <GitPullRequest size={19} />
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="break-words font-medium text-slate-100 transition group-hover:text-indigo-300">
+                        <h3 className="break-words font-medium text-[var(--color-text-primary)] transition group-hover:text-[var(--color-brand-700)]">
                           {review.title || "Untitled review"}
                         </h3>
 
@@ -425,11 +425,11 @@ function Dashboard() {
                         </span>
                       </div>
 
-                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-400">
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-[var(--color-text-secondary)]">
                         {review.description || "No description provided."}
                       </p>
 
-                      <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+                      <div className="mt-3 flex items-center gap-2 text-xs text-[var(--color-text-secondary)]">
                         <Clock3 size={13} />
                         {formatDate(review.createdAt)}
                       </div>
