@@ -568,7 +568,7 @@ function Dashboard() {
 
           <Link
             to="/notifications"
-            className="group flex items-center gap-4 rounded-2xl border border-[#26334D] bg-[#111C30] p-5 transition hover:border-cyan-400/30 hover:bg-[#142039]"
+            className="group flex items-center gap-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-5 shadow-sm transition hover:border-[var(--color-brand-200)] hover:shadow-md"
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-700)]">
               <Bell size={22} />
