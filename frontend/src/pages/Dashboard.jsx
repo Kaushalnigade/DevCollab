@@ -468,18 +468,18 @@ function Dashboard() {
 
           {recentNotifications.length === 0 ? (
             <div className="flex flex-col items-center px-5 py-12 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-300">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-brand-50)] text-[var(--color-brand-700)]">
                 <Inbox size={23} />
               </div>
-              <p className="mt-4 font-medium text-slate-200">
+              <p className="mt-4 font-medium text-[var(--color-text-primary)]">
                 You're all caught up
               </p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
                 New notifications will appear here when available.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#26334D]">
+              <div className="divide-y divide-[var(--color-border-subtle)]">
               {recentNotifications.map((notification) => (
                 <div
                   key={notification._id}
