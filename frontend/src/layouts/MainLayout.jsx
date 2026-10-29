@@ -100,6 +100,7 @@ const renderNavigation = (mobile = false) =>
     );
   });
 
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-page text-text-primary">
@@ -237,23 +238,23 @@ const renderNavigation = (mobile = false) =>
           >
             Your work
           </p>
-
           <Link
             to="/teams"
             onClick={() => setMobileOpen(false)}
             title={collapsed ? "Projects" : undefined}
-            className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-400 transition hover:bg-white/[0.05] hover:text-slate-100 ${
+              className={`group flex items-center gap-3 rounded-xl border border-transparent px-3 py-3 text-sm font-bold text-black transition-all duration-200 hover:bg-[#E6F4F2] hover:text-black ${
               collapsed ? "md:justify-center md:px-0" : ""
-            }`}
+              }`}
           >
-            <FolderKanban
-              size={19}
-              strokeWidth={1.8}
-              className="shrink-0 group-hover:text-cyan-300"
-            />
-            <span className={collapsed ? "md:hidden" : ""}>
-              Projects & teams
-            </span>
+          <FolderKanban
+            size={19}
+            strokeWidth={2.2}
+              className="shrink-0 text-black"
+            aria-hidden="true"
+          />
+          <span className={collapsed ? "md:hidden" : ""}>
+            Projects &amp; Teams
+          </span>
           </Link>
         </nav>
 
