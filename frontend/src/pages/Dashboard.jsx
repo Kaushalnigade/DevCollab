@@ -441,8 +441,8 @@ function Dashboard() {
           )}
 
           {recentReviews.length > 0 && (
-            <div className="border-t border-[#26334D] px-5 py-3 sm:px-6">
-              <p className="text-xs text-slate-500">
+            <div className="border-t border-[var(--color-border-subtle)] px-5 py-3 sm:px-6">
+              <p className="text-xs text-[var(--color-text-secondary)]">
                 Select a review to open its details and comments.
               </p>
             </div>
@@ -450,7 +450,7 @@ function Dashboard() {
         </div>
 
         {/* Recent notifications */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-[#26334D] bg-[#0D1729]">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-sm">
           <div className="flex items-center justify-between gap-3 border-b border-[#26334D] px-5 py-4">
             <div>
               <h2 className="font-semibold text-slate-100">
