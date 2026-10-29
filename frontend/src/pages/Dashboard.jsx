@@ -534,10 +534,10 @@ function Dashboard() {
       {/* Workspace shortcuts */}
       <section>
         <div className="mb-4">
-          <h2 className="font-semibold text-slate-100">
+          <h2 className="font-semibold text-[var(--color-text-primary)]">
             Your workspace
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
             Continue working with your teams and projects.
           </p>
         </div>
@@ -545,7 +545,7 @@ function Dashboard() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Link
             to="/teams"
-            className="group flex items-center gap-4 rounded-2xl border border-[#26334D] bg-[#111C30] p-5 transition hover:border-indigo-400/30 hover:bg-[#142039]"
+            className="group flex items-center gap-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-5 shadow-sm transition hover:border-[var(--color-brand-200)] hover:shadow-md"
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300">
               <FolderKanban size={22} />
@@ -570,22 +570,22 @@ function Dashboard() {
             to="/notifications"
             className="group flex items-center gap-4 rounded-2xl border border-[#26334D] bg-[#111C30] p-5 transition hover:border-cyan-400/30 hover:bg-[#142039]"
           >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-50)] text-[var(--color-brand-700)]">
               <Bell size={22} />
             </div>
 
             <div className="min-w-0 flex-1">
-              <h3 className="font-medium text-slate-100">
+              <h3 className="font-medium text-[var(--color-text-primary)]">
                 Notifications
               </h3>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
                 {unreadNotifications} unread notifications
               </p>
             </div>
 
             <ArrowUpRight
               size={18}
-              className="shrink-0 text-slate-500 transition group-hover:text-cyan-300"
+              className="shrink-0 text-[var(--color-text-secondary)] transition group-hover:text-[var(--color-brand-700)]"
             />
           </Link>
         </div>
