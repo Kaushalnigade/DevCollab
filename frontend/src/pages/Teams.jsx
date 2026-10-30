@@ -367,7 +367,7 @@ function Teams() {
           <button
             type="submit"
             disabled={creating || !teamName.trim()}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#007F79] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#006963] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#007F79] px-5 text-sm font-bold text-white shadow-md transition-all duration-200 hover:bg-[#005F5A] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
           >
             {creating ? (
               <>
