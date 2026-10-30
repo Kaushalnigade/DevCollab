@@ -168,7 +168,7 @@ const renderNavigation = (mobile = false) =>
       >
         {/* Brand */}
         <div
-          className={`flex h-[76px] shrink-0 items-center border-b border-border-subtle px-5 ${
+          className={`flex h-[76px] shrink-0 items-center px-5 ${
             collapsed ? "md:justify-center md:px-0" : "justify-between"
           }`}
         >
@@ -262,7 +262,7 @@ const renderNavigation = (mobile = false) =>
           <button
             type="button"
             onClick={() => setCollapsed((value) => !value)}
-            className="hidden w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm text-[#000000] transition hover:bg-white/5 hover:text-white md:flex"
+              className="hidden w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-black transition hover:bg-[#E6F4F2] hover:text-black md:flex"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
@@ -279,7 +279,7 @@ const renderNavigation = (mobile = false) =>
           <button
             type="button"
             onClick={handleLogout}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#000000] transition hover:bg-rose-500/10 hover:text-rose-300 ${
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-black transition hover:bg-rose-50 hover:text-rose-700 ${
               collapsed ? "md:justify-center md:px-0" : ""
             }`}
             title={collapsed ? "Logout" : undefined}
@@ -297,12 +297,12 @@ const renderNavigation = (mobile = false) =>
         }`}
       >
         {/* Top utility bar */}
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 border-b border-[#E5D9CB] bg-white/95 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-xl border border-border-subtle p-2 text-slate-300 transition hover:bg-white/5 md:hidden"
+              className="rounded-xl border border-border-subtle p-2 text-[#29231F] transition hover:bg-[#E6F4F2] md:hidden"
               aria-label="Open navigation menu"
             >
               <Menu size={21} />
