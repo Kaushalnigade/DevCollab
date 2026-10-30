@@ -160,7 +160,7 @@ const renderNavigation = (mobile = false) =>
 
       {/* Fixed sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border-subtle bg-[var(--color-sidebar)] transition-all duration-300 ${sidebarWidth} ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border-subtle bg-[var(--color-sidebar)] transition-[width,transform] duration-300 ease-in-out ${sidebarWidth} ${
           mobileOpen
             ? "translate-x-0 w-64"
             : "-translate-x-full md:translate-x-0"
@@ -292,7 +292,7 @@ const renderNavigation = (mobile = false) =>
 
       {/* Main application area */}
       <div
-        className={`min-h-screen transition-[margin] duration-300 ${
+        className={`min-h-screen transition-[margin] duration-900 ease-in-out ${
           collapsed ? "md:ml-[76px]" : "md:ml-64"
         }`}
       >
