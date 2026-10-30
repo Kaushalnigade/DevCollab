@@ -217,8 +217,7 @@ const renderNavigation = (mobile = false) =>
         </div>
         <nav
           aria-label="Main navigation"
-          className="flex-1 space-y-2 overflow-y-visible px-3 py-6"x
-        >
+            className="flex-1 space-y-2 overflow-y-visible px-3 py-6"        >
           <p
             className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#000000] ${
               collapsed ? "md:hidden" : ""
