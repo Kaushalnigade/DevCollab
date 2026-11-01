@@ -11,6 +11,7 @@ import TeamDetails from "./pages/TeamDetails";
 import Invitations from "./pages/Invitations";
 import Notifications from "./pages/Notifications";
 import ReviewDetails from "./pages/ReviewDetails";
+import Analytics from "./pages/Analytics";
 
 function App() {
   return (
@@ -76,6 +77,14 @@ function App() {
                 <ReviewDetails />
               </ProtectedRoute>
             }
+          />
+          <Route 
+          path="analytics"
+          element={
+            <ProtectedRoute>
+              <Analytics/>
+            </ProtectedRoute>
+          }
           />
         </Route>
       </Routes>
