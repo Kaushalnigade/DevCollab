@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Link,
@@ -6,115 +5,176 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
+
 import {
   Activity,
   Bell,
   ChevronLeft,
   ChevronRight,
   Code2,
-  FolderKanban,
-  Home,
   LogOut,
+  Mail,
   Menu,
   Users,
   X,
-  Mail,
+  BarChart3,
 } from "lucide-react";
+
 import { AnimatePresence } from "motion/react";
+
 import PageTransition from "../components/PageTransition";
 import { useAuth } from "../hooks/useAuth";
 
+// Main sidebar navigation
 const navigation = [
-  { label: "Home", path: "/", icon: Home },
-  { label: "Dashboard", path: "/dashboard", icon: Activity },
-  { label: "Teams", path: "/teams", icon: Users },
-  { label: "Invitations", path: "/invitations", icon: Mail },
-  { label: "Notifications", path: "/notifications", icon: Bell },
+  {
+    label: "Dashboard",
+    path: "/dashboard",
+    icon: Activity,
+  },
+  {
+    label: "Teams",
+    path: "/teams",
+    icon: Users,
+  },
+  {
+    label: "Invitations",
+    path: "/invitations",
+    icon: Mail,
+  },
+  {
+    label: "Notifications",
+    path: "/notifications",
+    icon: Bell,
+  },
+  {
+    label: "Analytics",
+    path: "/analytics",
+    icon: BarChart3,
+  },
+  {
+    label: "Code Reviews",
+    path: "/reviews",
+    icon: Code2,
+  },
 ];
 
 function MainLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+
   const { isAuthenticated, logout } = useAuth();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Logout the current user
   const handleLogout = () => {
     setMobileOpen(false);
     logout();
     navigate("/login");
   };
 
+  // Determine whether a navigation item is active
   const isActive = (path) => {
-    if (path === "/") return location.pathname === "/";
+    if (path === "/dashboard") {
+      return location.pathname === "/dashboard";
+    }
+
     if (path === "/teams") {
       return (
         location.pathname === "/teams" ||
         location.pathname.startsWith("/teams/")
       );
     }
-    if (path === "/dashboard") {
+
+    if (path === "/reviews") {
       return (
-        location.pathname === "/dashboard" ||
+        location.pathname === "/reviews" ||
         location.pathname.startsWith("/reviews/")
       );
     }
+
+    if (path === "/analytics") {
+      return (
+        location.pathname === "/analytics" ||
+        location.pathname.startsWith("/analytics/")
+      );
+    }
+
     return location.pathname === path;
   };
 
+  // Sidebar width for desktop
   const sidebarWidth = collapsed ? "md:w-[76px]" : "md:w-64";
 
+  // Render navigation links
+  const renderNavigation = (mobile = false) =>
+    navigation.map(({ label, path, icon: Icon }) => {
+      const active = isActive(path);
 
-const renderNavigation = (mobile = false) =>
-  navigation.map(({ label, path, icon: Icon }) => {
-    const active = isActive(path);
+      const isCollapsed = collapsed && !mobile;
 
-    return (
-      <Link
-        key={path}
-        to={path}
-        onClick={() => {
-          if (mobile) setMobileOpen(false);
-        }}
-        title={collapsed && !mobile ? label : undefined}
-        className={`group flex items-center gap-3 rounded-xl border px-3 py-3 text-sm font-bold transition-all duration-200 ${
-          active
-            ? "border-[#B7E4DE] bg-[#E6F4F2] text-black shadow-sm"
-            : "border-transparent text-black hover:bg-[#E6F4F2] hover:text-black"
-        } ${collapsed && !mobile ? "md:justify-center md:px-0" : ""}`}
-      >
-        <Icon
-          size={19}
-          strokeWidth={2.2}
-          className="shrink-0 text-black"
-          aria-hidden="true"
-        />
+      return (
+        <Link
+          key={path}
+          to={path}
+          onClick={() => {
+            if (mobile) {
+              setMobileOpen(false);
+            }
+          }}
+          title={isCollapsed ? label : undefined}
+          aria-current={active ? "page" : undefined}
+          className={`group flex items-center gap-3 rounded-xl border px-3 py-3 text-sm font-bold transition-all duration-200 ${
+            active
+              ? "border-[#B7E4DE] bg-[#E6F4F2] text-[#00534F] shadow-sm"
+              : "border-transparent text-black hover:bg-[#E6F4F2] hover:text-[#00534F]"
+          } ${isCollapsed ? "md:justify-center md:px-0" : ""}`}
+        >
+          <Icon
+            size={19}
+            strokeWidth={2.2}
+            className={`shrink-0 ${
+              active ? "text-[#007F79]" : "text-black"
+            }`}
+            aria-hidden="true"
+          />
 
-        {(!collapsed || mobile) && <span>{label}</span>}
+          <span
+            className={`min-w-0 flex-1 whitespace-nowrap ${
+              isCollapsed ? "md:hidden" : ""
+            }`}
+          >
+            {label}
+          </span>
 
-        {active && (!collapsed || mobile) && (
-          <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#007F79]" />
-        )}
-      </Link>
-    );
-  });
+          {active && !isCollapsed && (
+            <span
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#007F79]"
+              aria-hidden="true"
+            />
+          )}
+        </Link>
+      );
+    });
 
-
+  // Public layout for logged-out users
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-page text-text-primary">
-        <header className="sticky top-0 z-40 border-b border-border-subtle bg-[var(--color-sidebar)]/95 backdrop-blur-xl">
+        <header className="sticky top-0 z-40 border-b border-border-subtle bg-white/95 backdrop-blur-xl">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <Link
               to="/"
               className="flex items-center gap-3"
               aria-label="DevCollab home"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#007F79] text-[var(--color-text-primary)] shadow-sm">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#007F79] text-white shadow-sm">
                 <Code2 size={23} strokeWidth={2.5} aria-hidden="true" />
               </span>
-              <span className="text-xl font-bold tracking-tight text-[var(--color-text-primary)]">
+
+              <span className="text-xl font-bold tracking-tight text-[#29231F]">
                 Dev<span className="text-[#007F79]">Collab</span>
               </span>
             </Link>
@@ -122,12 +182,14 @@ const renderNavigation = (mobile = false) =>
             <nav className="flex items-center gap-2">
               <Link
                 to="/login"
-                  className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition hover:bg-[var(--color-page)] hover:text-[var(--color-text-primary)]"              >
+                className="rounded-lg px-4 py-2 text-sm font-semibold text-[#756B62] transition hover:bg-[#E6F4F2] hover:text-[#00534F]"
+              >
                 Login
               </Link>
+
               <Link
                 to="/register"
-                  className="rounded-lg bg-[#007F79] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#006963]"
+                className="rounded-lg bg-[#007F79] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#005F5A]"
               >
                 Register
               </Link>
@@ -146,6 +208,7 @@ const renderNavigation = (mobile = false) =>
     );
   }
 
+  // Authenticated dashboard layout
   return (
     <div className="min-h-screen bg-page text-text-primary">
       {/* Mobile sidebar backdrop */}
@@ -154,11 +217,11 @@ const renderNavigation = (mobile = false) =>
           type="button"
           aria-label="Close navigation menu"
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm md:hidden"
         />
       )}
 
-      {/* Fixed sidebar */}
+      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border-subtle bg-[var(--color-sidebar)] transition-[width,transform] duration-300 ease-in-out ${sidebarWidth} ${
           mobileOpen
@@ -184,42 +247,48 @@ const renderNavigation = (mobile = false) =>
 
             <span
               className={`whitespace-nowrap text-lg font-bold tracking-tight text-[#29231F] ${
-              collapsed ? "md:hidden" : ""
-            }`}
+                collapsed ? "md:hidden" : ""
+              }`}
             >
               Dev<span className="text-[#007F79]">Collab</span>
-                </span>
+            </span>
           </Link>
 
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white md:hidden"
+            className="rounded-lg p-2 text-[#29231F] transition hover:bg-[#E6F4F2] md:hidden"
             aria-label="Close sidebar"
           >
             <X size={19} />
           </button>
         </div>
+
+        {/* Workspace action */}
         <div className="px-4 pt-5">
           <Link
-          to="/teams"
-          onClick={() => setMobileOpen(false)}
-          title={collapsed ? "Open teams" : undefined}
-          className={`flex items-center justify-center gap-2 rounded-xl bg-[#007F79] px-3 py-3 text-sm font-semibold text-white shadow-lg shadow-black/10 transition hover:bg-[#006963] ${
-          collapsed ? "md:px-0" : ""
-          }`}
+            to="/teams"
+            onClick={() => setMobileOpen(false)}
+            title={collapsed ? "Explore workspace" : undefined}
+            className={`flex items-center justify-center gap-2 rounded-xl bg-[#007F79] px-3 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#005F5A] ${
+              collapsed ? "md:px-0" : ""
+            }`}
           >
-          <Code2 size={18} />
+            <Code2 size={18} aria-hidden="true" />
+
             <span className={collapsed ? "md:hidden" : ""}>
-              Explore workspace
+              Explore Workspace
             </span>
           </Link>
         </div>
+
+        {/* Navigation */}
         <nav
           aria-label="Main navigation"
-            className="flex-1 space-y-2 overflow-y-visible px-3 py-6"        >
+          className="flex-1 space-y-2 overflow-y-auto px-3 py-6"
+        >
           <p
-            className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#000000] ${
+            className={`mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-black ${
               collapsed ? "md:hidden" : ""
             }`}
           >
@@ -228,33 +297,6 @@ const renderNavigation = (mobile = false) =>
 
           {renderNavigation()}
 
-          <div className="!my-5 border-t border-border-subtle" />
-
-          <p
-            className={`mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#000000] ${
-              collapsed ? "md:hidden" : ""
-            }`}
-          >
-            Your work
-          </p>
-          <Link
-            to="/teams"
-            onClick={() => setMobileOpen(false)}
-            title={collapsed ? "Projects" : undefined}
-              className={`group flex items-center gap-3 rounded-xl border border-transparent px-3 py-3 text-sm font-bold text-black transition-all duration-200 hover:bg-[#E6F4F2] hover:text-black ${
-              collapsed ? "md:justify-center md:px-0" : ""
-              }`}
-          >
-          <FolderKanban
-            size={19}
-            strokeWidth={2.2}
-              className="shrink-0 text-black"
-            aria-hidden="true"
-          />
-          <span className={collapsed ? "md:hidden" : ""}>
-            Projects &amp; Teams
-          </span>
-          </Link>
         </nav>
 
         {/* Sidebar footer */}
@@ -262,15 +304,15 @@ const renderNavigation = (mobile = false) =>
           <button
             type="button"
             onClick={() => setCollapsed((value) => !value)}
-              className="hidden w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-black transition hover:bg-[#E6F4F2] hover:text-black md:flex"
+            className="hidden w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-black transition hover:bg-[#E6F4F2] md:flex"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? (
-              <ChevronRight size={19} />
+              <ChevronRight size={19} aria-hidden="true" />
             ) : (
               <>
-                <ChevronLeft size={19} />
+                <ChevronLeft size={19} aria-hidden="true" />
                 <span>Collapse sidebar</span>
               </>
             )}
@@ -284,19 +326,22 @@ const renderNavigation = (mobile = false) =>
             }`}
             title={collapsed ? "Logout" : undefined}
           >
-            <LogOut size={19} />
-            <span className={collapsed ? "md:hidden" : ""}>Logout</span>
+            <LogOut size={19} aria-hidden="true" />
+
+            <span className={collapsed ? "md:hidden" : ""}>
+              Logout
+            </span>
           </button>
         </div>
       </aside>
 
       {/* Main application area */}
       <div
-        className={`min-h-screen transition-[margin] duration-900 ease-in-out ${
+        className={`min-h-screen transition-[margin] duration-300 ease-in-out ${
           collapsed ? "md:ml-[76px]" : "md:ml-64"
         }`}
       >
-        {/* Top utility bar */}
+        {/* Top header */}
         <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-3 border-b border-[#E5D9CB] bg-white/95 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -309,33 +354,33 @@ const renderNavigation = (mobile = false) =>
             </button>
 
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#29231F]">
-                {location.pathname.startsWith("/reviews/")
-                  ? "Code review"
-                  : location.pathname.startsWith("/teams/")
-                    ? "Team workspace"
-                    : navigation.find((item) =>
-                        item.path === "/"
-                          ? location.pathname === "/"
-                          : item.path === location.pathname
+              <p className="truncate text-sm font-bold text-[#29231F]">
+                {location.pathname.startsWith("/reviews")
+                  ? "Code Reviews"
+                  : location.pathname.startsWith("/teams")
+                    ? "Team Workspace"
+                    : navigation.find(
+                        (item) => item.path === location.pathname
                       )?.label || "DevCollab"}
               </p>
-              <p className="text-xs text-[#756B62] sm:block">
+
+              <p className="hidden text-xs text-[#756B62] sm:block">
                 Your code collaboration workspace
               </p>
             </div>
-          </div> 
+          </div>
 
           <button
             type="button"
             onClick={handleLogout}
-            className="flex shrink-0 items-center gap-2 rounded-xl border border-border-subtle px-3 py-2 text-sm font-medium text-[#29231F] border-[#D6D3D1] transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-300"
+            className="flex shrink-0 items-center gap-2 rounded-xl border border-[#D6D3D1] px-3 py-2 text-sm font-bold text-[#29231F] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
           >
-            <LogOut size={16} />
+            <LogOut size={16} aria-hidden="true" />
             <span className="hidden sm:inline">Logout</span>
           </button>
         </header>
 
+        {/* Page content */}
         <main className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
           <AnimatePresence mode="wait" initial={false}>
             <PageTransition key={location.pathname}>

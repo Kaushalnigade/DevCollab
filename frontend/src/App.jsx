@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+
 import MainLayout from "./layouts/MainLayout";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -15,11 +16,14 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Shared layout for all application pages */}
         <Route element={<MainLayout />}>
+          {/* Public pages */}
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
+          {/* Protected pages */}
           <Route
             path="/dashboard"
             element={
@@ -31,45 +35,49 @@ function App() {
 
           <Route
             path="/teams"
-          element={
-        <ProtectedRoute>
-        <Teams />
-        </ProtectedRoute>
-          }
+            element={
+              <ProtectedRoute>
+                <Teams />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/teams/:teamId"
+            element={
+              <ProtectedRoute>
+                <TeamDetails />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/invitations"
+            element={
+              <ProtectedRoute>
+                <Invitations />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <Notifications />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/reviews/:reviewId"
+            element={
+              <ProtectedRoute>
+                <ReviewDetails />
+              </ProtectedRoute>
+            }
           />
         </Route>
-        <Route
-          path="/reviews/:reviewId"
-          element={
-          <ProtectedRoute>
-            <ReviewDetails />
-          </ProtectedRoute>
-        }
-      />
-        <Route
-          path="/teams/:teamId"
-          element={
-        <ProtectedRoute>
-        <TeamDetails />
-      </ProtectedRoute>
-          }
-      />
-      <Route
-        path="/invitations"
-        element={
-        <ProtectedRoute>
-          <Invitations />
-        </ProtectedRoute>
-        }
-    />
-      <Route
-        path="/notifications"
-        element={
-          <ProtectedRoute>
-          <Notifications />
-          </ProtectedRoute>
-      }
-      />
       </Routes>
     </BrowserRouter>
   );
