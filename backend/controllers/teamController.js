@@ -20,17 +20,25 @@ const createTeam = async (req, res) => {
 
 const getTeams = async (req, res) => {
   try {
-    const teams = await Team.find()
+    const teams = await Team.find({
+      $or: [
+        { createdBy: req.user._id },
+        { members: req.user._id },
+      ],
+    })
       .populate("createdBy", "name email")
       .populate("members", "name email");
 
     res.status(200).json(teams);
   } catch (error) {
+    console.error("Get teams error:", error.message);
+
     res.status(500).json({
-      message: error.message,
+      message: "Failed to retrieve teams",
     });
   }
 };
+
 
 const getTeamById = async (req, res) => {
   try {

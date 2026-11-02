@@ -44,8 +44,10 @@ function TeamDetails() {
   }
 };
 
-  const handleRemoveMember = async (memberId) => {
+const handleRemoveMember = async (memberId) => {
   try {
+    setError("");
+
     const response = await api.delete(
       `/teams/${teamId}/members/${memberId}`
     );
@@ -53,17 +55,26 @@ function TeamDetails() {
     console.log("Member removed:", response.data);
 
     const updatedTeam = await api.get(`/teams/${teamId}`);
-
     setTeam(updatedTeam.data);
   } catch (error) {
-    console.error(error);
+    console.error("Remove member error:", error);
 
     setError(
       error.response?.data?.message ||
-        "Failed to remove member"
+        "Only the team creator can remove members."
     );
   }
 };
+
+useEffect(() => {
+  if (!error) return;
+
+  const timer = setTimeout(() => {
+    setError("");
+  }, 3000);
+
+  return () => clearTimeout(timer);
+}, [error]);
 
   useEffect(() => {
     const fetchTeam = async () => {
@@ -92,10 +103,23 @@ function TeamDetails() {
   return <p>Loading team...</p>;
 }
 
+{error && (
+  <div
+    role="alert"
+    className="fixed right-5 top-20 z-50 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700 shadow-lg"
+  >
+    <span>{error}</span>
 
-  if (error) {
-    return <p className="text-red-600">{error}</p>;
-  }
+    <button
+      type="button"
+      onClick={() => setError("")}
+      className="ml-2 font-bold hover:text-red-900"
+      aria-label="Dismiss error"
+    >
+      ×
+    </button>
+  </div>
+)}
 
   return (
   <div>
@@ -142,16 +166,35 @@ function TeamDetails() {
 
     {member._id !== team.createdBy._id && (
       <button
-  type="button"
-  onClick={() => handleRemoveMember(member._id)}
-  className="rounded bg-red-600 px-3 py-1 text-sm text-white"
->
-  Remove
-</button>
-    )}
-  </div>
-))}
+        type="button"
+        onClick={() => handleRemoveMember(member._id)}
+        className="rounded bg-red-600 px-3 py-1 text-sm text-white"
+      >
+    Remove
+      </button>
+      )}
       </div>
+    ))}
+      </div>
+      {error && (
+  <div
+    role="alert"
+    className="fixed right-5 top-20 z-[9999] rounded-lg border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-700 shadow-xl"
+  >
+    <div className="flex items-center gap-3">
+      <span>{error}</span>
+
+      <button
+        type="button"
+        onClick={() => setError("")}
+        className="font-bold text-red-700 hover:text-red-900"
+        aria-label="Close notification"
+      >
+        ×
+      </button>
+    </div>
+  </div>
+)}
     </div>
     {/* Add Member */}
         <div className="mt-8">
