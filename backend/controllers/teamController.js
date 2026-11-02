@@ -39,12 +39,9 @@ const getTeams = async (req, res) => {
   }
 };
 
-
 const getTeamById = async (req, res) => {
   try {
-    const team = await Team.findById(req.params.id)
-      .populate("createdBy", "name email")
-      .populate("members", "name email");
+    const team = await Team.findById(req.params.id);
 
     if (!team) {
       return res.status(404).json({
@@ -52,13 +49,33 @@ const getTeamById = async (req, res) => {
       });
     }
 
-    res.status(200).json(team);
+    const userId = req.user._id.toString();
+
+    const isCreator = team.createdBy.toString() === userId;
+
+    const isMember = team.members.some(
+      (memberId) => memberId.toString() === userId
+    );
+
+    if (!isCreator && !isMember) {
+      return res.status(403).json({
+        message: "You are not authorized to access this team",
+      });
+    }
+
+    await team.populate("createdBy", "name email");
+    await team.populate("members", "name email");
+
+    return res.status(200).json(team);
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
+    console.error("Get team by ID error:", error.message);
+
+    return res.status(500).json({
+      message: "Failed to retrieve team details",
     });
   }
 };
+
 
 const updateTeam = async (req, res) => {
   try {
