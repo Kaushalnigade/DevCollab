@@ -43,6 +43,7 @@ const setupSocket = require("./socket/socket");
 connectDB();    //Connect backend to MongoDB 
 
 app.use(express.json()); //Reads the data from the frontend 
+
 app.use(cors());
 
 app.use("/api/ai/history", aiHistoryRoutes);

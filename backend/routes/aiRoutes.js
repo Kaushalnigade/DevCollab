@@ -1,17 +1,11 @@
+console.log("---> HELLO FROM AI ROUTES! <---");
+
 const express = require("express");
-
-const {
-    reviewFileWithAI,
-} = require("../controllers/aiController");
-
+const router = express.Router();
+const { reviewFileWithAI } = require("../controllers/aiController");
 const { protect } = require("../middleware/authMiddleware");
 
-const router = express.Router();
-
-router.post(
-    "/review/:fileId/:reviewId",
-    protect,
-    reviewFileWithAI
-);
+// The path MUST be exactly "/files/:fileId/reviews/:reviewId"
+router.post("/files/:fileId/reviews/:reviewId", protect, reviewFileWithAI);
 
 module.exports = router;
