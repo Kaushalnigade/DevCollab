@@ -1,14 +1,13 @@
-import api from "../services/api"; // Uses base URL http://localhost:5000/api
+const express = require("express");
+const { protect } = require("../middleware/authMiddleware");
+const { reviewFileWithAI } = require("../controllers/aiController");
 
-const runAiReview = async (fileId, reviewId) => {
-  try {
-    // Matches existing route: /files/:fileId/reviews/:reviewId
-    const response = await api.post(`/ai/files/${fileId}/reviews/${reviewId}`);
-    
-    console.log("AI Review Response:", response.data);
-    return response.data;
-  } catch (error) {
-    console.error("AI Review execution failed:", error);
-    throw error;
-  }
-};
+const router = express.Router();
+
+router.post(
+  "/files/:fileId/reviews/:reviewId",
+  protect,
+  reviewFileWithAI
+);
+
+module.exports = router;
