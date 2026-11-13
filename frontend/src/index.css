@@ -1,202 +1,274 @@
 @import "tailwindcss";
+@source "../src";
 
-/* =========================================
-   1. LIGHT THEME — DEFAULT
-========================================= */
+@custom-variant dark (&:is(.dark *));
 
+/*
+ * DevCollab design system. Three visual directions share one token contract,
+ * switched via [data-direction] on <html>: graphite (default), paper, signal.
+ */
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-border: var(--ink-border);
+  --color-brand-accent: var(--brand-accent);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --font-mono: var(--font-code);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-surface: var(--surface);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-primary-soft: var(--primary-soft);
+  --color-code-add: var(--code-add);
+  --color-code-del: var(--code-del);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Direction A — Graphite: cool neutral, teal accent, Geist */
 :root {
-  color-scheme: light;
-
-  /* DevCollab brand palette */
-  --color-brand-50: #e6f4f2;
-  --color-brand-100: #cce9e5;
-  --color-brand-200: #99d3cd;
-  --color-brand-400: #33a69e;
-  --color-brand-500: #008f86;
-  --color-brand-600: #007f79;
-  --color-brand-700: #006963;
-  --color-brand-800: #00534f;
-  --color-brand-900: #003d3a;
-
-  --color-cyan-accent: #007f79;
-
-  /* Application surfaces */
-  --color-page: #ffffff;
-  --color-surface: #ffffff;
-  --color-sidebar: #f1f2f4;
-
-  /* Text and borders */
-  --color-text-primary: #29231f;
-  --color-text-secondary: #756b62;
-  --color-border-subtle: #e5d9cb;
-
-  /* Status colors */
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-danger: #dc2626;
-
-  /* Text rendering */
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-code: "Geist Mono", ui-monospace, monospace;
+  --radius: 0.5rem;
+  --background: oklch(0.985 0.002 250);
+  --surface: oklch(0.965 0.003 250);
+  --foreground: oklch(0.2 0.012 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.012 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.012 255);
+  --primary: oklch(0.52 0.1 190);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-soft: oklch(0.95 0.03 190);
+  --secondary: oklch(0.955 0.004 250);
+  --secondary-foreground: oklch(0.25 0.012 255);
+  --muted: oklch(0.955 0.004 250);
+  --muted-foreground: oklch(0.5 0.014 255);
+  --accent: oklch(0.95 0.005 250);
+  --accent-foreground: oklch(0.2 0.012 255);
+  --destructive: oklch(0.56 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.91 0.005 250);
+  --input: oklch(0.89 0.006 250);
+  --ring: oklch(0.52 0.1 190);
+  --success: oklch(0.55 0.13 155);
+  --success-soft: oklch(0.95 0.04 155);
+  --warning: oklch(0.62 0.14 70);
+  --warning-soft: oklch(0.96 0.05 85);
+  --danger: oklch(0.56 0.2 25);
+  --danger-soft: oklch(0.95 0.03 25);
+  --info: oklch(0.55 0.12 245);
+  --info-soft: oklch(0.95 0.025 245);
+  --code-add: oklch(0.96 0.04 155);
+  --code-del: oklch(0.96 0.03 25);
+  --chart-1: oklch(0.52 0.1 190);
+  --chart-2: oklch(0.55 0.12 245);
+  --chart-3: oklch(0.62 0.14 70);
+  --chart-4: oklch(0.56 0.2 25);
+  --chart-5: oklch(0.7 0.02 255);
+  --sidebar: oklch(0.975 0.003 250);
+  --sidebar-foreground: oklch(0.3 0.012 255);
+  --sidebar-primary: oklch(0.52 0.1 190);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.93 0.006 250);
+  --sidebar-accent-foreground: oklch(0.18 0.012 255);
+  --sidebar-border: oklch(0.91 0.005 250);
+  --sidebar-ring: oklch(0.52 0.1 190);
 }
 
-/* =========================================
-   2. DARK THEME
-========================================= */
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  --color-brand-50: #e6f4f2;
-  --color-brand-100: #cce9e5;
-  --color-brand-200: #99d3cd;
-  --color-brand-400: #33a69e;
-  --color-brand-500: #008f86;
-  --color-brand-600: #007f79;
-  --color-brand-700: #006963;
-  --color-brand-800: #00534f;
-  --color-brand-900: #003d3a;
-
-  --color-cyan-accent: #33c7bd;
-
-  --color-page: #000000;
-  --color-surface: #111111;
-  --color-sidebar: #0a0a0a;
-
-  --color-text-primary: #ffffff;
-  --color-text-secondary: #a3a3a3;
-  --color-border-subtle: #303030;
-
-  --color-success: #4ade80;
-  --color-warning: #fbbf24;
-  --color-danger: #f87171;
+/* Direction B — Paper: warm editorial, ink + burnt orange, IBM Plex */
+[data-direction="paper"] {
+  --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "IBM Plex Serif", Georgia, serif;
+  --font-code: "IBM Plex Mono", ui-monospace, monospace;
+  --radius: 0.25rem;
+  --background: oklch(0.975 0.008 85);
+  --surface: oklch(0.955 0.01 85);
+  --foreground: oklch(0.22 0.01 60);
+  --card: oklch(0.993 0.004 85);
+  --card-foreground: oklch(0.22 0.01 60);
+  --popover: oklch(0.993 0.004 85);
+  --primary: oklch(0.58 0.15 45);
+  --primary-soft: oklch(0.94 0.04 55);
+  --secondary: oklch(0.945 0.01 85);
+  --muted: oklch(0.945 0.01 85);
+  --muted-foreground: oklch(0.5 0.015 60);
+  --accent: oklch(0.935 0.012 85);
+  --border: oklch(0.88 0.012 80);
+  --input: oklch(0.86 0.014 80);
+  --ring: oklch(0.58 0.15 45);
+  --chart-1: oklch(0.58 0.15 45);
+  --chart-2: oklch(0.35 0.02 60);
+  --chart-3: oklch(0.65 0.1 90);
+  --chart-5: oklch(0.75 0.02 70);
+  --sidebar: oklch(0.955 0.01 85);
+  --sidebar-primary: oklch(0.58 0.15 45);
+  --sidebar-accent: oklch(0.92 0.014 85);
+  --sidebar-border: oklch(0.88 0.012 80);
 }
 
-/* =========================================
-   3. GLOBAL RESET
-========================================= */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* Direction C — Signal: crisp white, near-black chrome, electric green */
+[data-direction="signal"] {
+  --font-body: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Space Grotesk", ui-sans-serif, sans-serif;
+  --font-code: "JetBrains Mono", ui-monospace, monospace;
+  --radius: 0.75rem;
+  --background: oklch(0.99 0 0);
+  --surface: oklch(0.97 0 0);
+  --foreground: oklch(0.16 0 0);
+  --card: oklch(1 0 0);
+  --primary: oklch(0.2 0 0);
+  --primary-foreground: oklch(0.98 0 0);
+  --primary-soft: oklch(0.95 0.08 140);
+  --muted-foreground: oklch(0.48 0 0);
+  --border: oklch(0.92 0 0);
+  --input: oklch(0.9 0 0);
+  --ring: oklch(0.62 0.19 145);
+  --chart-1: oklch(0.65 0.2 145);
+  --chart-2: oklch(0.2 0 0);
+  --chart-3: oklch(0.7 0.15 80);
+  --chart-5: oklch(0.8 0 0);
+  --sidebar: oklch(0.18 0 0);
+  --sidebar-foreground: oklch(0.78 0 0);
+  --sidebar-primary: oklch(0.78 0.2 145);
+  --sidebar-primary-foreground: oklch(0.16 0 0);
+  --sidebar-accent: oklch(0.26 0 0);
+  --sidebar-accent-foreground: oklch(0.98 0 0);
+  --sidebar-border: oklch(0.26 0 0);
 }
 
-html {
-  min-width: 320px;
-  scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-
-  background: var(--color-page);
-  color: var(--color-text-primary);
-
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* Keep form controls consistent with the application font. */
-
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
-/* Prevent media elements from overflowing their containers. */
-
-img,
-video,
-canvas,
-svg {
-  max-width: 100%;
-}
-
-/* =========================================
-   4. TEXT SELECTION
-========================================= */
-
-::selection {
-  background: var(--color-brand-700);
-  color: #ffffff;
-}
-
-/* =========================================
-   5. BUTTONS AND LINKS
-========================================= */
-
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* =========================================
-   6. ACCESSIBILITY
-========================================= */
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--color-cyan-accent);
-  outline-offset: 3px;
-}
-
-/* =========================================
-   7. AMBIENT ANIMATION
-========================================= */
-
-@keyframes ambient-glow {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(1);
+@layer base {
+  * {
+    border-color: var(--color-border);
   }
-
-  50% {
-    opacity: 0.9;
-    transform: scale(1.12);
+  html {
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
+  }
+  code, pre, kbd {
+    font-family: var(--font-code);
   }
 }
 
-.ambient-glow {
-  animation: ambient-glow 7s ease-in-out infinite;
+@utility card-surface {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-/* =========================================
-   8. REDUCED MOTION ACCESSIBILITY
-========================================= */
+@utility card-hover {
+  &:hover {
+    border-color: color-mix(in oklab, var(--color-foreground) 18%, var(--color-border));
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--color-foreground) 6%, transparent);
+  }
+}
 
+/* Public-facing brand theme remains independent of workspace directions. */
+.public-theme {
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-code: "Geist Mono", ui-monospace, monospace;
+  --background: #FFFFFF;
+  --foreground: #29231F;
+  --card: #FFFFFF;
+  --card-foreground: #29231F;
+  --surface: #F7FAF9;
+  --primary: #008F86;
+  --primary-foreground: #FFFFFF;
+  --primary-soft: #E6F4F2;
+  --secondary: #E6F4F2;
+  --secondary-foreground: #003D3A;
+  --muted: #F3F6F5;
+  --muted-foreground: #756B62;
+  --accent: #E6F4F2;
+  --accent-foreground: #003D3A;
+  --border: #E5D9CB;
+  --input: #E5D9CB;
+  --ring: #008F86;
+  --ink: #111B1B;
+  --ink-foreground: #FFFFFF;
+  --ink-muted: #ADBDBA;
+  --ink-border: #314644;
+  --brand-accent: #33A69E;
+  --preview-shadow: 0 20px 65px color-mix(in oklab, var(--ink) 25%, transparent);
+  font-family: var(--font-body);
+}
+.public-theme h1, .public-theme h2, .public-theme h3 { letter-spacing: 0; }
+.public-theme .review-preview { box-shadow: var(--preview-shadow); }
+.public-theme input:focus-visible { box-shadow: 0 0 0 3px var(--primary-soft); }
+.public-theme input:user-invalid { border-color: var(--danger); }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+  .public-theme *, .public-theme *::before, .public-theme *::after { animation: none; transition: none; scroll-behavior: auto; }
+}
 
-  .ambient-glow {
-    animation: none;
-  }
+/* Compatibility aliases for existing DevCollab pages during the UI migration. */
+@theme inline {
+  --color-page: var(--background);
+  --color-text-primary: var(--foreground);
+  --color-text-secondary: var(--muted-foreground);
+  --color-brand-50: var(--primary-soft);
+  --color-brand-100: var(--secondary);
+  --color-brand-200: var(--border);
+  --color-brand-400: var(--brand-accent);
+  --color-brand-500: var(--primary);
+  --color-brand-600: var(--primary);
+  --color-brand-700: var(--primary);
+  --color-brand-800: var(--primary);
+  --color-brand-900: var(--primary);
+  --color-cyan-accent: var(--primary);
+  --color-border-subtle: var(--border);
 }
