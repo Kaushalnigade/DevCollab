@@ -1,384 +1,85 @@
-
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { io } from "socket.io-client";
+import { ArrowLeft, CheckCircle2, Clock3, LoaderCircle, MessageSquare, RefreshCw, Send, Sparkles } from "lucide-react";
 import api from "../services/api";
 
-function ReviewDetails() {
+const severityTone = { Critical: "bg-danger-soft text-danger", High: "bg-warning-soft text-warning", Medium: "bg-info-soft text-info", Low: "bg-muted text-muted-foreground", Info: "bg-muted text-muted-foreground" };
+const dateLabel = (value) => value ? new Date(value).toLocaleString() : "";
+
+export default function ReviewDetails() {
   const { reviewId } = useParams();
-
-  const [review, setReview] = useState(null);
-  const initialComments = [];
-
-  const [comments, setComments] = useState(initialComments);
-  const [newComment, setNewComment] = useState("");
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [commentError, setCommentError] = useState("");
-  const [editingCommentId, setEditingCommentId] = useState(null);
-  const [editedContent, setEditedContent] = useState("");
-  const [commentActionError, setCommentActionError] = useState("");
   const [statusUpdating, setStatusUpdating] = useState(false);
-  const [statusError, setStatusError] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [editedContent, setEditedContent] = useState("");
+  const [actionError, setActionError] = useState("");
 
-  useEffect(() => {
-    const fetchReview = async () => {
-      setLoading(true);
-      setError("");
-
-      try {
-        const response = await api.get(`/reviews/${reviewId}`);
-
-        setReview(response.data.review);
-        setComments(response.data.comments || []);
-      } catch (error) {
-        console.error("Failed to fetch review:", error);
-        setError(
-          error.response?.data?.message ||
-            "Failed to load review details."
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchReview();
+  const loadReview = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
+    setError("");
+    try { const response = await api.get(`/reviews/${reviewId}`); setData(response.data); }
+    catch (err) { setError(err.response?.data?.message || "Could not load this review."); }
+    finally { setLoading(false); }
   }, [reviewId]);
 
-  const handleAddComment = async (event) => {
-    event.preventDefault();
+  useEffect(() => { loadReview(); }, [loadReview]);
+  useEffect(() => {
+    const socket = io("http://localhost:5000");
+    socket.emit("joinReview", reviewId);
+    const onCompleted = (payload) => { if (String(payload.reviewId) === String(reviewId)) loadReview(false); };
+    socket.on("aiReviewCompleted", onCompleted);
+    return () => { socket.off("aiReviewCompleted", onCompleted); socket.emit("leaveReview", reviewId); socket.disconnect(); };
+  }, [reviewId, loadReview]);
 
-    const content = newComment.trim();
+  const review = data?.review;
+  const comments = data?.comments || [];
+  const history = data?.history || [];
+  const activities = data?.activities || [];
 
-    if (!content) {
-      setCommentError("Please enter a comment.");
-      return;
-    }
-
-    setSubmitting(true);
-    setCommentError("");
-
-    try {
-      await api.post("/comments", {
-        content,
-        reviewId,
-      });
-
-      const response = await api.get(
-        `/comments/review/${reviewId}`
-      );
-
-      setComments(response.data);
-      setNewComment("");
-    } catch (error) {
-      console.error("Failed to add comment:", error);
-      setCommentError(
-        error.response?.data?.message ||
-          "Failed to add comment. Please try again."
-      );
-    } finally {
-      setSubmitting(false);
-    }
+  const addComment = async (event) => {
+    event.preventDefault(); const content = comment.trim(); if (!content) return;
+    setSubmitting(true); setCommentError("");
+    try { await api.post("/comments", { content, reviewId }); setComment(""); await loadReview(false); }
+    catch (err) { setCommentError(err.response?.data?.message || "Could not add your comment."); }
+    finally { setSubmitting(false); }
   };
-  const handleEditComment = async (commentId) => {
-  const content = editedContent.trim();
+  const changeStatus = async (event) => {
+    const status = event.target.value; setStatusUpdating(true); setActionError("");
+    try { await api.patch(`/reviews/${reviewId}/status`, { status }); await loadReview(false); }
+    catch (err) { setActionError(err.response?.data?.message || "Could not update the review status."); }
+    finally { setStatusUpdating(false); }
+  };
+  const saveComment = async (id) => {
+    const content = editedContent.trim(); if (!content) return;
+    setActionError("");
+    try { await api.patch(`/comments/${id}`, { content }); setEditingId(null); setEditedContent(""); await loadReview(false); }
+    catch (err) { setActionError(err.response?.data?.message || "Could not update the comment."); }
+  };
+  const deleteComment = async (id) => {
+    if (!window.confirm("Delete this comment?")) return;
+    setActionError("");
+    try { await api.delete(`/comments/${id}`); await loadReview(false); }
+    catch (err) { setActionError(err.response?.data?.message || "Could not delete the comment."); }
+  };
 
-  if (!content) {
-    setCommentActionError("Comment cannot be empty.");
-    return;
-  }
+  if (loading) return <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin"/>Loading review…</div>;
+  if (error || !review) return <section className="card-surface p-6"><h1 className="text-lg font-semibold">Review unavailable</h1><p role="alert" className="mt-2 text-sm text-danger">{error || "Review not found."}</p><div className="mt-4 flex gap-3"><button onClick={()=>loadReview()} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"><RefreshCw className="size-4"/>Retry</button><Link to="/reviews" className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"><ArrowLeft className="size-4"/>All reviews</Link></div></section>;
 
-  try {
-    setCommentActionError("");
-
-    await api.patch(`/comments/${commentId}`, { content });
-
-    const response = await api.get(`/comments/review/${reviewId}`);
-    setComments(response.data);
-
-    setEditingCommentId(null);
-    setEditedContent("");
-  } catch (error) {
-    setCommentActionError(
-      error.response?.data?.message || "Failed to update comment."
-    );
-  }
-};
-
-const handleDeleteComment = async (commentId) => {
-  const confirmed = window.confirm(
-    "Are you sure you want to delete this comment?"
-  );
-
-  if (!confirmed) return;
-
-  try {
-    setCommentActionError("");
-
-    await api.delete(`/comments/${commentId}`);
-
-    setComments((previousComments) =>
-      previousComments.filter((comment) => comment._id !== commentId)
-    );
-  } catch (error) {
-    setCommentActionError(
-      error.response?.data?.message || "Failed to delete comment."
-    );
-  }
-  {commentActionError && (
-  <p className="mt-3 text-sm text-red-600">
-    {commentActionError}
-  </p>
-)}
-
-};
-const handleStatusChange = async (event) => {
-  const status = event.target.value;
-
-  try {
-    setStatusUpdating(true);
-    setStatusError("");
-
-    await api.patch(`/reviews/${reviewId}/status`, { status });
-
-    setReview((previousReview) => ({
-      ...previousReview,
-      status,
-    }));
-  } catch (error) {
-    setStatusError(
-      error.response?.data?.message ||
-        "Failed to update review status."
-    );
-  } finally {
-    setStatusUpdating(false);
-  }
-};
-
-  if (loading) {
-    return <p className="p-6 text-gray-600">Loading review details...</p>;
-  }
-
-  if (error) {
-    return <p className="p-6 text-red-600">{error}</p>;
-  }
-
-  if (!review) {
-    return <p className="p-6 text-gray-600">Review not found.</p>;
-  }
-
-  return (
-    <div className="space-y-6">
-      {/* Review information */}
-      <div>
-        <h2 className="text-3xl font-bold text-gray-900">
-          {review.title}
-        </h2>
-
-        <p className="mt-2 text-gray-600">
-          {review.description || "No description provided."}
-        </p>
-      </div>
-
-      {/* Review status */}
-      <div className="rounded-xl border bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold">Review Status</h3>
-
-          <span
-            className={`rounded-full px-3 py-1 text-sm font-medium ${
-              review.status === "Approved"
-                ? "bg-green-100 text-green-700"
-                : review.status === "Changes Requested"
-                ? "bg-orange-100 text-orange-700"
-                : "bg-blue-100 text-blue-700"
-            }`}
-          >
-            {review.status || "Open"}
-          </span>
-          <select
-            value={review.status || "Open"}
-            onChange={handleStatusChange}
-            disabled={statusUpdating}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
-          >
-            <option value="Open">Open</option>
-            <option value="Approved">Approved</option>
-            <option value="Changes Requested">Changes Requested</option>
-          </select>
-        </div>
-        {statusError && (
-          <p className="mt-3 text-sm text-red-600">{statusError}</p>
-        )}
-
-        {statusUpdating && (
-          <p className="mt-2 text-sm text-gray-500">
-          Updating review status...
-          </p>
-        )}
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg bg-gray-50 p-4">
-            <p className="text-sm text-gray-500">Review ID</p>
-            <p className="mt-1 break-all font-mono text-sm text-gray-800">
-              {review._id}
-            </p>
-          </div>
-
-          <div className="rounded-lg bg-gray-50 p-4">
-            <p className="text-sm text-gray-500">Created By</p>
-            <p className="mt-1 font-medium text-gray-800">
-              {review.createdBy?.name || "Unknown"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Comments section */}
-      <div className="rounded-xl border bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-xl font-semibold text-gray-900">
-            Comments
-          </h3>
-
-          <span className="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-600">
-            {comments.length}
-          </span>
-        </div>
-
-        {/* Add comment form */}
-        <form onSubmit={handleAddComment} className="mt-5 space-y-3">
-          <label
-            htmlFor="review-comment"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Add a comment
-          </label>
-
-          <textarea
-            id="review-comment"
-            value={newComment}
-            onChange={(event) => setNewComment(event.target.value)}
-            placeholder="Share your feedback about this review..."
-            rows={3}
-            maxLength={5000}
-            className="w-full rounded-lg border border-gray-300 p-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          />
-
-          {commentError && (
-            <p className="text-sm text-red-600">{commentError}</p>
-          )}
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={submitting || !newComment.trim()}
-              className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {submitting ? "Adding..." : "Add Comment"}
-            </button>
-          </div>
-        </form>
-
-        {/* Existing comments */}
-        <div className="mt-6 space-y-4">
-          {comments.length === 0 ? (
-            <div className="rounded-lg bg-gray-50 p-6 text-center">
-              <p className="font-medium text-gray-700">
-                No comments yet
-              </p>
-              <p className="mt-1 text-sm text-gray-500">
-                Start the discussion by adding the first comment.
-              </p>
-            </div>
-          ) : (
-            
-comments.map((comment) => (
-  <div
-    key={comment._id}
-    className="rounded-lg border border-gray-200 p-4"
-  >
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <p className="font-medium text-gray-900">
-        {comment.createdBy?.name || "Unknown User"}
-      </p>
-
-      <p className="text-xs text-gray-500">
-        {comment.createdAt
-          ? new Date(comment.createdAt).toLocaleString()
-          : ""}
-      </p>
+  return <div className="mx-auto max-w-6xl space-y-6">
+    <Link to="/reviews" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4"/>Code reviews</Link>
+    <header className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wider text-primary">Review details</p><h1 className="mt-1 break-words text-2xl font-semibold">{review.title}</h1><p className="mt-2 text-sm text-muted-foreground">{review.description || "No description provided."}</p><p className="mt-2 text-xs text-muted-foreground">{review.project?.name || "Project"} · Created by {review.createdBy?.name || "Unknown"} · {dateLabel(review.createdAt)}</p></div><label className="flex items-center gap-2 text-sm"><span className="text-muted-foreground">Status</span><select value={review.status || "Open"} onChange={changeStatus} disabled={statusUpdating} className="h-10 rounded-md border border-input bg-card px-3"><option>Open</option><option>Approved</option><option>Changes Requested</option></select></label></header>
+    {actionError && <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">{actionError}</p>}
+    <section className="card-surface overflow-hidden"><header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3"><div><h2 className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary"/>AI review results</h2><p className="text-xs text-muted-foreground">Findings from every file reviewed</p></div><span className="text-xs text-muted-foreground">{history.length} file {history.length===1?"run":"runs"}</span></header>
+      {history.length===0?<div className="p-8 text-center"><Sparkles className="mx-auto size-6 text-muted-foreground"/><p className="mt-2 text-sm font-medium">No AI results yet</p><p className="mt-1 text-sm text-muted-foreground">Upload a source file and start an AI review to see its summary and findings here.</p><Link to="/reviews/upload" className="mt-3 inline-flex rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">Upload a file</Link></div>:<div className="divide-y divide-border">{history.map((run)=><article key={run._id} className="p-4 sm:p-5"><header className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-base font-semibold">{run.file?.originalName || "Uploaded source file"}</h3><p className="mt-1 text-xs text-muted-foreground">Reviewed by {run.reviewedBy?.name || "team member"} · {dateLabel(run.createdAt)}</p></div><span className="rounded-full bg-secondary px-2.5 py-1 text-xs">{run.aiReview?.issues?.length || 0} findings</span></header>{run.aiReview?.summary&&<div className="mt-4 rounded-md bg-surface p-4"><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Summary</p><p className="whitespace-pre-wrap text-sm leading-6">{run.aiReview.summary}</p></div>}{run.aiReview?.issues?.length?<div className="mt-4 space-y-3">{run.aiReview.issues.map((issue,index)=><div key={`${run._id}-${index}`} className="rounded-md border border-border p-4"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${severityTone[issue.severity]||"bg-muted text-muted-foreground"}`}>{issue.severity}</span><span className="rounded-full bg-secondary px-2 py-0.5 text-xs">{issue.category}</span>{issue.lineNumber&&<span className="font-mono text-xs text-muted-foreground">Line {issue.lineNumber}</span>}</div><h4 className="mt-2 text-sm font-semibold">{issue.issue}</h4>{issue.explanation&&<p className="mt-1 text-sm leading-6 text-muted-foreground">{issue.explanation}</p>}{issue.suggestedFix&&<pre className="mt-3 overflow-x-auto rounded-md bg-surface p-3 text-xs leading-5">{issue.suggestedFix}</pre>}</div>)}</div>:<p className="mt-4 rounded-md bg-success-soft p-3 text-sm text-success"><CheckCircle2 className="mr-2 inline size-4"/>No issues were found in this file.</p>}</article>)}</div>}
+    </section>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"><section className="card-surface overflow-hidden"><header className="border-b border-border px-4 py-3"><h2 className="flex items-center gap-2 text-sm font-semibold"><MessageSquare className="size-4"/>Discussion</h2></header><form onSubmit={addComment} className="space-y-3 border-b border-border p-4"><label htmlFor="review-comment" className="text-sm font-medium">Add a comment</label><textarea id="review-comment" value={comment} onChange={(e)=>setComment(e.target.value)} rows={3} maxLength={5000} placeholder="Share feedback about this review…" className="w-full rounded-md border border-input bg-card p-3 text-sm outline-none focus:ring-2 focus:ring-ring"/>{commentError&&<p role="alert" className="text-sm text-danger">{commentError}</p>}<div className="flex justify-end"><button disabled={submitting||!comment.trim()} className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{submitting?<LoaderCircle className="size-4 animate-spin"/>:<Send className="size-4"/>}Add comment</button></div></form><ul className="divide-y divide-border">{comments.length?comments.map((item)=><li key={item._id} className="p-4"><div className="flex justify-between gap-3"><span className="text-sm font-medium">{item.createdBy?.name||"Team member"}</span><time className="text-xs text-muted-foreground">{dateLabel(item.createdAt)}</time></div>{editingId===item._id?<div className="mt-3 space-y-2"><textarea value={editedContent} onChange={(e)=>setEditedContent(e.target.value)} rows={3} className="w-full rounded-md border border-input bg-card p-3 text-sm"/><div className="flex gap-2"><button onClick={()=>saveComment(item._id)} className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground">Save</button><button onClick={()=>setEditingId(null)} className="rounded-md border border-border px-3 py-1.5 text-xs">Cancel</button></div></div>:<><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{item.content}</p><div className="mt-2 flex gap-3 text-xs"><button onClick={()=>{setEditingId(item._id);setEditedContent(item.content);}} className="text-primary hover:underline">Edit</button><button onClick={()=>deleteComment(item._id)} className="text-danger hover:underline">Delete</button></div></>}</li>):<li className="p-8 text-center text-sm text-muted-foreground">No comments yet.</li>}</ul></section>
+      <aside className="card-surface overflow-hidden"><header className="border-b border-border px-4 py-3"><h2 className="text-sm font-semibold">Review activity</h2></header>{activities.length?<ul className="divide-y divide-border">{activities.map((item)=><li key={item._id} className="flex gap-3 p-4"><Clock3 className="mt-0.5 size-4 shrink-0 text-primary"/><div><p className="text-sm">{item.action}</p><p className="mt-1 text-xs text-muted-foreground">{item.performedBy?.name||"Team member"} · {dateLabel(item.createdAt)}</p></div></li>)}</ul>:<p className="p-6 text-sm text-muted-foreground">No activity recorded yet.</p>}</aside>
     </div>
-
-    {editingCommentId === comment._id ? (
-      <div className="mt-3 space-y-3">
-        <textarea
-          value={editedContent}
-          onChange={(event) => setEditedContent(event.target.value)}
-          rows={3}
-          maxLength={5000}
-          className="w-full rounded-lg border border-gray-300 p-3 text-sm"
-        />
-
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => handleEditComment(comment._id)}
-            className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white"
-          >
-            Save
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setEditingCommentId(null);
-              setEditedContent("");
-              setCommentActionError("");
-            }}
-            className="rounded-lg border px-3 py-2 text-sm"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    ) : (
-      <>
-        <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700">
-          {comment.content}
-        </p>
-
-        <div className="mt-3 flex gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setEditingCommentId(comment._id);
-              setEditedContent(comment.content);
-              setCommentActionError("");
-            }}
-            className="text-sm font-medium text-blue-600 hover:underline"
-          >
-            Edit
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleDeleteComment(comment._id)}
-            className="text-sm font-medium text-red-600 hover:underline"
-          >
-            Delete
-          </button>
-        </div>
-      </>
-      )}
-      </div>
-    ))
-
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  </div>;
 }
-
-export default ReviewDetails;
