@@ -12,6 +12,9 @@ import Invitations from "./pages/Invitations";
 import Notifications from "./pages/Notifications";
 import ReviewDetails from "./pages/ReviewDetails";
 import Analytics from "./pages/Analytics";
+import Reviews from "./pages/Reviews";
+import ReviewUpload from "./pages/ReviewUpload";
+import ReviewHistory from "./pages/ReviewHistory";
 
 function App() {
   return (
@@ -70,6 +73,9 @@ function App() {
             }
           />
 
+          <Route path="/reviews" element={<ProtectedRoute><Reviews /></ProtectedRoute>} />
+          <Route path="/reviews/upload" element={<ProtectedRoute><ReviewUpload /></ProtectedRoute>} />
+          <Route path="/reviews/history" element={<ProtectedRoute><ReviewHistory /></ProtectedRoute>} />
           <Route
             path="/reviews/:reviewId"
             element={

@@ -1,229 +1,73 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, LoaderCircle, Mail, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import api from "../services/api";
 
-function TeamDetails() {
+export default function TeamDetails() {
   const { teamId } = useParams();
-
   const [team, setTeam] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [removingId, setRemovingId] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
-  const handleAddMember = async (e) => {
-  e.preventDefault();
-
-  if (!memberEmail.trim()) {
-    return;
-  }
-
-
-  try {
-    const response = await api.post(
-      `/teams/${teamId}/members`,
-      {
-        email: memberEmail.trim(),
-      }
-    );
-
-    console.log("Member added:", response.data);
-
-    setMemberEmail("");
-
-    // Fetch updated team details
-    const updatedTeam = await api.get(`/teams/${teamId}`);
-
-    setTeam(updatedTeam.data);
-  } catch (error) {
-    console.error(error);
-
-    setError(
-      error.response?.data?.message ||
-        "Failed to add member"
-    );
-  }
-};
-
-const handleRemoveMember = async (memberId) => {
-  try {
+  const loadTeam = useCallback(async () => {
     setError("");
-
-    const response = await api.delete(
-      `/teams/${teamId}/members/${memberId}`
-    );
-
-    console.log("Member removed:", response.data);
-
-    const updatedTeam = await api.get(`/teams/${teamId}`);
-    setTeam(updatedTeam.data);
-  } catch (error) {
-    console.error("Remove member error:", error);
-
-    setError(
-      error.response?.data?.message ||
-        "Only the team creator can remove members."
-    );
-  }
-};
-
-useEffect(() => {
-  if (!error) return;
-
-  const timer = setTimeout(() => {
-    setError("");
-  }, 3000);
-
-  return () => clearTimeout(timer);
-}, [error]);
-
-  useEffect(() => {
-    const fetchTeam = async () => {
-      try {
-        const response = await api.get(`/teams/${teamId}`);
-
-        console.log("Team details:", response.data);
-
-        setTeam(response.data);
-      } catch (error) {
-        console.error(error);
-
-        setError(
-          error.response?.data?.message ||
-            "Failed to fetch team details"
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTeam();
+    try {
+      const response = await api.get(`/teams/${teamId}`);
+      setTeam(response.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load this team.");
+    } finally {
+      setLoading(false);
+    }
   }, [teamId]);
 
-  if (loading) {
-  return <p>Loading team...</p>;
+  useEffect(() => { loadTeam(); }, [loadTeam]);
+
+  const handleAddMember = async (event) => {
+    event.preventDefault();
+    const email = memberEmail.trim();
+    if (!email) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      await api.post(`/teams/${teamId}/members`, { email });
+      setMemberEmail("");
+      await loadTeam();
+      setMessage(`${email} was added to the team.`);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to add member.");
+    } finally { setSaving(false); }
+  };
+
+  const handleRemoveMember = async (member) => {
+    if (!window.confirm(`Remove ${member.name || member.email} from this team?`)) return;
+    setRemovingId(member._id); setError(""); setMessage("");
+    try {
+      await api.delete(`/teams/${teamId}/members/${member._id}`);
+      setTeam((current) => ({ ...current, members: current.members.filter((item) => item._id !== member._id) }));
+      setMessage(`${member.name || member.email} was removed from the team.`);
+    } catch (err) {
+      setError(err.response?.data?.message || "Only the team creator can remove members.");
+    } finally { setRemovingId(""); }
+  };
+
+  if (loading) return <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin"/>Loading team…</div>;
+  if (!team) return <section className="card-surface p-6"><h1 className="text-lg font-semibold">Team unavailable</h1><p role="alert" className="mt-2 text-sm text-danger">{error || "Team not found."}</p><Link to="/teams" className="mt-4 inline-flex items-center gap-2 text-sm text-primary"><ArrowLeft className="size-4"/>Back to teams</Link></section>;
+
+  const creator = team.createdBy || {};
+  const members = Array.isArray(team.members) ? team.members : [];
+  const isCreator = (member) => String(member._id) === String(creator._id);
+
+  return <div className="mx-auto max-w-5xl space-y-6">
+    <Link to="/teams" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4"/>All teams</Link>
+    <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-medium uppercase tracking-wider text-primary">Team workspace</p><h1 className="mt-1 text-2xl font-semibold">{team.name}</h1><p className="mt-1 text-sm text-muted-foreground">Manage members and access for this collaboration team.</p></div><span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-sm text-secondary-foreground"><Users className="size-4"/>{members.length} {members.length===1?"member":"members"}</span></header>
+    {(error||message)&&<div role={error?"alert":"status"} className={`flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm ${error?"border-danger/30 bg-danger-soft text-danger":"border-success/30 bg-success-soft text-success"}`}><span>{error||message}</span><button onClick={()=>{setError("");setMessage("");}} aria-label="Dismiss message">×</button></div>}
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <section className="card-surface overflow-hidden"><header className="flex items-center justify-between border-b border-border px-4 py-3"><div><h2 className="text-sm font-semibold">Team members</h2><p className="text-xs text-muted-foreground">People with access to this workspace</p></div><Users className="size-4 text-muted-foreground"/></header>{members.length===0?<p className="p-8 text-center text-sm text-muted-foreground">No members found.</p>:<ul className="divide-y divide-border">{members.map((member)=><li key={member._id} className="flex items-center gap-3 px-4 py-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">{(member.name||member.email||"?").split(/\s|@/).slice(0,2).map((part)=>part[0]).join("").toUpperCase()}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{member.name||"DevCollab member"}</p><p className="truncate text-xs text-muted-foreground">{member.email}</p></div>{isCreator(member)?<span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-1 text-xs text-primary"><ShieldCheck className="size-3.5"/>Owner</span>:<button onClick={()=>handleRemoveMember(member)} disabled={!!removingId} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:border-danger/40 hover:bg-danger-soft hover:text-danger disabled:opacity-50">{removingId===member._id?<LoaderCircle className="size-3.5 animate-spin"/>:<Trash2 className="size-3.5"/>}Remove</button>}</li>)}</ul>}</section>
+      <aside className="space-y-5"><section className="card-surface overflow-hidden"><header className="border-b border-border px-4 py-3"><h2 className="text-sm font-semibold">Created by</h2></header><div className="flex items-center gap-3 p-4"><span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">{(creator.name||"DC").split(" ").map((part)=>part[0]).join("").slice(0,2).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-medium">{creator.name||"Team owner"}</p><p className="truncate text-xs text-muted-foreground">{creator.email}</p></div></div></section><section className="card-surface overflow-hidden"><header className="border-b border-border px-4 py-3"><h2 className="flex items-center gap-2 text-sm font-semibold"><UserPlus className="size-4 text-primary"/>Add a member</h2><p className="mt-1 text-xs text-muted-foreground">Add an existing DevCollab user by email</p></header><form onSubmit={handleAddMember} className="space-y-3 p-4"><label htmlFor="member-email" className="sr-only">Member email</label><div className="relative"><Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input id="member-email" type="email" required value={memberEmail} onChange={(e)=>setMemberEmail(e.target.value)} placeholder="name@example.com" className="h-10 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring"/></div><button disabled={saving||!memberEmail.trim()} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50">{saving?<LoaderCircle className="size-4 animate-spin"/>:<UserPlus className="size-4"/>}{saving?"Adding member…":"Add member"}</button></form></section></aside>
+    </div>
+  </div>;
 }
-
-{error && (
-  <div
-    role="alert"
-    className="fixed right-5 top-20 z-50 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700 shadow-lg"
-  >
-    <span>{error}</span>
-
-    <button
-      type="button"
-      onClick={() => setError("")}
-      className="ml-2 font-bold hover:text-red-900"
-      aria-label="Dismiss error"
-    >
-      ×
-    </button>
-  </div>
-)}
-
-  return (
-  <div>
-    <h2 className="text-3xl font-bold">
-      {team.name}
-    </h2>
-
-    {/* Creator */}
-    <div className="mt-6">
-      <h3 className="text-lg font-semibold">
-        Created By
-      </h3>
-
-      <p className="mt-1 text-gray-700">
-        {team.createdBy.name}
-      </p>
-
-      <p className="text-gray-500">
-        {team.createdBy.email}
-      </p>
-    </div>
-
-    {/* Members */}
-    <div className="mt-6">
-      <h3 className="text-lg font-semibold">
-        Members ({team.members.length})
-      </h3>
-
-      <div className="mt-3 space-y-3">
-        {team.members.map((member) => (
-  <div
-    key={member._id}
-    className="flex items-center justify-between rounded-lg border p-3"
-  >
-    <div>
-      <p className="font-medium">
-        {member.name}
-      </p>
-
-      <p className="text-sm text-gray-500">
-        {member.email}
-      </p>
-    </div>
-
-    {member._id !== team.createdBy._id && (
-      <button
-        type="button"
-        onClick={() => handleRemoveMember(member._id)}
-        className="rounded bg-red-600 px-3 py-1 text-sm text-white"
-      >
-    Remove
-      </button>
-      )}
-      </div>
-    ))}
-      </div>
-      {error && (
-  <div
-    role="alert"
-    className="fixed right-5 top-20 z-[9999] rounded-lg border border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-700 shadow-xl"
-  >
-    <div className="flex items-center gap-3">
-      <span>{error}</span>
-
-      <button
-        type="button"
-        onClick={() => setError("")}
-        className="font-bold text-red-700 hover:text-red-900"
-        aria-label="Close notification"
-      >
-        ×
-      </button>
-    </div>
-  </div>
-)}
-    </div>
-    {/* Add Member */}
-        <div className="mt-8">
-        <h3 className="text-lg font-semibold">
-            Add Member
-    </h3>
-
-        <form
-  onSubmit={handleAddMember}
-  className="mt-3 flex gap-3"
->
-        <input
-        type="email"
-        placeholder="Enter member email"
-        value={memberEmail}
-        onChange={(e) => setMemberEmail(e.target.value)}
-        className="rounded border px-4 py-2"
-        />
-
-        <button
-            type="submit"
-            className="rounded bg-black px-4 py-2 text-white"
-        >
-        Add Member
-        </button>
-    </form>
-    </div>
-  </div>
-);
-}
-
-export default TeamDetails;
