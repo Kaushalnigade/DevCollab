@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, BarChart3, Bell, Code2, FolderGit2, GitPullRequest,
+  Activity, BarChart3, Bell, Code2, GitPullRequest,
   LayoutDashboard, Mail, Menu, PanelLeftClose, PanelLeftOpen,
   Plus, Search, Users, X,
 } from "lucide-react";
@@ -12,7 +12,6 @@ import { useAuth } from "../hooks/useAuth";
 const navigation = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
   { label: "Teams", path: "/teams", icon: Users },
-  { label: "Projects", path: "/projects", icon: FolderGit2 },
   { label: "Code Reviews", path: "/reviews", icon: GitPullRequest },
   { label: "Invitations", path: "/invitations", icon: Mail },
   { label: "Notifications", path: "/notifications", icon: Bell },
