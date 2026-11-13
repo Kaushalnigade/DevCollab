@@ -1,164 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Bell, CheckCheck, Trash2, Sparkles, MessageSquare, GitPullRequest, Mail, RefreshCw } from "lucide-react";
 import api from "../services/api";
 
-function Notifications() {
-  const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+const iconFor = (type) => ({ comment: MessageSquare, review: GitPullRequest, review_status: CheckCheck, invitation: Mail, ai_review: Sparkles }[type] || Bell);
+const relativeTime = (value) => { const date = new Date(value); if (Number.isNaN(date.getTime())) return ""; const mins = Math.floor((Date.now()-date.getTime())/60000); if(mins<60)return `${Math.max(mins,1)}m ago`; if(mins<1440)return `${Math.floor(mins/60)}h ago`; return `${Math.floor(mins/1440)}d ago`; };
 
-  useEffect(() => {
-
-    const fetchNotifications = async () => {
-      try {
-        const response = await api.get("/notifications");
-
-        console.log("Notifications:", response.data);
-
-        setNotifications(response.data);
-      } catch (error) {
-        console.error(error);
-
-        setError(
-          error.response?.data?.message ||
-            "Failed to fetch notifications"
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchNotifications();
-  }, []);
-  const handleMarkAsRead = async (notificationId) => {
-  try {
-    await api.patch(`/notifications/${notificationId}/read`);
-
-    setNotifications((prevNotifications) =>
-      prevNotifications.map((notification) =>
-        notification._id === notificationId
-          ? { ...notification, isRead: true }
-          : notification
-      )
-    );
-  } catch (error) {
-    console.error(error);
-
-    setError(
-      error.response?.data?.message ||
-        "Failed to mark notification as read"
-    );
-  }
-};
-
-  const handleMarkAllAsRead = async () => {
-  try {
-    await api.patch("/notifications/read-all");
-
-    setNotifications((prevNotifications) =>
-      prevNotifications.map((notification) => ({
-        ...notification,
-        isRead: true,
-      }))
-    );
-  } catch (error) {
-    console.error(error);
-
-    setError(
-      error.response?.data?.message ||
-        "Failed to mark all notifications as read"
-    );
-  }
-};
-
-const handleDeleteNotification = async (notificationId) => {
-  try {
-    await api.delete(`/notifications/${notificationId}`);
-
-    setNotifications((prevNotifications) =>
-      prevNotifications.filter(
-        (notification) => notification._id !== notificationId
-      )
-    );
-  } catch (error) {
-    console.error(error);
-
-    setError(
-      error.response?.data?.message ||
-        "Failed to delete notification"
-    );
-  }
-};
-
-  if (loading) {
-    return <p>Loading notifications...</p>;
-  }
-
-  if (error) {
-    return <p className="text-red-600">{error}</p>;
-  }
-
-  return (
-    <div>
-      <h2 className="text-3xl font-bold">
-        Notifications
-      </h2>
-      <button
-        type="button"
-        onClick={handleMarkAllAsRead}
-        className="mt-3 rounded bg-blue-600 px-4 py-2 text-white"
-      >
-      Mark All as Read
-      </button>
-
-      <div className="mt-6 space-y-3">
-        {notifications.length === 0 ? (
-          <p className="text-gray-500">
-            No notifications.
-          </p>
-        ) : (
-          
-notifications.map((notification) => (
-  <div
-    key={notification._id}
-    className={`rounded-lg border p-4 ${
-      notification.isRead
-        ? "bg-white"
-        : "border-blue-300 bg-blue-50"
-    }`}
-  >
-    <p className="font-medium">
-      {notification.message}
-    </p>
-
-
-              {!notification.isRead && (
-          <button
-            type="button"
-            onClick={() => {
-            console.log("Mark as Read clicked:", notification._id);
-          handleMarkAsRead(notification._id);
-          }}
-            className="mt-3 rounded bg-blue-600 px-3 py-1 text-sm text-white"
-          >
-            Mark as Read
-          </button>
-        )}
-          <button
-            type="button"
-            onClick={() => handleDeleteNotification(notification._id)}
-            className="mt-3 ml-2 rounded bg-red-600 px-3 py-1 text-sm text-white"
-          >
-          Delete
-          </button>
-              <p className="mt-1 text-sm text-gray-500">
-                {notification.createdAt}
-              </p>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
+export default function Notifications() {
+  const [notifications,setNotifications]=useState([]); const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [filter,setFilter]=useState("all");
+  const load=async()=>{setLoading(true);setError("");try{const response=await api.get("/notifications");setNotifications(response.data||[]);}catch(err){setError(err.response?.data?.message||"Failed to fetch notifications");}finally{setLoading(false);}};
+  useEffect(()=>{load();},[]);
+  const unread=notifications.filter((item)=>!item.isRead).length;
+  const rows=useMemo(()=>notifications.filter((item)=>filter==="all"||(filter==="unread"&&item.isRead===false)||(filter==="read"&&item.isRead)),[notifications,filter]);
+  const markRead=async(id)=>{try{await api.patch(`/notifications/${id}/read`);setNotifications((prev)=>prev.map((item)=>item._id===id?{...item,isRead:true}:item));}catch(err){setError(err.response?.data?.message||"Failed to mark notification as read");}};
+  const markAll=async()=>{try{await api.patch("/notifications/read-all");setNotifications((prev)=>prev.map((item)=>({...item,isRead:true})));}catch(err){setError(err.response?.data?.message||"Failed to mark all notifications as read");}};
+  const remove=async(id)=>{try{await api.delete(`/notifications/${id}`);setNotifications((prev)=>prev.filter((item)=>item._id!==id));}catch(err){setError(err.response?.data?.message||"Failed to delete notification");}};
+  return <div className="space-y-6">
+    <header className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-2xl font-semibold">Notifications</h1><p className="mt-1 text-sm text-muted-foreground">Updates from your teams and reviews</p></div><button onClick={markAll} disabled={!unread} className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-accent disabled:opacity-50"><CheckCheck className="size-4"/>Mark all as read</button></header>
+    <section className="card-surface overflow-hidden"><div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3"><div className="flex gap-1">{["all","unread","read"].map((item)=><button key={item} onClick={()=>setFilter(item)} className={`rounded-md px-3 py-1.5 text-sm capitalize ${filter===item?"bg-secondary font-medium text-secondary-foreground":"text-muted-foreground hover:bg-accent"}`}>{item}{item==="unread"?` (${unread})`:""}</button>)}</div><span className="ml-auto text-xs text-muted-foreground">{rows.length} notifications</span></div>
+    {loading?<div className="flex items-center justify-center gap-2 p-12 text-sm text-muted-foreground"><RefreshCw className="size-4 animate-spin"/>Loading notifications…</div>:error?<div role="alert" className="p-6 text-sm text-danger">{error}<button onClick={load} className="ml-3 underline">Retry</button></div>:rows.length===0?<div className="flex flex-col items-center p-12 text-center"><span className="rounded-full bg-muted p-3 text-muted-foreground"><Bell className="size-5"/></span><p className="mt-3 text-sm font-medium">{filter==="unread"?"You’re all caught up":"No notifications yet"}</p><p className="mt-1 text-sm text-muted-foreground">New activity will appear here.</p></div>:<ul className="divide-y divide-border">{rows.map((item)=>{const Icon=iconFor(item.type);return <li key={item._id} className={`flex items-start gap-3 px-4 py-4 ${item.isRead?"":"bg-primary-soft/40"}`}><span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-primary ring-1 ring-border"><Icon className="size-4"/></span><div className="min-w-0 flex-1"><p className="text-sm leading-6">{item.message}</p><p className="mt-1 text-xs text-muted-foreground">{relativeTime(item.createdAt)}</p></div><div className="flex shrink-0 items-center gap-1">{!item.isRead&&<button onClick={()=>markRead(item._id)} aria-label="Mark as read" title="Mark as read" className="rounded-md p-2 text-muted-foreground hover:bg-card hover:text-primary"><CheckCheck className="size-4"/></button>}<button onClick={()=>remove(item._id)} aria-label="Delete notification" title="Delete" className="rounded-md p-2 text-muted-foreground hover:bg-danger-soft hover:text-danger"><Trash2 className="size-4"/></button></div></li>})}</ul>}</section>
+  </div>;
 }
-
-export default Notifications;
