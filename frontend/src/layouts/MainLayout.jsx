@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3, Bell, Code2, GitPullRequest, LogOut,
@@ -28,6 +28,12 @@ function MainLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [direction, setDirection] = useState(() => localStorage.getItem("dc-direction") || "graphite");
   const [user, setUser] = useState(null);
+  const [query, setQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const searchInputRef = useRef(null);
 
   useEffect(() => {
     document.documentElement.dataset.direction = direction;
@@ -43,6 +49,73 @@ function MainLayout() {
 
   const initials = (user?.name || user?.email || "DC").split(/[\s@]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchOpen(true);
+      }
+      if (event.key === "Escape") setSearchOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const term = query.trim().toLowerCase();
+    if (term.length < 2 || !isAuthenticated) {
+      setSearchResults([]);
+      setSearchError("");
+      setSearchLoading(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSearchLoading(true);
+      setSearchError("");
+      try {
+        const [teamResponse, projectResponse] = await Promise.all([api.get("/teams"), api.get("/projects")]);
+        const teams = teamResponse.data || [];
+        const projects = projectResponse.data || [];
+        const [reviewGroups, fileGroups] = await Promise.all([
+          Promise.all(projects.map((project) => api.get(`/reviews/project/${project._id}`).then((response) => ({ project, rows: response.data || [] })))),
+          Promise.all(projects.map((project) => api.get(`/files/project/${project._id}`).then((response) => ({ project, rows: response.data.files || [] })))),
+        ]);
+        const fileReviewMap = new Map();
+        const historyGroups = await Promise.all(reviewGroups.flatMap(({ rows }) => rows.map(async (review) => {
+          try {
+            const response = await api.get(`/ai/history/${review._id}`);
+            return (response.data.history || []).map((entry) => ({ reviewId: review._id, fileId: entry.file?._id }));
+          } catch { return []; }
+        })));
+        historyGroups.flat().forEach((entry) => { if (entry.fileId) fileReviewMap.set(String(entry.fileId), entry.reviewId); });
+        const matches = [];
+        teams.forEach((team) => {
+          if ((team.name || "").toLowerCase().includes(term)) matches.push({ kind: "Team", title: team.name, subtitle: "Team workspace", path: `/teams/${team._id}` });
+          [...(team.members || []), ...(team.createdBy ? [team.createdBy] : [])].forEach((member) => {
+            if (`${member.name || ""} ${member.email || ""}`.toLowerCase().includes(term)) matches.push({ kind: "Person", title: member.name || member.email, subtitle: `${member.email || "Team member"} · ${team.name}`, path: `/teams/${team._id}` });
+          });
+        });
+        projects.forEach((project) => {
+          if (`${project.name || ""} ${project.description || ""}`.toLowerCase().includes(term)) matches.push({ kind: "Project", title: project.name, subtitle: `Project · ${project.team?.name || "Team"}`, path: project.team?._id ? `/teams/${project.team._id}` : "/teams" });
+        });
+        reviewGroups.forEach(({ project, rows }) => rows.forEach((review) => {
+          if (`${review.title || ""} ${review.description || ""}`.toLowerCase().includes(term)) matches.push({ kind: "Review", title: review.title || "Untitled review", subtitle: `${project.name} · ${review.status || "Open"}`, path: `/reviews/${review._id}` });
+        }));
+        fileGroups.forEach(({ project, rows }) => rows.forEach((file) => {
+          if (`${file.originalName || ""} ${file.fileName || ""}`.toLowerCase().includes(term)) matches.push({ kind: "File", title: file.originalName || file.fileName, subtitle: `Uploaded file · ${project.name}`, path: fileReviewMap.get(String(file._id)) ? `/reviews/${fileReviewMap.get(String(file._id))}` : (project.team?._id ? `/teams/${project.team._id}` : "/reviews") });
+        }));
+        if (!cancelled) setSearchResults(matches.slice(0, 12));
+      } catch (err) {
+        if (!cancelled) setSearchError(err.response?.data?.message || "Search could not load workspace results.");
+      } finally {
+        if (!cancelled) setSearchLoading(false);
+      }
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [query, isAuthenticated]);
   const handleLogout = () => {
     setMobileOpen(false);
     logout();
@@ -84,7 +157,16 @@ function MainLayout() {
       <div className={`flex min-h-screen flex-col transition-[padding] duration-200 ${collapsed ? "md:pl-16" : "md:pl-64"}`}>
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur md:px-6">
           <button onClick={() => setMobileOpen(true)} aria-label="Open menu" className="rounded-md p-1.5 hover:bg-accent md:hidden"><Menu className="size-5" /></button>
-          <label className="flex h-11 max-w-md flex-1 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground"><Search className="size-4" /><input aria-label="Search" placeholder="Search reviews, files, people…" className="w-full bg-transparent text-foreground outline-none placeholder:text-muted-foreground" /><kbd className="hidden rounded border bg-muted px-1.5 text-[10px] sm:inline">Ctrl K</kbd></label>
+                    <div className="relative flex-1 max-w-md">
+            <form onSubmit={(event) => { event.preventDefault(); setSearchOpen(true); searchInputRef.current?.focus(); }} className="flex h-11 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
+              <Search className="size-4 shrink-0" />
+              <input ref={searchInputRef} aria-label="Search reviews, files, teams, and people" value={query} onFocus={() => setSearchOpen(true)} onChange={(event) => setQuery(event.target.value)} placeholder="Search reviews, files, people…" className="w-full bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+              <button type="submit" aria-label="Search" title="Search" className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"><Search className="size-4" /></button>
+            </form>
+            {searchOpen && query.trim().length >= 2 && <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-[min(70vh,28rem)] overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-lg">
+              {searchLoading ? <p className="p-4 text-sm text-muted-foreground">Searching your workspace…</p> : searchError ? <p role="alert" className="p-4 text-sm text-danger">{searchError}</p> : searchResults.length ? <ul className="py-1">{searchResults.map((result, index) => <li key={`${result.kind}-${result.path}-${index}`}><button type="button" onClick={() => { navigate(result.path); setSearchOpen(false); setQuery(""); }} className="w-full px-4 py-2.5 text-left hover:bg-accent"><span className="flex items-center justify-between gap-3"><span className="truncate text-sm font-medium">{result.title}</span><span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-[11px] text-secondary-foreground">{result.kind}</span></span><span className="mt-0.5 block truncate text-xs text-muted-foreground">{result.subtitle}</span></button></li>)}</ul> : <p className="p-4 text-sm text-muted-foreground">No matching reviews, files, teams, or people.</p>}
+            </div>}
+          </div>
           <div className="ml-auto flex items-center gap-2">
             <div className="hidden items-center rounded-md border border-border bg-surface p-0.5 sm:flex" aria-label="Visual direction">{directions.map((item) => <button key={item} type="button" aria-pressed={direction === item} onClick={() => setDirection(item)} className={`rounded px-2 py-1 text-xs font-medium capitalize ${direction === item ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{item}</button>)}</div>
             <Link to="/notifications" aria-label="Notifications" className="rounded-md p-2 hover:bg-accent"><Bell className="size-4" /></Link>
