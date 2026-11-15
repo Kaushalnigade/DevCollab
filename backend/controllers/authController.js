@@ -34,9 +34,9 @@ const registerUser = async (req, res) => {
     }
 
     // 5. Validate password
-    if (typeof password !== "string" || password.length < 8) {
+    if (typeof password !== "string" || password.length < 6) {
       return res.status(400).json({
-        message: "Password must contain at least 8 characters.",
+        message: "Password must contain at least 6 characters.",
       });
     }
 
