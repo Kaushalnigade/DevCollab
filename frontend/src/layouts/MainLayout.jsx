@@ -170,7 +170,7 @@ function MainLayout() {
           <div className="ml-auto flex items-center gap-2">
             <div className="hidden items-center rounded-md border border-border bg-surface p-0.5 sm:flex" aria-label="Visual direction">{directions.map((item) => <button key={item} type="button" aria-pressed={direction === item} onClick={() => setDirection(item)} className={`rounded px-2 py-1 text-xs font-medium capitalize ${direction === item ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{item}</button>)}</div>
             <Link to="/notifications" aria-label="Notifications" className="rounded-md p-2 hover:bg-accent"><Bell className="size-4" /></Link>
-            <span aria-label={user?.name ? `Profile: ${user.name}` : "Profile"} title={user?.name || "Profile"} className="flex size-10 items-center justify-center rounded-full border border-border bg-secondary text-sm font-semibold text-secondary-foreground">{initials}</span>
+            <Link to="/profile" aria-label={user?.name ? `Profile: ${user.name}` : "Profile"} title={user?.name || "Profile"} className="flex size-10 items-center justify-center rounded-full border border-border bg-secondary text-sm font-semibold text-secondary-foreground hover:ring-2 hover:ring-ring">{initials}</Link>
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 md:px-6 lg:px-8"><AnimatePresence mode="wait" initial={false}><PageTransition key={location.pathname}><Outlet /></PageTransition></AnimatePresence></main>

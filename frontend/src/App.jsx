@@ -15,6 +15,7 @@ import Analytics from "./pages/Analytics";
 import Reviews from "./pages/Reviews";
 import ReviewUpload from "./pages/ReviewUpload";
 import ReviewHistory from "./pages/ReviewHistory";
+import Profile from "./pages/Profile";
 
 function App() {
   return (
@@ -28,6 +29,8 @@ function App() {
           <Route path="/register" element={<Register />} />
 
           {/* Protected pages */}
+          <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+
           <Route
             path="/dashboard"
             element={
