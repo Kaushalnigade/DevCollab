@@ -7,6 +7,8 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Teams from "./pages/Teams";
+import Projects from "./pages/Projects";
+import ProjectDetails from "./pages/ProjectDetails";
 import TeamDetails from "./pages/TeamDetails";
 import Invitations from "./pages/Invitations";
 import Notifications from "./pages/Notifications";
@@ -57,6 +59,9 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+          <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
+          <Route path="/projects/:projectId" element={<ProtectedRoute><ProjectDetails /></ProtectedRoute>} />
 
           <Route
             path="/invitations"

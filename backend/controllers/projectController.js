@@ -118,12 +118,12 @@ const updateProject = async (req, res) => {
       });
     }
 
-    if (name) {
-      project.name = name;
+    if (typeof name === "string" && name.trim()) {
+      project.name = name.trim();
     }
 
-    if (description) {
-      project.description = description;
+    if (Object.prototype.hasOwnProperty.call(req.body, "description")) {
+      project.description = typeof description === "string" ? description.trim() : "";
     }
 
     await project.save();
