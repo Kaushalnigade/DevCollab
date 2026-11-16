@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  BarChart3, Bell, Code2, GitPullRequest, LogOut,
+  ArrowRight, ArrowUpRight, BarChart3, Bell, Code2, GitPullRequest, LogOut,
   LayoutDashboard, Mail, Menu, PanelLeftClose, PanelLeftOpen,
   Plus, Search, Users, X,
 } from "lucide-react";
@@ -126,9 +126,10 @@ function MainLayout() {
     return (
       <div className="public-theme min-h-screen bg-background text-foreground">
         <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-xl">
-          <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8" aria-label="Main navigation">
-            <Link to="/" className="flex items-center gap-2 font-semibold"><span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground"><Code2 className="size-5" /></span>DevCollab</Link>
-            <div className="flex items-center gap-2"><Link to="/login" className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent">Sign in</Link><Link to="/register" className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Get started</Link></div>
+          <nav className="mx-auto flex h-20 max-w-[1380px] items-center justify-between gap-5 px-5 sm:px-8" aria-label="Main navigation">
+            <Link to="/" className="flex shrink-0 items-center gap-3 text-xl font-semibold tracking-tight"><span className="flex size-11 items-center justify-center rounded-md bg-primary text-primary-foreground"><Code2 className="size-6" /></span>DevCollab<span className="-ml-2 text-primary">.</span></Link>
+            {location.pathname === "/" && <div className="hidden items-center gap-9 text-base text-muted-foreground md:flex"><a href="#features" className="transition hover:text-foreground">Features</a><a href="#how-it-works" className="transition hover:text-foreground">How it works</a><a href="#workspace" className="inline-flex items-center gap-1.5 transition hover:text-foreground">Workspace <ArrowUpRight className="size-4" /></a></div>}
+            <div className="ml-auto flex shrink-0 items-center gap-3 sm:gap-6"><Link to="/login" className="rounded-md px-2 py-2 text-base font-medium text-foreground hover:text-primary">Sign in</Link><Link to="/register" className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-105 sm:px-5 sm:text-base">Get started <ArrowRight className="size-4" /></Link></div>
           </nav>
         </header>
         <main><AnimatePresence mode="wait" initial={false}><PageTransition key={location.pathname}><Outlet /></PageTransition></AnimatePresence></main>
