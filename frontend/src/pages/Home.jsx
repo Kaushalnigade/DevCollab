@@ -43,7 +43,7 @@ function Home() {
             <Sparkles className="size-4 text-brand-accent" /> Built for developers. Powered by AI.
           </span>
           <p className="mt-7 text-lg font-semibold tracking-wide text-brand-accent">DevCollab</p>
-          <h1 className="mt-4 max-w-6xl text-[clamp(2.8rem,6.1vw,5.8rem)] font-semibold leading-[1.02] tracking-tight">
+          <h1 className="mt-4 max-w-6xl text-[clamp(2.7rem,5.2vw,5rem)] font-semibold leading-[1.02] tracking-tight">
             Build Together. Review Smarter.<br />
             <span className="text-brand-accent">Ship Better.</span>
           </h1>
@@ -98,9 +98,12 @@ function Home() {
 
       <section id="features" className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto max-w-[1380px]">
-          <div className="mx-auto max-w-2xl text-center"><p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-primary">One home for your reviews</p><h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Good code gets better together.</h2><p className="mt-4 text-base leading-7 text-muted-foreground">Everything your team needs to organize code review and keep feedback moving.</p></div>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-end">
+            <div><p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-primary">One workspace. Better code.</p><h2 className="mt-4 max-w-3xl text-[clamp(2rem,3vw,2.75rem)] font-semibold leading-[1.12] tracking-tight">Everything your team needs.<br />Nothing in the way.</h2></div>
+            <p className="max-w-md text-base leading-7 text-muted-foreground lg:justify-self-end">From the first commit to the final approval, keep your team moving in the same direction.</p>
+          </div>
           <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {features.map(({ icon: Icon, title, description, tagline }) => <article key={title} className="flex min-h-[280px] flex-col rounded-lg border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-md sm:p-7"><span className="flex size-12 items-center justify-center rounded-md border border-primary/20 bg-primary-soft text-primary"><Icon className="size-6" /></span><h3 className="mt-6 text-xl font-semibold">{title}</h3><p className="mt-3 flex-1 text-base leading-7 text-muted-foreground">{description}</p><p className="mt-5 border-t border-border pt-4 font-mono text-xs tracking-wide text-primary">{tagline}</p></article>)}
+            {features.map(({ icon: Icon, title, description, tagline }) => <article key={title} className="flex min-h-[280px] flex-col rounded-lg border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-md sm:p-7"><span className="flex size-12 items-center justify-center rounded-md border border-primary/20 bg-primary-soft text-primary"><Icon className="size-6" /></span><h3 className="mt-6 text-lg font-semibold">{title}</h3><p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">{description}</p><p className="mt-5 border-t border-border pt-4 font-mono text-[12px] tracking-wide text-primary">{tagline}</p></article>)}
           </div>
         </div>
       </section>
