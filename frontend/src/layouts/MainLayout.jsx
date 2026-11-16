@@ -24,7 +24,7 @@ const directions = ["graphite", "paper", "signal"];
 function MainLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout, token } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [direction, setDirection] = useState(() => localStorage.getItem("dc-direction") || "graphite");
@@ -46,7 +46,7 @@ function MainLayout() {
     let cancelled = false;
     api.get("/auth/me").then(({ data }) => { if (!cancelled) setUser(data); }).catch(() => { if (!cancelled) setUser(null); });
     return () => { cancelled = true; };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, token]);
 
   const initials = (user?.name || user?.email || "DC").split(/[\s@]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
@@ -116,7 +116,7 @@ function MainLayout() {
       }
     }, 250);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, isAuthenticated]);
+  }, [query, isAuthenticated, token]);
   const handleLogout = () => {
     setMobileOpen(false);
     logout();

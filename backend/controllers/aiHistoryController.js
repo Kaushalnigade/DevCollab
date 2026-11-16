@@ -1,5 +1,6 @@
 const AIReviewHistory = require("../models/AIReviewHistory");
 const Review = require("../models/Review");
+const { isProjectMember } = require("../utils/projectAccess");
 
 const getReviewHistory = async (req, res) => {
     try {
@@ -20,14 +21,9 @@ const getReviewHistory = async (req, res) => {
             });
         }
 
-        const isMember = review.project.team.members.some(
-            (member) => member.toString() === req.user._id.toString()
-        );
-
-        if (!isMember) {
-            return res.status(403).json({
-            message: "You are not a member of this project",
-            });
+        const hasAccess = await isProjectMember(review.project, req.user._id);
+        if (!hasAccess) {
+            return res.status(403).json({ message: "You are not a member of this project" });
         }
 
         // Get all AI review history records
@@ -72,14 +68,9 @@ const getSingleReviewHistory = async (req, res) => {
             });
         }
 
-        const isMember = review.project.team.members.some(
-            (member) => member.toString() === req.user._id.toString()
-        );
-
-        if (!isMember) {
-            return res.status(403).json({
-                message: "You are not a member of this project",
-            });
+        const hasAccess = await isProjectMember(review.project, req.user._id);
+        if (!hasAccess) {
+            return res.status(403).json({ message: "You are not a member of this project" });
         }
 
         const history = await AIReviewHistory.findOne({

@@ -3,6 +3,8 @@ const { getIO } = require("../utils/socket");
 const Comment = require("../models/Comment");
 const Review = require("../models/Review");
 const ReviewActivity = require("../models/ReviewActivity");
+const Project = require("../models/Project");
+const { isProjectMember } = require("../utils/projectAccess");
 
 const createComment = async (req, res) => {
   try {
@@ -14,6 +16,12 @@ const createComment = async (req, res) => {
       return res.status(404).json({
         message: "Review not found",
       });
+    }
+
+    const project = await Project.findById(review.project);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
     }
 
     const comment = await Comment.create({
@@ -59,6 +67,12 @@ const getCommentsByReview = async (req, res) => {
       });
     }
 
+    const project = await Project.findById(review.project);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
+    }
+
     const comments = await Comment.find({
       review: reviewId,
     })
@@ -93,6 +107,14 @@ const updateComment = async (req, res) => {
       });
     }
 
+    const review = await Review.findById(comment.review);
+    if (!review) return res.status(404).json({ message: "Review not found" });
+    const project = await Project.findById(review.project);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
+    }
+
     // Only the comment author can edit it.
     if (comment.createdBy.toString() !== req.user._id.toString()) {
       return res.status(403).json({
@@ -124,6 +146,14 @@ const deleteComment = async (req, res) => {
       return res.status(404).json({
         message: "Comment not found",
       });
+    }
+
+    const review = await Review.findById(comment.review);
+    if (!review) return res.status(404).json({ message: "Review not found" });
+    const project = await Project.findById(review.project);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
     }
 
     // Only the comment author can delete it.

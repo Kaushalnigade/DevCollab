@@ -5,8 +5,8 @@ const AIReviewHistory = require("../models/AIReviewHistory");
 
 const Project = require("../models/Project");
 const Review = require("../models/Review");
-const Team = require("../models/Team");
 const ReviewActivity = require("../models/ReviewActivity");
+const { isProjectMember } = require("../utils/projectAccess");
 
 const createReview = async (req, res) => {
   try {
@@ -18,6 +18,10 @@ const createReview = async (req, res) => {
       return res.status(404).json({
         message: "Project not found",
       });
+    }
+
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
     }
 
     const review = await Review.create({
@@ -54,6 +58,10 @@ const getReviews = async (req, res) => {
       });
     }
 
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
+    }
+
     const reviews = await Review.find({
       project: projectId,
     })
@@ -82,31 +90,10 @@ const getReviewById = async (req, res) => {
     }
 
     const project = await Project.findById(review.project._id);
-
-if (!project) {
-  return res.status(404).json({
-    message: "Project not found",
-  });
-}
-
-const team = await Team.findById(project.team);
-
-if (!team) {
-  return res.status(404).json({
-    message: "Team not found",
-  });
-}
-
-const isMember = team.members.some(
-  (member) => member.toString() === req.user._id.toString()
-);
-
-if (!isMember) {
-  return res.status(403).json({
-    message: "You are not a member of this project",
-  });
-}
-
+    if (!project) return res.status(404).json({ message: "Project not found" });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
+    }
 
     const comments = await Comment.find({
       review: review._id,
@@ -167,22 +154,8 @@ const updateReviewStatus = async (req, res) => {
       });
     }
 
-    const team = await Team.findById(project.team);
-
-    if (!team) {
-      return res.status(404).json({
-        message: "Team not found",
-      });
-    }
-
-    const isMember = team.members.some(
-      (member) => member.toString() === req.user._id.toString()
-    );
-
-    if (!isMember) {
-      return res.status(403).json({
-        message: "You are not a member of this project",
-      });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
     }
 
     const oldStatus = review.status;
@@ -226,6 +199,12 @@ const deleteReview = async (req, res) => {
       return res.status(404).json({
         message: "Review not found",
       });
+    }
+
+    const project = await Project.findById(review.project);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
     }
 
     await Review.findByIdAndDelete(req.params.id);

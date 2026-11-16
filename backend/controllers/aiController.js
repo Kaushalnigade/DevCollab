@@ -4,6 +4,7 @@ const Notification = require("../models/Notification");
 const AIReviewHistory = require("../models/AIReviewHistory");
 const ReviewActivity = require("../models/ReviewActivity");
 const { getIO } = require("../utils/socket");
+const { isProjectMember } = require("../utils/projectAccess");
 
 const {
     readSourceCode,
@@ -41,6 +42,10 @@ const reviewFileWithAI = async (req, res) => {
             return res.status(400).json({
                 message: "File and review belong to different projects",
             });
+        }
+
+        if (!(await isProjectMember(review.project, req.user._id))) {
+            return res.status(403).json({ message: "You are not a member of this project" });
         }
 
         // Read source code

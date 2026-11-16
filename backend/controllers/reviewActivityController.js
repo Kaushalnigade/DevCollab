@@ -1,7 +1,7 @@
 const ReviewActivity = require("../models/ReviewActivity");
 const Review = require("../models/Review");
 const Project = require("../models/Project");
-const Team = require("../models/Team");
+const { isProjectMember } = require("../utils/projectAccess");
 
 const getReviewActivity = async (req, res) => {
   try {
@@ -21,22 +21,8 @@ const getReviewActivity = async (req, res) => {
       });
     }
 
-    const team = await Team.findById(project.team);
-
-    if (!team) {
-      return res.status(404).json({
-        message: "Team not found",
-      });
-    }
-
-    const isMember = team.members.some(
-      (member) => member.toString() === req.user._id.toString()
-    );
-
-    if (!isMember) {
-      return res.status(403).json({
-        message: "You are not a member of this project",
-      });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
     }
 
     const activities = await ReviewActivity.find({

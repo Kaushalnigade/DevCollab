@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -13,11 +13,14 @@ import {
   X,
 } from "lucide-react";
 import api from "../services/api";
+import { useAuth } from "../hooks/useAuth";
 
 const emptyForm = { name: "", description: "", teamId: "" };
 const dateLabel = (value) => value ? new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
 
 export default function Projects() {
+  const { token } = useAuth();
+  const requestVersion = useRef(0);
   const [projects, setProjects] = useState([]);
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,20 +33,30 @@ export default function Projects() {
   const [notice, setNotice] = useState("");
 
   const load = async () => {
+    const version = ++requestVersion.current;
     setLoading(true);
     setError("");
     try {
       const [projectResponse, teamResponse] = await Promise.all([api.get("/projects"), api.get("/teams")]);
+      if (version !== requestVersion.current) return;
       setProjects(projectResponse.data || []);
       setTeams(teamResponse.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not load projects.");
+      if (version === requestVersion.current) setError(err.response?.data?.message || "Could not load projects.");
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    requestVersion.current += 1;
+    setProjects([]);
+    setTeams([]);
+    setNotice("");
+    if (!token) { setLoading(false); return undefined; }
+    load();
+    return () => { requestVersion.current += 1; };
+  }, [token]);
 
   const filteredProjects = useMemo(() => {
     const term = query.trim().toLowerCase();

@@ -1,6 +1,7 @@
 const File = require("../models/File");
 const Project = require("../models/Project");
 const { getIO } = require("../utils/socket");
+const { isProjectMember } = require("../utils/projectAccess");
 
 // UPLOAD FILE
 const uploadFile = async (req, res) => {
@@ -19,6 +20,10 @@ const uploadFile = async (req, res) => {
       return res.status(404).json({
         message: "Project not found",
       });
+    }
+
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
     }
 
     console.log("req.file:", req.file);
@@ -77,6 +82,10 @@ const getProjectFiles = async (req, res) => {
       });
     }
 
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
+    }
+
     // Get all files of the project
     const files = await File.find({
       project: projectId,
@@ -109,6 +118,12 @@ const downloadFile = async (req, res) => {
       });
     }
 
+    const project = await Project.findById(file.project);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
+    }
+
     res.download(file.fileUrl, file.originalName);
   } catch (error) {
     res.status(500).json({
@@ -127,6 +142,12 @@ const deleteFile = async (req, res) => {
       return res.status(404).json({
         message: "File not found",
       });
+    }
+
+    const project = await Project.findById(file.project);
+    if (!project) return res.status(404).json({ message: "Project not found" });
+    if (!(await isProjectMember(project, req.user._id))) {
+      return res.status(403).json({ message: "You are not a member of this project" });
     }
 
     const fs = require("fs");
