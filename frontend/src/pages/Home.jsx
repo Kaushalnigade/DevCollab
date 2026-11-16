@@ -33,37 +33,37 @@ const steps = [
 function Home() {
   return (
     <div className="public-theme overflow-hidden bg-background text-foreground">
-      <section className="relative isolate overflow-hidden bg-ink px-5 pb-12 pt-16 text-ink-foreground sm:px-8 sm:pt-20 lg:pt-20">
+      <section className="relative isolate overflow-hidden bg-ink px-5 pb-10 pt-12 text-ink-foreground sm:px-8 sm:pt-16 lg:pt-16">
         <img src={hardware} alt="" aria-hidden="true" className="absolute inset-0 -z-20 size-full object-cover object-center opacity-[0.65]" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(7,19,18,0.62)_0%,rgba(7,19,18,0.56)_48%,rgba(7,19,18,0.76)_100%)]" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_35%,rgba(0,143,134,0.17),transparent_58%)]" />
 
         <div className="mx-auto flex max-w-6xl flex-col items-center text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-ink-border bg-ink/50 px-4 py-2 text-sm text-ink-muted backdrop-blur-sm">
+          <span className="inline-flex items-center gap-2 rounded-full border border-ink-border bg-ink/50 px-3 py-1.5 text-xs text-ink-muted backdrop-blur-sm">
             <Sparkles className="size-4 text-brand-accent" /> Built for developers. Powered by AI.
           </span>
-          <p className="mt-7 text-lg font-semibold tracking-wide text-brand-accent">DevCollab</p>
-          <h1 className="mt-4 max-w-6xl text-[clamp(2.7rem,5.2vw,5rem)] font-semibold leading-[1.02] tracking-tight">
+          <p className="mt-6 text-base font-semibold tracking-wide text-brand-accent">DevCollab</p>
+          <h1 className="mt-4 max-w-6xl text-[clamp(2.45rem,4.8vw,4.75rem)] font-semibold leading-[1.02] tracking-tight">
             Build Together. Review Smarter.<br />
             <span className="text-brand-accent">Ship Better.</span>
           </h1>
-          <p className="mt-6 max-w-3xl text-base leading-7 text-ink-muted sm:text-lg sm:leading-8">
+          <p className="mt-5 max-w-3xl text-sm leading-6 text-ink-muted sm:text-base sm:leading-7">
             Your collaborative workspace for smarter code reviews.<br className="hidden sm:block" /> Bring your team and AI together to turn good code into great code.
           </p>
-          <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
-            <Link to="/register" className="inline-flex h-14 items-center justify-center gap-3 rounded-md bg-primary px-8 text-base font-semibold text-primary-foreground shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:brightness-105">
+          <div className="mt-6 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
+            <Link to="/register" className="inline-flex h-[52px] items-center justify-center gap-2 rounded-md bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:brightness-105">
               Get Started <ArrowRight className="size-5" />
             </Link>
-            <Link to="/login" className="inline-flex h-14 items-center justify-center gap-3 rounded-md border border-ink-border bg-ink/35 px-8 text-base font-medium text-ink-foreground transition hover:bg-ink/70">
+            <Link to="/login" className="inline-flex h-[52px] items-center justify-center gap-2 rounded-md border border-ink-border bg-ink/35 px-7 text-sm font-medium text-ink-foreground transition hover:bg-ink/70">
               Explore workspace <ArrowRight className="size-4 -rotate-45" />
             </Link>
           </div>
-          <div className="mt-6 flex flex-wrap justify-center gap-x-7 gap-y-2 text-xs text-ink-muted sm:text-sm">
+          <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[12px] text-ink-muted">
             <span className="inline-flex items-center gap-2"><Check className="size-4 text-brand-accent" /> AI + human feedback</span>
             <span className="inline-flex items-center gap-2"><Check className="size-4 text-brand-accent" /> Built for your workflow</span>
           </div>
 
-          <div className="review-preview mt-12 w-full max-w-[900px] overflow-hidden rounded-xl border border-border bg-card text-card-foreground text-left sm:mt-14">
+          <div className="review-preview mt-10 w-full max-w-[850px] overflow-hidden rounded-xl border border-border bg-card text-card-foreground text-left sm:mt-14">
             <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
               <div className="flex min-w-0 items-center gap-3"><GitPullRequest className="size-5 shrink-0 text-primary" /><span className="truncate text-sm font-medium sm:text-base">Secure user profile endpoint</span></div>
               <span className="hidden shrink-0 items-center gap-2 font-mono text-xs text-muted-foreground sm:inline-flex"><GitBranch className="size-4" /> feat/user-profile</span>
@@ -96,29 +96,29 @@ function Home() {
         </div>
       </section>
 
-      <section id="features" className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
+      <section id="features" className="scroll-mt-24 px-5 py-12 sm:px-8 sm:py-16">
         <div className="mx-auto max-w-[1380px]">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-end">
-            <div><p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-primary">One workspace. Better code.</p><h2 className="mt-4 max-w-3xl text-[clamp(2rem,3vw,2.75rem)] font-semibold leading-[1.12] tracking-tight">Everything your team needs.<br />Nothing in the way.</h2></div>
-            <p className="max-w-md text-base leading-7 text-muted-foreground lg:justify-self-end">From the first commit to the final approval, keep your team moving in the same direction.</p>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+            <div><p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-primary">One workspace. Better code.</p><h2 className="mt-4 max-w-3xl text-[clamp(1.8rem,2.7vw,2.375rem)] font-semibold leading-[1.12] tracking-tight">Everything your team needs.<br />Nothing in the way.</h2></div>
+            <p className="max-w-md text-sm leading-6 text-muted-foreground lg:justify-self-end">From the first commit to the final approval, keep your team moving in the same direction.</p>
           </div>
-          <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {features.map(({ icon: Icon, title, description, tagline }) => <article key={title} className="flex min-h-[280px] flex-col rounded-lg border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-md sm:p-7"><span className="flex size-12 items-center justify-center rounded-md border border-primary/20 bg-primary-soft text-primary"><Icon className="size-6" /></span><h3 className="mt-6 text-lg font-semibold">{title}</h3><p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">{description}</p><p className="mt-5 border-t border-border pt-4 font-mono text-[12px] tracking-wide text-primary">{tagline}</p></article>)}
+          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {features.map(({ icon: Icon, title, description, tagline }) => <article key={title} className="flex min-h-[270px] flex-col rounded-lg border border-border bg-card p-5 transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-md sm:p-6"><span className="flex size-11 items-center justify-center rounded-md border border-primary/20 bg-primary-soft text-primary"><Icon className="size-[22px]" /></span><h3 className="mt-4 text-[18px] font-semibold">{title}</h3><p className="mt-2 flex-1 text-[15px] leading-[1.45] text-muted-foreground">{description}</p><p className="mt-4 border-t border-border pt-3 font-mono text-xs tracking-wide text-primary">{tagline}</p></article>)}
           </div>
         </div>
       </section>
 
-      <section id="how-it-works" className="scroll-mt-24 border-y border-border bg-surface px-5 py-16 sm:px-8 sm:py-20">
+      <section id="how-it-works" className="scroll-mt-24 border-y border-border bg-surface px-5 py-12 sm:px-8 sm:py-16">
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-          <div><p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-primary">How it works</p><h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">From source files to shared feedback.</h2><p className="mt-4 max-w-md leading-7 text-muted-foreground">A simple workflow keeps your code, review results, and teammates connected.</p></div>
+          <div><p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-primary">How it works</p><h2 className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">From source files to shared feedback.</h2><p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">A simple workflow keeps your code, review results, and teammates connected.</p></div>
           <div className="divide-y divide-border rounded-lg border border-border bg-card px-5 sm:px-7">{steps.map(({ number, title, description }) => <article key={number} className="flex gap-5 py-5 sm:py-6"><span className="pt-0.5 font-mono text-sm text-primary">{number}</span><div><h3 className="font-semibold">{title}</h3><p className="mt-1.5 text-sm leading-6 text-muted-foreground">{description}</p></div></article>)}</div>
         </div>
       </section>
 
       <section id="workspace" className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-20">
-        <div className="mx-auto flex max-w-6xl flex-col gap-7 rounded-xl bg-ink px-6 py-9 text-ink-foreground sm:px-10 sm:py-12 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl"><p className="inline-flex items-center gap-2 text-sm text-brand-accent"><CheckCircle2 className="size-4" /> Built for your workflow</p><h2 className="mt-4 text-3xl font-semibold leading-tight sm:text-4xl">Ready to review smarter?</h2><p className="mt-3 leading-7 text-ink-muted">Bring your team into one workspace and start with your next code review.</p></div>
-          <Link to="/register" className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-6 text-base font-semibold text-primary-foreground transition hover:brightness-105">Get started <ArrowRight className="size-4" /></Link>
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 rounded-xl bg-ink px-5 py-7 text-ink-foreground sm:px-8 sm:py-9 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl"><p className="inline-flex items-center gap-2 text-sm text-brand-accent"><CheckCircle2 className="size-4" /> Built for your workflow</p><h2 className="mt-4 text-2xl font-semibold leading-tight sm:text-3xl">Ready to review smarter?</h2><p className="mt-2 text-sm leading-6 text-ink-muted">Bring your team into one workspace and start with your next code review.</p></div>
+          <Link to="/register" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:brightness-105">Get started <ArrowRight className="size-4" /></Link>
         </div>
       </section>
 
