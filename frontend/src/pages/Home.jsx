@@ -1,23 +1,27 @@
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  Bell,
   Check,
   CheckCircle2,
   Code2,
   FileCode2,
+  FolderGit2,
   GitBranch,
   GitPullRequest,
   History,
-  ScanSearch,
   Sparkles,
   Users,
 } from "lucide-react";
 import hardware from "../assets/developer-hardware.jpg";
 
 const features = [
-  { icon: ScanSearch, title: "AI-assisted code reviews", description: "Upload source files and get findings that help your team spot possible bugs, risks, and improvements." },
-  { icon: Users, title: "A shared team workspace", description: "Keep teams, members, and project reviews together so everyone can follow the work." },
-  { icon: History, title: "A clear review history", description: "Track a review from upload through its findings, and return to previous results when needed." },
+  { icon: Sparkles, title: "AI Code Review", description: "Catch bugs, security risks, and missed opportunities with context-aware Gemini feedback.", tagline: "A second pair of eyes, always." },
+  { icon: Users, title: "Real-Time Collaboration", description: "Keep conversations close to the code. Work through changes with your team, live.", tagline: "Less waiting. More building." },
+  { icon: FolderGit2, title: "Project Management", description: "Bring your repositories, teams, and reviews into one thoughtfully organized workspace.", tagline: "Every project, in focus." },
+  { icon: GitPullRequest, title: "Peer Code Review", description: "Share knowledge through meaningful feedback, inline discussions, and clear approvals.", tagline: "Better code is a team effort." },
+  { icon: Bell, title: "Smart Notifications", description: "Stay in the loop on the reviews, comments, and updates that matter to your work.", tagline: "The signal. Not the noise." },
+  { icon: History, title: "Review History", description: "Trace decisions, revisit feedback, and see how your code improves over time.", tagline: "Nothing valuable gets lost." },
 ];
 
 const steps = [
@@ -93,10 +97,10 @@ function Home() {
       </section>
 
       <section id="features" className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-[1380px]">
           <div className="mx-auto max-w-2xl text-center"><p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-primary">One home for your reviews</p><h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Good code gets better together.</h2><p className="mt-4 text-base leading-7 text-muted-foreground">Everything your team needs to organize code review and keep feedback moving.</p></div>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {features.map(({ icon: Icon, title, description }) => <article key={title} className="rounded-lg border border-border bg-card p-6 transition hover:-translate-y-1 hover:shadow-md sm:p-7"><span className="flex size-11 items-center justify-center rounded-md bg-primary-soft text-primary"><Icon className="size-5" /></span><h3 className="mt-6 text-xl font-semibold">{title}</h3><p className="mt-3 text-sm leading-6 text-muted-foreground">{description}</p></article>)}
+          <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {features.map(({ icon: Icon, title, description, tagline }) => <article key={title} className="flex min-h-[280px] flex-col rounded-lg border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-md sm:p-7"><span className="flex size-12 items-center justify-center rounded-md border border-primary/20 bg-primary-soft text-primary"><Icon className="size-6" /></span><h3 className="mt-6 text-xl font-semibold">{title}</h3><p className="mt-3 flex-1 text-base leading-7 text-muted-foreground">{description}</p><p className="mt-5 border-t border-border pt-4 font-mono text-xs tracking-wide text-primary">{tagline}</p></article>)}
           </div>
         </div>
       </section>
