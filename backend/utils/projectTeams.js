@@ -44,4 +44,20 @@ const getProjectTeamIds = (project) => {
 const projectHasTeam = (project, teamId) =>
   getProjectTeamIds(project).includes(teamId?.toString());
 
-module.exports = { normalizeTeamIds, getProjectTeamIds, projectHasTeam };
+const resolveProjectTeamId = (project, requestedTeamId) => {
+  const teamIds = getProjectTeamIds(project);
+  if (!teamIds.length) return { error: "This project has no teams assigned" };
+  if (requestedTeamId === undefined || requestedTeamId === null || requestedTeamId === "") {
+    return { teamId: teamIds[0] };
+  }
+  if (!mongoose.Types.ObjectId.isValid(requestedTeamId)) {
+    return { error: "Invalid team ID" };
+  }
+  const normalizedTeamId = new mongoose.Types.ObjectId(requestedTeamId).toString();
+  if (!projectHasTeam(project, normalizedTeamId)) {
+    return { error: "The selected team is not assigned to this project" };
+  }
+  return { teamId: normalizedTeamId };
+};
+
+module.exports = { normalizeTeamIds, getProjectTeamIds, projectHasTeam, resolveProjectTeamId };

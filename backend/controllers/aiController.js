@@ -44,6 +44,12 @@ const reviewFileWithAI = async (req, res) => {
             });
         }
 
+        if (file.team && review.team && file.team.toString() !== review.team.toString()) {
+            return res.status(400).json({
+                message: "File and review belong to different project teams",
+            });
+        }
+
         if (!(await isProjectMember(review.project, req.user._id))) {
             return res.status(403).json({ message: "You are not a member of this project" });
         }

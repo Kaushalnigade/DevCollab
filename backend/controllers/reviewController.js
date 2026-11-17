@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const { getIO } = require("../utils/socket");
 
 const Comment = require("../models/Comment");
@@ -7,11 +8,15 @@ const Project = require("../models/Project");
 const Review = require("../models/Review");
 const ReviewActivity = require("../models/ReviewActivity");
 const { isProjectMember } = require("../utils/projectAccess");
+const { resolveProjectTeamId } = require("../utils/projectTeams");
 
 const createReview = async (req, res) => {
   try {
-    const { title, description, projectId } = req.body;
+    const { title, description, projectId, teamId } = req.body;
 
+    if (!mongoose.Types.ObjectId.isValid(projectId)) {
+      return res.status(400).json({ message: "Invalid project ID" });
+    }
     const project = await Project.findById(projectId);
 
     if (!project) {
@@ -24,10 +29,14 @@ const createReview = async (req, res) => {
       return res.status(403).json({ message: "You are not a member of this project" });
     }
 
+    const teamSelection = resolveProjectTeamId(project, teamId);
+    if (teamSelection.error) return res.status(400).json({ message: teamSelection.error });
+
     const review = await Review.create({
       title,
       description,
       project: projectId,
+      team: teamSelection.teamId,
       createdBy: req.user._id,
     });
 
@@ -37,6 +46,7 @@ const createReview = async (req, res) => {
       action: "Review Created"
     });
 
+    await review.populate("team", "name");
     res.status(201).json(review);
 
   } catch (error) {
@@ -66,6 +76,7 @@ const getReviews = async (req, res) => {
       project: projectId,
     })
       .populate("createdBy", "name email")
+      .populate("team", "name")
       .sort({ createdAt: -1 });
 
     res.status(200).json(reviews);
@@ -81,7 +92,8 @@ const getReviewById = async (req, res) => {
   try {
     const review = await Review.findById(req.params.id)
       .populate("createdBy", "name email")
-      .populate("project", "name description");
+      .populate("project", "name description")
+      .populate("team", "name");
 
     if (!review) {
       return res.status(404).json({
@@ -175,7 +187,8 @@ const updateReviewStatus = async (req, res) => {
 
     const populatedReview = await Review.findById(review._id)
       .populate("createdBy", "name email")
-      .populate("project", "name description");
+      .populate("project", "name description")
+      .populate("team", "name");
 
     io.to(review._id.toString()).emit(
       "reviewStatusUpdated",

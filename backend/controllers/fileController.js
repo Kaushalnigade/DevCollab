@@ -1,43 +1,53 @@
+const mongoose = require("mongoose");
+const fs = require("fs");
 const File = require("../models/File");
 const Project = require("../models/Project");
 const { getIO } = require("../utils/socket");
 const { isProjectMember } = require("../utils/projectAccess");
+const { resolveProjectTeamId } = require("../utils/projectTeams");
+
+const discardTemporaryUpload = async (req) => {
+  if (!req.file?.path) return;
+  try { await fs.promises.unlink(req.file.path); } catch { /* Ignore already-removed temp files. */ }
+};
 
 // UPLOAD FILE
 const uploadFile = async (req, res) => {
   try {
 
-    const { projectId } = req.body;
-
-    console.log("Body:", req.body);
-    console.log("Project ID:", projectId);
+    const { projectId, teamId } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(projectId)) {
+      await discardTemporaryUpload(req);
+      return res.status(400).json({ message: "Invalid project ID" });
+    }
 
     const project = await Project.findById(projectId);
 
-    console.log("Project Found:", project);
-
     if (!project) {
-      return res.status(404).json({
-        message: "Project not found",
-      });
+      await discardTemporaryUpload(req);
+      return res.status(404).json({ message: "Project not found" });
     }
 
     if (!(await isProjectMember(project, req.user._id))) {
+      await discardTemporaryUpload(req);
       return res.status(403).json({ message: "You are not a member of this project" });
     }
 
-    console.log("req.file:", req.file);
+    const teamSelection = resolveProjectTeamId(project, teamId);
+    if (teamSelection.error) {
+      await discardTemporaryUpload(req);
+      return res.status(400).json({ message: teamSelection.error });
+    }
 
     // Check if file is uploaded
     if (!req.file) {
-      return res.status(400).json({
-        message: "No file uploaded",
-      });
+      return res.status(400).json({ message: "No file uploaded" });
     }
 
     // Save file details in MongoDB
     const file = await File.create({
       project: projectId,
+      team: teamSelection.teamId,
       uploadedBy: req.user._id,
       fileName: req.file.filename,
       originalName: req.file.originalname,
@@ -50,7 +60,8 @@ const uploadFile = async (req, res) => {
     const io = getIO();
 
     const populatedFile = await File.findById(file._id)
-      .populate("uploadedBy", "name email");
+      .populate("uploadedBy", "name email")
+      .populate("team", "name");
 
     io.to(projectId.toString()).emit(
       "fileUploaded",
@@ -91,6 +102,7 @@ const getProjectFiles = async (req, res) => {
       project: projectId,
     })
       .populate("uploadedBy", "name email")
+      .populate("team", "name")
       .sort({
         createdAt: -1,
       });
