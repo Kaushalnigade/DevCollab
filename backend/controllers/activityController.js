@@ -2,6 +2,7 @@ const Activity = require("../models/Activity");
 const Team = require("../models/Team");
 const Project = require("../models/Project");
 const { isTeamMember, isProjectMember } = require("../utils/projectAccess");
+const { getProjectTeamIds } = require("../utils/projectTeams");
 
 // CREATE ACTIVITY
 const createActivity = async (req, res) => {
@@ -20,7 +21,7 @@ const createActivity = async (req, res) => {
     }
     if (projectId) {
       const project = await Project.findById(projectId);
-      if (!project || project.team.toString() !== team._id.toString()) {
+      if (!project || !getProjectTeamIds(project).includes(team._id.toString())) {
         return res.status(404).json({ message: "Project not found in this team" });
       }
       if (!(await isProjectMember(project, req.user._id))) {
