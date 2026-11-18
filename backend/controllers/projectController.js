@@ -135,8 +135,11 @@ const updateProjectTeams = async (req, res) => {
     }
     const validation = await validateTeamIds(normalized.teamIds);
     if (validation.error) return res.status(404).json({ message: validation.error });
-    if (!(await userBelongsToEveryTeam(normalized.teamIds, req.user._id))) {
-      return res.status(403).json({ message: "You must belong to every team assigned to this project" });
+
+    const requestedTeamIds = new Set(normalized.teamIds);
+    const removedTeamIds = getProjectTeamIds(project).filter((id) => !requestedTeamIds.has(id));
+    if (!(await userBelongsToEveryTeam([...normalized.teamIds, ...removedTeamIds], req.user._id))) {
+      return res.status(403).json({ message: "You must belong to every team being assigned or removed" });
     }
 
     project.teams = validation.teams.map((team) => team._id);
@@ -186,6 +189,9 @@ const removeProjectTeam = async (req, res) => {
     }
     const currentTeamIds = getProjectTeamIds(project);
     if (!currentTeamIds.includes(teamId)) return res.status(404).json({ message: "This team is not assigned to the project" });
+    if (!(await isTeamMember(teamId, req.user._id))) {
+      return res.status(403).json({ message: "You must belong to this team before removing it from the project" });
+    }
     if (currentTeamIds.length === 1) {
       return res.status(400).json({ message: "A project must have at least one team" });
     }
