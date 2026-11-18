@@ -92,7 +92,11 @@ const getReviewById = async (req, res) => {
   try {
     const review = await Review.findById(req.params.id)
       .populate("createdBy", "name email")
-      .populate("project", "name description")
+      .populate({
+        path: "project",
+        select: "name description createdBy",
+        populate: { path: "createdBy", select: "name email" },
+      })
       .populate("team", "name");
 
     if (!review) {
@@ -216,15 +220,18 @@ const deleteReview = async (req, res) => {
 
     const project = await Project.findById(review.project);
     if (!project) return res.status(404).json({ message: "Project not found" });
-    if (!(await isProjectMember(project, req.user._id))) {
-      return res.status(403).json({ message: "You are not a member of this project" });
+    if (project.createdBy?.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: "Only the project creator can delete reviews" });
     }
 
+    await Promise.all([
+      Comment.deleteMany({ review: review._id }),
+      AIReviewHistory.deleteMany({ review: review._id }),
+      ReviewActivity.deleteMany({ review: review._id }),
+    ]);
     await Review.findByIdAndDelete(req.params.id);
 
-    res.status(200).json({
-      message: "Review deleted successfully",
-    });
+    res.status(200).json({ message: "Review deleted successfully" });
 
   } catch (error) {
     res.status(500).json({
@@ -239,4 +246,4 @@ module.exports = {
   getReviewById,
   updateReviewStatus,
   deleteReview,
-};  
+};

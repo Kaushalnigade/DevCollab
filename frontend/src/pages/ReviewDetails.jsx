@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Link, useParams } from "react-router-dom";
 import { io } from "socket.io-client";
-import { ArrowLeft, CheckCircle2, Clock3, LoaderCircle, MessageSquare, RefreshCw, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock3, LoaderCircle, MessageSquare, RefreshCw, Send, Sparkles, Trash2 } from "lucide-react";
 import api from "../services/api";
+import { useAuth } from "../hooks/useAuth";
 
 const severityTone = { Critical: "bg-danger-soft text-danger", High: "bg-warning-soft text-warning", Medium: "bg-info-soft text-info", Low: "bg-muted text-muted-foreground", Info: "bg-muted text-muted-foreground" };
 const dateLabel = (value) => value ? new Date(value).toLocaleString() : "";
 
 export default function ReviewDetails() {
   const { reviewId } = useParams();
+  const { token } = useAuth();
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -16,6 +20,8 @@ export default function ReviewDetails() {
   const [submitting, setSubmitting] = useState(false);
   const [commentError, setCommentError] = useState("");
   const [statusUpdating, setStatusUpdating] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState("");
+  const [deletingReview, setDeletingReview] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editedContent, setEditedContent] = useState("");
   const [actionError, setActionError] = useState("");
@@ -23,10 +29,14 @@ export default function ReviewDetails() {
   const loadReview = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
     setError("");
-    try { const response = await api.get(`/reviews/${reviewId}`); setData(response.data); }
+    try {
+      const [response, userResponse] = await Promise.all([api.get(`/reviews/${reviewId}`), api.get("/auth/me")]);
+      setData(response.data);
+      setCurrentUserId(String(userResponse.data?._id || ""));
+    }
     catch (err) { setError(err.response?.data?.message || "Could not load this review."); }
     finally { setLoading(false); }
-  }, [reviewId]);
+  }, [reviewId, token]);
 
   useEffect(() => { loadReview(); }, [loadReview]);
   useEffect(() => {
@@ -41,6 +51,7 @@ export default function ReviewDetails() {
   const comments = data?.comments || [];
   const history = data?.history || [];
   const activities = data?.activities || [];
+  const canDeleteReview = String(review?.project?.createdBy?._id || review?.project?.createdBy || "") === currentUserId;
 
   const addComment = async (event) => {
     event.preventDefault(); const content = comment.trim(); if (!content) return;
@@ -67,13 +78,26 @@ export default function ReviewDetails() {
     try { await api.delete(`/comments/${id}`); await loadReview(false); }
     catch (err) { setActionError(err.response?.data?.message || "Could not delete the comment."); }
   };
+  const deleteReview = async () => {
+    if (!canDeleteReview || !window.confirm("Delete this review? Its comments and AI review history will also be removed. Uploaded project files will remain.")) return;
+    setDeletingReview(true);
+    setActionError("");
+    try {
+      await api.delete(`/reviews/${reviewId}`);
+      navigate("/reviews", { replace: true });
+    } catch (err) {
+      setActionError(err.response?.data?.message || "Could not delete this review.");
+    } finally {
+      setDeletingReview(false);
+    }
+  };
 
   if (loading) return <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin"/>Loading review…</div>;
   if (error || !review) return <section className="card-surface p-6"><h1 className="text-lg font-semibold">Review unavailable</h1><p role="alert" className="mt-2 text-sm text-danger">{error || "Review not found."}</p><div className="mt-4 flex gap-3"><button onClick={()=>loadReview()} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"><RefreshCw className="size-4"/>Retry</button><Link to="/reviews" className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"><ArrowLeft className="size-4"/>All reviews</Link></div></section>;
 
   return <div className="mx-auto max-w-6xl space-y-6">
     <Link to="/reviews" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4"/>Code reviews</Link>
-    <header className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wider text-primary">Review details</p><h1 className="mt-1 break-words text-2xl font-semibold">{review.title}</h1><p className="mt-2 text-sm text-muted-foreground">{review.description || "No description provided."}</p><p className="mt-2 text-xs text-muted-foreground">{review.project?.name || "Project"} · Created by {review.createdBy?.name || "Unknown"} · {dateLabel(review.createdAt)}</p></div><label className="flex items-center gap-2 text-sm"><span className="text-muted-foreground">Status</span><select value={review.status || "Open"} onChange={changeStatus} disabled={statusUpdating} className="h-10 rounded-md border border-input bg-card px-3"><option>Open</option><option>Approved</option><option>Changes Requested</option></select></label></header>
+    <header className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wider text-primary">Review details</p><h1 className="mt-1 break-words text-2xl font-semibold">{review.title}</h1><p className="mt-2 text-sm text-muted-foreground">{review.description || "No description provided."}</p><p className="mt-2 text-xs text-muted-foreground">{review.project?.name || "Project"} · Created by {review.createdBy?.name || "Unknown"} · {dateLabel(review.createdAt)}</p></div><div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm"><span className="text-muted-foreground">Status</span><select value={review.status || "Open"} onChange={changeStatus} disabled={statusUpdating} className="h-10 rounded-md border border-input bg-card px-3"><option>Open</option><option>Approved</option><option>Changes Requested</option></select></label>{canDeleteReview && <button type="button" onClick={deleteReview} disabled={deletingReview} className="inline-flex h-10 items-center gap-2 rounded-md border border-danger/30 px-3 text-sm font-medium text-danger hover:bg-danger-soft disabled:opacity-50"><Trash2 className="size-4" />{deletingReview ? "Deleting…" : "Delete review"}</button>}</div></header>
     {actionError && <p role="alert" className="rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">{actionError}</p>}
     <section className="card-surface overflow-hidden"><header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3"><div><h2 className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary"/>AI review results</h2><p className="text-xs text-muted-foreground">Findings from every file reviewed</p></div><span className="text-xs text-muted-foreground">{history.length} file {history.length===1?"run":"runs"}</span></header>
       {history.length===0?<div className="p-8 text-center"><Sparkles className="mx-auto size-6 text-muted-foreground"/><p className="mt-2 text-sm font-medium">No AI results yet</p><p className="mt-1 text-sm text-muted-foreground">Upload a source file and start an AI review to see its summary and findings here.</p><Link to="/reviews/upload" className="mt-3 inline-flex rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">Upload a file</Link></div>:<div className="divide-y divide-border">{history.map((run)=><article key={run._id} className="p-4 sm:p-5"><header className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-base font-semibold">{run.file?.originalName || "Uploaded source file"}</h3><p className="mt-1 text-xs text-muted-foreground">Reviewed by {run.reviewedBy?.name || "team member"} · {dateLabel(run.createdAt)}</p></div><span className="rounded-full bg-secondary px-2.5 py-1 text-xs">{run.aiReview?.issues?.length || 0} findings</span></header>{run.aiReview?.summary&&<div className="mt-4 rounded-md bg-surface p-4"><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Summary</p><p className="whitespace-pre-wrap text-sm leading-6">{run.aiReview.summary}</p></div>}{run.aiReview?.issues?.length?<div className="mt-4 space-y-3">{run.aiReview.issues.map((issue,index)=><div key={`${run._id}-${index}`} className="rounded-md border border-border p-4"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${severityTone[issue.severity]||"bg-muted text-muted-foreground"}`}>{issue.severity}</span><span className="rounded-full bg-secondary px-2 py-0.5 text-xs">{issue.category}</span>{issue.lineNumber&&<span className="font-mono text-xs text-muted-foreground">Line {issue.lineNumber}</span>}</div><h4 className="mt-2 text-sm font-semibold">{issue.issue}</h4>{issue.explanation&&<p className="mt-1 text-sm leading-6 text-muted-foreground">{issue.explanation}</p>}{issue.suggestedFix&&<pre className="mt-3 overflow-x-auto rounded-md bg-surface p-3 text-xs leading-5">{issue.suggestedFix}</pre>}</div>)}</div>:<p className="mt-4 rounded-md bg-success-soft p-3 text-sm text-success"><CheckCircle2 className="mr-2 inline size-4"/>No issues were found in this file.</p>}</article>)}</div>}
