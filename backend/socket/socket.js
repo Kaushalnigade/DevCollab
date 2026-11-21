@@ -1,101 +1,71 @@
-const onlineUsers = new Map();
+const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const User = require("../models/User");
+const Project = require("../models/Project");
+const Review = require("../models/Review");
+const { isProjectMember } = require("../utils/projectAccess");
+const { userRoom, projectRoom, reviewRoom } = require("../utils/socketRooms");
 
 const setupSocket = (io) => {
+  io.use(async (socket, next) => {
+    const authorization = socket.handshake.headers.authorization || "";
+    const token = socket.handshake.auth?.token || authorization.replace(/^Bearer\s+/i, "");
+    if (!token) return next(new Error("Authentication required"));
 
-    io.on("connection", (socket) => {
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id).select("_id");
+      if (!user) return next(new Error("Not authorized"));
+      socket.data.userId = user._id.toString();
+      return next();
+    } catch {
+      return next(new Error("Not authorized"));
+    }
+  });
 
-        console.log("Client Connected:", socket.id);
+  io.on("connection", (socket) => {
+    const userId = socket.data.userId;
+    socket.join(userRoom(userId));
 
-        onlineUsers.set(socket.id, true);
-
-        console.log("Online Users:",
-            onlineUsers.size
-        );
-
-        console.log("Online Users:", onlineUsers.size);
-
-        socket.on("registerUser", (userId) => {
-
-        console.log("========== REGISTER EVENT ==========");
-        console.log("User ID:", userId);
-
-        socket.join(userId);
-
-        console.log(`User ${userId} registered for notifications`);
-
-});
-
-        // JOIN PROJECT ROOM
-        socket.on("joinProject", (projectId) => {
-
-            socket.join(projectId);
-
-            console.log(
-            `${socket.id} joined project ${projectId}`
-        );
-
-        });
-
-
-// LEAVE PROJECT ROOM
-        socket.on("leaveProject", (projectId) => {
-
-            socket.leave(projectId);
-
-            console.log(
-            `${socket.id} left project ${projectId}`
-            );
-
-        });
-
-
-// JOIN REVIEW ROOM
-        socket.on("joinReview", (reviewId) => {
-
-        socket.join(reviewId);
-
-        console.log(
-            `${socket.id} joined review ${reviewId}`
-        );
-
-        });
-
-
-// LEAVE REVIEW ROOM
-        socket.on("leaveReview", (reviewId) => {
-
-            socket.leave(reviewId);
-
-            console.log(
-                `${socket.id} left review ${reviewId}`
-            );
-
-        });
-
-
-// PROJECT CHAT
-        socket.on("sendMessage", ({ projectId, data }) => {
-
-            io.to(projectId).emit(
-                "receiveMessage",
-            data
-        );
-        });
-
-        socket.on("disconnect", () => {
-
-            console.log("Client Disconnected:", socket.id);
-
-            onlineUsers.delete(socket.id);
-
-        console.log("Online Users:",
-            onlineUsers.size
-        );
-
-        });
-
+    socket.on("joinProject", async (projectId) => {
+      if (!mongoose.Types.ObjectId.isValid(projectId)) return;
+      try {
+        const project = await Project.findById(projectId);
+        if (project && await isProjectMember(project, userId)) {
+          socket.join(projectRoom(project._id));
+        }
+      } catch (error) {
+        console.error("Project socket authorization failed:", error.message);
+      }
     });
 
+    socket.on("leaveProject", (projectId) => {
+      if (mongoose.Types.ObjectId.isValid(projectId)) socket.leave(projectRoom(projectId));
+    });
+
+    socket.on("joinReview", async (reviewId) => {
+      if (!mongoose.Types.ObjectId.isValid(reviewId)) return;
+      try {
+        const review = await Review.findById(reviewId).select("project");
+        if (!review) return;
+        const project = await Project.findById(review.project);
+        if (project && await isProjectMember(project, userId)) {
+          socket.join(reviewRoom(review._id));
+        }
+      } catch (error) {
+        console.error("Review socket authorization failed:", error.message);
+      }
+    });
+
+    socket.on("leaveReview", (reviewId) => {
+      if (mongoose.Types.ObjectId.isValid(reviewId)) socket.leave(reviewRoom(reviewId));
+    });
+
+    socket.on("sendMessage", async ({ projectId, data } = {}) => {
+      if (!mongoose.Types.ObjectId.isValid(projectId) || !socket.rooms.has(projectRoom(projectId))) return;
+      io.to(projectRoom(projectId)).emit("receiveMessage", data);
+    });
+  });
 };
 
 module.exports = setupSocket;

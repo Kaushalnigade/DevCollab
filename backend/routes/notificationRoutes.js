@@ -1,7 +1,6 @@
 const express = require("express");
 
 const {
-  createNotification,
   markNotificationAsRead,
   getMyNotifications,
   markAllNotificationsAsRead,
@@ -13,8 +12,6 @@ const {
 } = require("../middleware/authMiddleware");
 
 const router = express.Router();
-
-router.post("/", protect, createNotification);
 
 router.get("/", protect, getMyNotifications);
 

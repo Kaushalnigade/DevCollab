@@ -1,134 +1,65 @@
-const { getIO } = require("../utils/socket");
-
+const mongoose = require("mongoose");
 const Notification = require("../models/Notification");
 
-const createNotification = async (req, res) => {
+const getMyNotifications = async (req, res) => {
   try {
-
-    const {
-      recipient,
-      type,
-      message,
-    } = req.body;
-
-    const notification = await Notification.create({
-      recipient,
-      sender: req.user._id,
-      type,
-      message,
-    });
-
-    const io = getIO();
-
-    io.to(recipient.toString()).emit(
-      "newNotification",
-      notification
-    );
-
-    res.status(201).json(notification);
-
+    const notifications = await Notification.find({ recipient: req.user._id })
+      .populate("sender", "name email")
+      .sort({ createdAt: -1 });
+    return res.status(200).json(notifications);
   } catch (error) {
-
-    res.status(500).json({
-      message: error.message,
-    });
-
+    return res.status(500).json({ message: error.message });
   }
 };
 
 const markNotificationAsRead = async (req, res) => {
   try {
-    const notification = await Notification.findById(req.params.id);
-
-    if (!notification) {
-      return res.status(404).json({
-        message: "Notification not found",
-      });
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid notification ID" });
     }
-
-    notification.isRead = true;
-
-    await notification.save();
-
-    res.status(200).json({
-      message: "Notification marked as read",
-      notification,
-    });
-
+    const notification = await Notification.findOneAndUpdate(
+      { _id: req.params.id, recipient: req.user._id },
+      { $set: { isRead: true } },
+      { new: true }
+    );
+    if (!notification) return res.status(404).json({ message: "Notification not found" });
+    return res.status(200).json({ message: "Notification marked as read", notification });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
-  }
-};
-
-const getMyNotifications = async (req, res) => {
-  try {
-    const notifications = await Notification.find({
-      recipient: req.user._id,
-    })
-      .populate("sender", "name email")
-      .sort({ createdAt: -1 });
-
-    res.status(200).json(notifications);
-
-  } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    return res.status(500).json({ message: error.message });
   }
 };
 
 const markAllNotificationsAsRead = async (req, res) => {
   try {
     await Notification.updateMany(
-      {
-        recipient: req.user._id,
-        isRead: false,
-      },
-      {
-        $set: {
-          isRead: true,
-        },
-      }
+      { recipient: req.user._id, isRead: false },
+      { $set: { isRead: true } }
     );
-
-    res.status(200).json({
-      message: "All notifications marked as read",
-    });
+    return res.status(200).json({ message: "All notifications marked as read" });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    return res.status(500).json({ message: error.message });
   }
 };
 
 const deleteNotification = async (req, res) => {
   try {
-    const notification = await Notification.findById(req.params.id);
-
-    if (!notification) {
-      return res.status(404).json({
-        message: "Notification not found",
-      });
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid notification ID" });
     }
-
-    await Notification.findByIdAndDelete(req.params.id);
-
-    res.status(200).json({
-      message: "Notification deleted successfully",
+    const notification = await Notification.findOneAndDelete({
+      _id: req.params.id,
+      recipient: req.user._id,
     });
+    if (!notification) return res.status(404).json({ message: "Notification not found" });
+    return res.status(200).json({ message: "Notification deleted successfully" });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    return res.status(500).json({ message: error.message });
   }
 };
 
 module.exports = {
-  createNotification,
-  markNotificationAsRead,
   getMyNotifications,
+  markNotificationAsRead,
   markAllNotificationsAsRead,
   deleteNotification,
 };

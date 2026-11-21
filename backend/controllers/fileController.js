@@ -5,6 +5,7 @@ const Project = require("../models/Project");
 const { getIO } = require("../utils/socket");
 const { isProjectMember } = require("../utils/projectAccess");
 const { resolveProjectTeamId } = require("../utils/projectTeams");
+const { projectRoom } = require("../utils/socketRooms");
 
 const discardTemporaryUpload = async (req) => {
   if (!req.file?.path) return;
@@ -63,7 +64,7 @@ const uploadFile = async (req, res) => {
       .populate("uploadedBy", "name email")
       .populate("team", "name");
 
-    io.to(projectId.toString()).emit(
+    io.to(projectRoom(projectId)).emit(
       "fileUploaded",
       populatedFile
     );

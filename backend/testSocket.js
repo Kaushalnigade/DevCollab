@@ -1,8 +1,9 @@
 const { io } = require("socket.io-client");
 
-const socket = io("http://localhost:5000");
+const token = process.env.TEST_AUTH_TOKEN;
+if (!token) throw new Error("Set TEST_AUTH_TOKEN to a valid login token before running this diagnostic.");
 
-const USER_ID = "6a4f8a227a0228845f27bc88";
+const socket = io("http://localhost:5000", { auth: { token } });
 
 const PROJECT_ID = "6a5a744140467069cf13086e";
 
@@ -15,9 +16,6 @@ socket.on("connect", () => {
     console.log("Socket Connected");
     console.log("Socket ID:", socket.id);
     console.log("=================================");
-
-    console.log("Sending registerUser...");
-    socket.emit("registerUser", USER_ID);
 
     console.log("Sending joinProject...");
     socket.emit("joinProject", PROJECT_ID);

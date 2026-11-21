@@ -9,6 +9,7 @@ const Review = require("../models/Review");
 const ReviewActivity = require("../models/ReviewActivity");
 const { isProjectMember } = require("../utils/projectAccess");
 const { resolveProjectTeamId } = require("../utils/projectTeams");
+const { reviewRoom } = require("../utils/socketRooms");
 
 const createReview = async (req, res) => {
   try {
@@ -194,7 +195,7 @@ const updateReviewStatus = async (req, res) => {
       .populate("project", "name description")
       .populate("team", "name");
 
-    io.to(review._id.toString()).emit(
+    io.to(reviewRoom(review._id)).emit(
       "reviewStatusUpdated",
       populatedReview
     );

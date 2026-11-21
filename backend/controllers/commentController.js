@@ -5,6 +5,7 @@ const Review = require("../models/Review");
 const ReviewActivity = require("../models/ReviewActivity");
 const Project = require("../models/Project");
 const { isProjectMember } = require("../utils/projectAccess");
+const { reviewRoom } = require("../utils/socketRooms");
 
 const createComment = async (req, res) => {
   try {
@@ -41,7 +42,7 @@ const createComment = async (req, res) => {
     const populatedComment = await Comment.findById(comment._id)
     .populate("createdBy", "name email");
 
-    io.to(reviewId.toString()).emit(
+    io.to(reviewRoom(reviewId)).emit(
       "newComment",
       populatedComment
     );

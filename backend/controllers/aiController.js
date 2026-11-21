@@ -5,6 +5,7 @@ const AIReviewHistory = require("../models/AIReviewHistory");
 const ReviewActivity = require("../models/ReviewActivity");
 const { getIO } = require("../utils/socket");
 const { isProjectMember } = require("../utils/projectAccess");
+const { userRoom, reviewRoom } = require("../utils/socketRooms");
 
 const {
     readSourceCode,
@@ -103,13 +104,13 @@ const reviewFileWithAI = async (req, res) => {
         const io = getIO();
 
         // Send notification to the user
-        io.to(req.user._id.toString()).emit(
+        io.to(userRoom(req.user._id)).emit(
         "newNotification",
         notification
         );
 
         // Send AI review result to everyone in the review room
-        io.to(review._id.toString()).emit(
+        io.to(reviewRoom(review._id)).emit(
         "aiReviewCompleted",
         {
             reviewId: review._id,

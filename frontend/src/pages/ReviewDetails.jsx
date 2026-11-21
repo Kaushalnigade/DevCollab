@@ -40,7 +40,8 @@ export default function ReviewDetails() {
 
   useEffect(() => { loadReview(); }, [loadReview]);
   useEffect(() => {
-    const socket = io("http://localhost:5000");
+    if (!token) return undefined;
+    const socket = io("http://localhost:5000", { auth: { token } });
     socket.emit("joinReview", reviewId);
     const onCompleted = (payload) => { if (String(payload.reviewId) === String(reviewId)) loadReview(false); };
     const onNewComment = (newComment) => {
@@ -61,7 +62,7 @@ export default function ReviewDetails() {
       socket.emit("leaveReview", reviewId);
       socket.disconnect();
     };
-  }, [reviewId, loadReview]);
+  }, [reviewId, loadReview, token]);
 
   const review = data?.review;
   const comments = data?.comments || [];
