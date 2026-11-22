@@ -18,12 +18,7 @@ router.post(
   uploadFile
 );
 
-router.get(
-  "/project/:projectId",
-  protect,
-  getProjectFiles,
-  downloadFile
-);
+router.get("/project/:projectId", protect, getProjectFiles);
 
 router.get(
   "/download/:fileId",

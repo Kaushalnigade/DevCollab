@@ -6,6 +6,11 @@ const express = require("express"); //Creates a backend Server
 const connectDB = require("./config/db"); //Create --> Runs MongoDB connection & connect to MongoDB atlas
 const cors = require("cors");
 
+const allowedOrigins = (process.env.CLIENT_ORIGINS || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const aiHistoryRoutes = require("./routes/aiHistoryRoutes");
 
 const aiRoutes = require("./routes/aiRoutes");
@@ -13,6 +18,7 @@ const aiRoutes = require("./routes/aiRoutes");
 const activityRoutes = require("./routes/activityRoutes");
 
 const authRoutes = require("./routes/authRoutes");
+const searchRoutes = require("./routes/searchRoutes");
 
 const reviewRoutes = require("./routes/reviewRoutes");
 
@@ -34,8 +40,6 @@ const { setIO } = require("./utils/socket");
 
 const app = express();
 
-const path = require("path");
-
 const http = require("http");
 const { Server } = require("socket.io");
 const setupSocket = require("./socket/socket");
@@ -44,11 +48,12 @@ connectDB();    //Connect backend to MongoDB
 
 app.use(express.json()); //Reads the data from the frontend 
 
-app.use(cors());
+app.use(cors({ origin: allowedOrigins }));
 
 app.use("/api/ai/history", aiHistoryRoutes);
 
 app.use("/api/auth", authRoutes);
+app.use("/api/search", searchRoutes);
 
 app.use("/api/teams", teamRoutes);
 
@@ -70,10 +75,17 @@ app.use("/api/notifications", notificationRoutes);
 
 app.use("/api/reviews", reviewActivityRoutes);
 
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.get("/", (req, res) => {
   res.send("DevCollab Backend Running");
+});
+
+app.use((error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.code === "LIMIT_FILE_SIZE") return res.status(413).json({ message: "Each source file must be 1 MB or smaller" });
+  if (error.message === "Unsupported source file type") return res.status(400).json({ message: error.message });
+  console.error("Request failed:", error.message);
+  return res.status(500).json({ message: "An unexpected server error occurred" });
 });
 
 const PORT = process.env.PORT || 5000;
@@ -82,7 +94,7 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: "*",
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
   },
 });

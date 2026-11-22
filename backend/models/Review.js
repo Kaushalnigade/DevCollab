@@ -29,6 +29,8 @@ const reviewSchema = new mongoose.Schema(
       required: true,
     },
 
+    clientRequestId: { type: String, unique: true, sparse: true, trim: true },
+
     status: {
       type: String,
       enum: ["Open", "Approved", "Changes Requested"],

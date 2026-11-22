@@ -19,6 +19,8 @@ const fileSchema = new mongoose.Schema(
       required: true,
     },
 
+    clientUploadId: { type: String, unique: true, sparse: true, trim: true, maxlength: 300 },
+
     fileName: {
       type: String,
       required: true,

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Link, useParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import { ArrowLeft, CheckCircle2, Clock3, LoaderCircle, MessageSquare, RefreshCw, Send, Sparkles, Trash2 } from "lucide-react";
-import api from "../services/api";
+import api, { SOCKET_URL } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 
 const severityTone = { Critical: "bg-danger-soft text-danger", High: "bg-warning-soft text-warning", Medium: "bg-info-soft text-info", Low: "bg-muted text-muted-foreground", Info: "bg-muted text-muted-foreground" };
@@ -41,7 +41,7 @@ export default function ReviewDetails() {
   useEffect(() => { loadReview(); }, [loadReview]);
   useEffect(() => {
     if (!token) return undefined;
-    const socket = io("http://localhost:5000", { auth: { token } });
+    const socket = io(SOCKET_URL, { auth: { token } });
     socket.emit("joinReview", reviewId);
     const onCompleted = (payload) => { if (String(payload.reviewId) === String(reviewId)) loadReview(false); };
     const onNewComment = (newComment) => {

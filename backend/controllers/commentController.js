@@ -6,6 +6,7 @@ const ReviewActivity = require("../models/ReviewActivity");
 const Project = require("../models/Project");
 const { isProjectMember } = require("../utils/projectAccess");
 const { reviewRoom } = require("../utils/socketRooms");
+const { notifyProjectMembers } = require("../utils/notifications");
 
 const createComment = async (req, res) => {
   try {
@@ -42,10 +43,8 @@ const createComment = async (req, res) => {
     const populatedComment = await Comment.findById(comment._id)
     .populate("createdBy", "name email");
 
-    io.to(reviewRoom(reviewId)).emit(
-      "newComment",
-      populatedComment
-    );
+    io.to(reviewRoom(reviewId)).emit("newComment", populatedComment);
+    void notifyProjectMembers({ projectId: project._id, sender: req.user._id, type: "comment", message: `${req.user.name} commented on ${review.title}`, link: `/reviews/${review._id}` }).catch((error) => console.error("Comment notification failed:", error.message));
 
     res.status(201).json(comment);
 

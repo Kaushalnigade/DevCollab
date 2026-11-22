@@ -6,9 +6,10 @@ import {
   Plus, Search, Users, X,
 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
+import { io } from "socket.io-client";
 import PageTransition from "../components/PageTransition";
 import { useAuth } from "../hooks/useAuth";
-import api from "../services/api";
+import api, { SOCKET_URL } from "../services/api";
 
 const navigation = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
@@ -29,6 +30,7 @@ function MainLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [direction, setDirection] = useState(() => localStorage.getItem("dc-direction") || "graphite");
   const [user, setUser] = useState(null);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -42,10 +44,12 @@ function MainLayout() {
   }, [direction]);
 
   useEffect(() => {
-    if (!isAuthenticated) { setUser(null); return; }
+    if (!isAuthenticated) { setUser(null); return undefined; }
     let cancelled = false;
+    const onProfileUpdated = (event) => setUser(event.detail);
+    window.addEventListener("devcollab:profile-updated", onProfileUpdated);
     api.get("/auth/me").then(({ data }) => { if (!cancelled) setUser(data); }).catch(() => { if (!cancelled) setUser(null); });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; window.removeEventListener("devcollab:profile-updated", onProfileUpdated); };
   }, [isAuthenticated, token]);
 
   const initials = (user?.name || user?.email || "DC").split(/[\s@]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
@@ -65,58 +69,36 @@ function MainLayout() {
   }, []);
 
   useEffect(() => {
-    const term = query.trim().toLowerCase();
+    const term = query.trim();
     if (term.length < 2 || !isAuthenticated) {
-      setSearchResults([]);
-      setSearchError("");
-      setSearchLoading(false);
-      return;
+      setSearchResults([]); setSearchError(""); setSearchLoading(false); return undefined;
     }
     let cancelled = false;
     const timer = setTimeout(async () => {
-      setSearchLoading(true);
-      setSearchError("");
+      setSearchLoading(true); setSearchError("");
       try {
-        const [teamResponse, projectResponse] = await Promise.all([api.get("/teams"), api.get("/projects")]);
-        const teams = teamResponse.data || [];
-        const projects = projectResponse.data || [];
-        const [reviewGroups, fileGroups] = await Promise.all([
-          Promise.all(projects.map((project) => api.get(`/reviews/project/${project._id}`).then((response) => ({ project, rows: response.data || [] })))),
-          Promise.all(projects.map((project) => api.get(`/files/project/${project._id}`).then((response) => ({ project, rows: response.data.files || [] })))),
-        ]);
-        const fileReviewMap = new Map();
-        const historyGroups = await Promise.all(reviewGroups.flatMap(({ rows }) => rows.map(async (review) => {
-          try {
-            const response = await api.get(`/ai/history/${review._id}`);
-            return (response.data.history || []).map((entry) => ({ reviewId: review._id, fileId: entry.file?._id }));
-          } catch { return []; }
-        })));
-        historyGroups.flat().forEach((entry) => { if (entry.fileId) fileReviewMap.set(String(entry.fileId), entry.reviewId); });
-        const matches = [];
-        teams.forEach((team) => {
-          if ((team.name || "").toLowerCase().includes(term)) matches.push({ kind: "Team", title: team.name, subtitle: "Team workspace", path: `/teams/${team._id}` });
-          [...(team.members || []), ...(team.createdBy ? [team.createdBy] : [])].forEach((member) => {
-            if (`${member.name || ""} ${member.email || ""}`.toLowerCase().includes(term)) matches.push({ kind: "Person", title: member.name || member.email, subtitle: `${member.email || "Team member"} · ${team.name}`, path: `/teams/${team._id}` });
-          });
-        });
-        projects.forEach((project) => {
-          if (`${project.name || ""} ${project.description || ""}`.toLowerCase().includes(term)) matches.push({ kind: "Project", title: project.name, subtitle: `Project · ${project.team?.name || "Team"}`, path: project.team?._id ? `/teams/${project.team._id}` : "/teams" });
-        });
-        reviewGroups.forEach(({ project, rows }) => rows.forEach((review) => {
-          if (`${review.title || ""} ${review.description || ""}`.toLowerCase().includes(term)) matches.push({ kind: "Review", title: review.title || "Untitled review", subtitle: `${project.name} · ${review.status || "Open"}`, path: `/reviews/${review._id}` });
-        }));
-        fileGroups.forEach(({ project, rows }) => rows.forEach((file) => {
-          if (`${file.originalName || ""} ${file.fileName || ""}`.toLowerCase().includes(term)) matches.push({ kind: "File", title: file.originalName || file.fileName, subtitle: `Uploaded file · ${project.name}`, path: fileReviewMap.get(String(file._id)) ? `/reviews/${fileReviewMap.get(String(file._id))}` : (project.team?._id ? `/teams/${project.team._id}` : "/reviews") });
-        }));
-        if (!cancelled) setSearchResults(matches.slice(0, 12));
+        const response = await api.get("/search", { params: { q: term } });
+        if (!cancelled) setSearchResults(response.data || []);
       } catch (err) {
         if (!cancelled) setSearchError(err.response?.data?.message || "Search could not load workspace results.");
-      } finally {
-        if (!cancelled) setSearchLoading(false);
-      }
+      } finally { if (!cancelled) setSearchLoading(false); }
     }, 250);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [query, isAuthenticated, token]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !token) { setUnreadCount(0); return undefined; }
+    let cancelled = false;
+    api.get("/notifications").then(({ data }) => {
+      if (!cancelled) setUnreadCount((data || []).filter((item) => !item.isRead).length);
+    }).catch(() => {});
+    const socket = io(SOCKET_URL, { auth: { token } });
+    const onNotification = () => setUnreadCount((count) => count + 1);
+    const refreshCount = () => api.get("/notifications").then(({ data }) => setUnreadCount((data || []).filter((item) => !item.isRead).length)).catch(() => {});
+    socket.on("newNotification", onNotification);
+    window.addEventListener("devcollab:notifications-changed", refreshCount);
+    return () => { cancelled = true; socket.off("newNotification", onNotification); window.removeEventListener("devcollab:notifications-changed", refreshCount); socket.disconnect(); };
+  }, [isAuthenticated, token]);
   const handleLogout = () => {
     setMobileOpen(false);
     logout();
@@ -171,7 +153,7 @@ function MainLayout() {
           </div>
           <div className="ml-auto flex items-center gap-2">
             <div className="hidden items-center rounded-md border border-border bg-surface p-0.5 sm:flex" aria-label="Visual direction">{directions.map((item) => <button key={item} type="button" aria-pressed={direction === item} onClick={() => setDirection(item)} className={`rounded px-2 py-1 text-xs font-medium capitalize ${direction === item ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{item}</button>)}</div>
-            <Link to="/notifications" aria-label="Notifications" className="rounded-md p-2 hover:bg-accent"><Bell className="size-4" /></Link>
+            <Link to="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative rounded-md p-2 hover:bg-accent"><Bell className="size-4" />{unreadCount > 0 && <span className="absolute -right-0.5 -top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>
             <Link to="/profile" aria-label={user?.name ? `Profile: ${user.name}` : "Profile"} title={user?.name || "Profile"} className="flex size-10 items-center justify-center rounded-full border border-border bg-secondary text-sm font-semibold text-secondary-foreground hover:ring-2 hover:ring-ring">{initials}</Link>
           </div>
         </header>

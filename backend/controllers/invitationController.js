@@ -1,6 +1,7 @@
 const Invitation = require("../models/Invitation");
 const Team = require("../models/Team");
 const User = require("../models/User");
+const { notifyUser } = require("../utils/notifications");
 
 const sendInvitation = async (req, res) => {
   try {
@@ -51,6 +52,8 @@ const sendInvitation = async (req, res) => {
       sender: req.user._id,
       receiver: receiver._id,
     });
+
+    void notifyUser({ recipient: receiver._id, sender: req.user._id, type: "invitation", message: `You were invited to join ${team.name}`, link: "/invitations" }).catch((error) => console.error("Invitation notification failed:", error.message));
 
     res.status(201).json({
       message: "Invitation sent successfully",
@@ -107,6 +110,7 @@ const acceptInvitation = async (req, res) => {
     invitation.status = "accepted";
 
     await invitation.save();
+    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} accepted the invitation to ${team.name}`, link: `/teams/${team._id}` }).catch((error) => console.error("Invitation response notification failed:", error.message));
 
     res.status(200).json({
       message: "Invitation accepted successfully",
@@ -148,6 +152,8 @@ const rejectInvitation = async (req, res) => {
     invitation.status = "rejected";
 
     await invitation.save();
+    const team = await Team.findById(invitation.team).select("name");
+    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} declined your invitation${team ? ` to ${team.name}` : ""}`, link: "/invitations" }).catch((error) => console.error("Invitation response notification failed:", error.message));
 
     res.status(200).json({
       message: "Invitation rejected successfully",

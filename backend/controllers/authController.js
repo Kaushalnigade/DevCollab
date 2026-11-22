@@ -135,8 +135,50 @@ const getMe = async (req, res) => {
   res.status(200).json(req.user);
 };
 
+
+const updateMe = async (req, res) => {
+  try {
+    const { name, email, college, github, linkedin, skills } = req.body;
+
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim()) return res.status(400).json({ message: "Name is required" });
+      req.user.name = name.trim();
+    }
+    if (email !== undefined) {
+      if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return res.status(400).json({ message: "Please enter a valid email address" });
+      }
+      const normalizedEmail = email.trim().toLowerCase();
+      const existing = await User.findOne({ email: normalizedEmail, _id: { $ne: req.user._id } }).select("_id");
+      if (existing) return res.status(409).json({ message: "That email is already in use" });
+      req.user.email = normalizedEmail;
+    }
+    for (const field of ["college", "github", "linkedin"]) {
+      if (req.body[field] !== undefined) {
+        if (typeof req.body[field] !== "string") return res.status(400).json({ message: `${field} must be text` });
+        req.user[field] = req.body[field].trim().slice(0, 300);
+      }
+    }
+    if (skills !== undefined) {
+      if (!Array.isArray(skills) || skills.some((skill) => typeof skill !== "string")) {
+        return res.status(400).json({ message: "Skills must be a list of text values" });
+      }
+      req.user.skills = [...new Set(skills.map((skill) => skill.trim()).filter(Boolean))].slice(0, 30);
+    }
+
+    await req.user.save();
+    const safeUser = req.user.toObject();
+    delete safeUser.password;
+    return res.status(200).json(safeUser);
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ message: "That email is already in use" });
+    return res.status(500).json({ message: "Could not update your profile" });
+  }
+};
+
 module.exports = {
   registerUser,
   loginUser,
   getMe,
+  updateMe,
 };

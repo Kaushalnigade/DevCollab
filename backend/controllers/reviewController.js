@@ -10,10 +10,11 @@ const ReviewActivity = require("../models/ReviewActivity");
 const { isProjectMember } = require("../utils/projectAccess");
 const { resolveProjectTeamId } = require("../utils/projectTeams");
 const { reviewRoom } = require("../utils/socketRooms");
+const { notifyProjectMembers } = require("../utils/notifications");
 
 const createReview = async (req, res) => {
   try {
-    const { title, description, projectId, teamId } = req.body;
+    const { title, description, projectId, teamId, clientRequestId } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(projectId)) {
       return res.status(400).json({ message: "Invalid project ID" });
@@ -30,6 +31,16 @@ const createReview = async (req, res) => {
       return res.status(403).json({ message: "You are not a member of this project" });
     }
 
+    if (clientRequestId !== undefined) {
+      if (typeof clientRequestId !== "string" || clientRequestId.length > 200) return res.status(400).json({ message: "Invalid request key" });
+      const existingReview = await Review.findOne({ clientRequestId });
+      if (existingReview) {
+        if (existingReview.project.toString() !== projectId || existingReview.createdBy.toString() !== req.user._id.toString()) return res.status(409).json({ message: "This review request key was already used" });
+        await existingReview.populate("team", "name");
+        return res.status(200).json(existingReview);
+      }
+    }
+
     const teamSelection = resolveProjectTeamId(project, teamId);
     if (teamSelection.error) return res.status(400).json({ message: teamSelection.error });
 
@@ -39,6 +50,7 @@ const createReview = async (req, res) => {
       project: projectId,
       team: teamSelection.teamId,
       createdBy: req.user._id,
+      clientRequestId: clientRequestId || undefined,
     });
 
     await ReviewActivity.create({
@@ -48,6 +60,7 @@ const createReview = async (req, res) => {
     });
 
     await review.populate("team", "name");
+    void notifyProjectMembers({ projectId: project._id, sender: req.user._id, type: "review", message: `${req.user.name} created a review: ${review.title}`, link: `/reviews/${review._id}` }).catch((error) => console.error("Review notification failed:", error.message));
     res.status(201).json(review);
 
   } catch (error) {
@@ -195,10 +208,8 @@ const updateReviewStatus = async (req, res) => {
       .populate("project", "name description")
       .populate("team", "name");
 
-    io.to(reviewRoom(review._id)).emit(
-      "reviewStatusUpdated",
-      populatedReview
-    );
+    io.to(reviewRoom(review._id)).emit("reviewStatusUpdated", populatedReview);
+    void notifyProjectMembers({ projectId: project._id, sender: req.user._id, type: "review_status", message: `${req.user.name} changed ${review.title} to ${status}`, link: `/reviews/${review._id}` }).catch((error) => console.error("Status notification failed:", error.message));
 
     res.status(200).json(populatedReview);
 

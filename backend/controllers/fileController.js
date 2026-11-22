@@ -45,8 +45,22 @@ const uploadFile = async (req, res) => {
       return res.status(400).json({ message: "No file uploaded" });
     }
 
+    const clientUploadId = typeof req.body.clientUploadId === "string" ? req.body.clientUploadId.trim() : "";
+    if (clientUploadId.length > 300) { await discardTemporaryUpload(req); return res.status(400).json({ message: "Invalid upload key" }); }
+    if (clientUploadId) {
+      const existingFile = await File.findOne({ clientUploadId });
+      if (existingFile) {
+        await discardTemporaryUpload(req);
+        if (existingFile.project.toString() !== projectId || existingFile.uploadedBy.toString() !== req.user._id.toString() || existingFile.team?.toString() !== teamSelection.teamId) return res.status(409).json({ message: "This upload key was already used" });
+        const safeExistingFile = existingFile.toObject();
+        delete safeExistingFile.fileUrl;
+        return res.status(200).json({ message: "File was already uploaded", file: safeExistingFile });
+      }
+    }
+
     // Save file details in MongoDB
     const file = await File.create({
+      clientUploadId: clientUploadId || undefined,
       project: projectId,
       team: teamSelection.teamId,
       uploadedBy: req.user._id,
@@ -61,6 +75,7 @@ const uploadFile = async (req, res) => {
     const io = getIO();
 
     const populatedFile = await File.findById(file._id)
+      .select("-fileUrl")
       .populate("uploadedBy", "name email")
       .populate("team", "name");
 
@@ -102,6 +117,7 @@ const getProjectFiles = async (req, res) => {
     const files = await File.find({
       project: projectId,
     })
+      .select("-fileUrl -clientUploadId")
       .populate("uploadedBy", "name email")
       .populate("team", "name")
       .sort({
@@ -163,11 +179,7 @@ const deleteFile = async (req, res) => {
       return res.status(403).json({ message: "You are not a member of this project" });
     }
 
-    const fs = require("fs");
-
-    if (fs.existsSync(file.fileUrl)) {
-      fs.unlinkSync(file.fileUrl);
-    }
+    try { await fs.promises.unlink(file.fileUrl); } catch (error) { if (error.code !== "ENOENT") throw error; }
 
     await File.findByIdAndDelete(fileId);
 

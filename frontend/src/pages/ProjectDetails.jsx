@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   CalendarDays,
+  Download,
   FileCode2,
   FolderKanban,
   GitPullRequest,
@@ -35,6 +36,7 @@ export default function ProjectDetails() {
   const [error, setError] = useState("");
   const [assignmentError, setAssignmentError] = useState("");
   const [notice, setNotice] = useState("");
+  const [fileError, setFileError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -86,6 +88,18 @@ export default function ProjectDetails() {
     }
   };
 
+  const downloadFile = async (file) => {
+    setFileError("");
+    try {
+      const response = await api.get(`/files/download/${file._id}`, { responseType: "blob" });
+      const url = URL.createObjectURL(response.data);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = file.originalName || file.fileName;
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+    } catch (err) { setFileError(err.response?.data?.message || "Could not download this file."); }
+  };
+
   const removeTeam = async (team) => {
     const id = teamId(team);
     if (assignedTeams.length <= 1 || !memberTeamIds.has(id)) return;
@@ -119,7 +133,7 @@ export default function ProjectDetails() {
 
     <div className="grid gap-5 xl:grid-cols-2">
       <section className="card-surface overflow-hidden"><header className="flex items-center justify-between border-b border-border px-4 py-3"><div><h2 className="inline-flex items-center gap-2 text-sm font-semibold"><GitPullRequest className="size-4 text-primary" /> Reviews</h2><p className="text-xs text-muted-foreground">{reviews.length} {reviews.length === 1 ? "review" : "reviews"}</p></div><Link to="/reviews" className="text-xs font-medium text-primary hover:underline">All reviews</Link></header>{reviews.length ? <ul className="divide-y divide-border">{reviews.map((review) => <li key={review._id}><Link to={`/reviews/${review._id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{review.title || "Untitled review"}</p><p className="mt-1 text-xs text-muted-foreground">{dateLabel(review.updatedAt || review.createdAt)} · {review.aiReview?.issues?.length || 0} findings</p></div><span className={`rounded-full px-2.5 py-1 text-xs ${statusTone[review.status] || "bg-muted text-muted-foreground"}`}>{review.status || "Open"}</span></Link></li>)}</ul> : <div className="p-8 text-center"><GitPullRequest className="mx-auto size-6 text-muted-foreground" /><p className="mt-2 text-sm font-medium">No reviews yet</p><p className="mt-1 text-xs text-muted-foreground">Start a review with files from this project.</p><Link to="/reviews/upload" className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary">Upload files <UploadCloud className="size-4" /></Link></div>}</section>
-      <section className="card-surface overflow-hidden"><header className="flex items-center justify-between border-b border-border px-4 py-3"><div><h2 className="inline-flex items-center gap-2 text-sm font-semibold"><FileCode2 className="size-4 text-primary" /> Source files</h2><p className="text-xs text-muted-foreground">{files.length} {files.length === 1 ? "file" : "files"} in this project</p></div><FolderKanban className="size-4 text-muted-foreground" /></header>{files.length ? <ul className="divide-y divide-border">{files.map((file) => <li key={file._id} className="flex items-center gap-3 px-4 py-3"><FileCode2 className="size-4 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{file.originalName || file.fileName}</p><p className="mt-1 text-xs text-muted-foreground">Uploaded by {file.uploadedBy?.name || "team member"} · {dateLabel(file.createdAt)}</p></div><span className="shrink-0 text-xs text-muted-foreground">{sizeLabel(file.fileSize)}</span></li>)}</ul> : <div className="p-8 text-center"><FileCode2 className="mx-auto size-6 text-muted-foreground" /><p className="mt-2 text-sm font-medium">No source files yet</p><p className="mt-1 text-xs text-muted-foreground">Upload files when you start a review.</p><Link to="/reviews/upload" className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary">Upload files <UploadCloud className="size-4" /></Link></div>}</section>
+      <section className="card-surface overflow-hidden"><header className="flex items-center justify-between border-b border-border px-4 py-3"><div><h2 className="inline-flex items-center gap-2 text-sm font-semibold"><FileCode2 className="size-4 text-primary" /> Source files</h2><p className="text-xs text-muted-foreground">{files.length} {files.length === 1 ? "file" : "files"} in this project</p></div><FolderKanban className="size-4 text-muted-foreground" /></header>{fileError && <p role="alert" className="border-b border-border px-4 py-2 text-xs text-danger">{fileError}</p>}{files.length ? <ul className="divide-y divide-border">{files.map((file) => <li key={file._id} className="flex items-center gap-3 px-4 py-3"><FileCode2 className="size-4 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{file.originalName || file.fileName}</p><p className="mt-1 text-xs text-muted-foreground">Uploaded by {file.uploadedBy?.name || "team member"} · {dateLabel(file.createdAt)}</p></div><span className="shrink-0 text-xs text-muted-foreground">{sizeLabel(file.fileSize)}</span><button type="button" onClick={() => downloadFile(file)} aria-label={`Download ${file.originalName || file.fileName}`} title="Download source file" className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-primary"><Download className="size-4"/></button></li>)}</ul> : <div className="p-8 text-center"><FileCode2 className="mx-auto size-6 text-muted-foreground" /><p className="mt-2 text-sm font-medium">No source files yet</p><p className="mt-1 text-xs text-muted-foreground">Upload files when you start a review.</p><Link to="/reviews/upload" className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary">Upload files <UploadCloud className="size-4" /></Link></div>}</section>
     </div>
   </div>;
 }
