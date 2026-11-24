@@ -89,12 +89,12 @@ function MainLayout() {
   useEffect(() => {
     if (!isAuthenticated || !token) { setUnreadCount(0); return undefined; }
     let cancelled = false;
-    api.get("/notifications").then(({ data }) => {
-      if (!cancelled) setUnreadCount((data || []).filter((item) => !item.isRead).length);
+    api.get("/notifications", { params: { limit: 1 } }).then(({ data }) => {
+      if (!cancelled) setUnreadCount(data.unreadCount || 0);
     }).catch(() => {});
     const socket = io(SOCKET_URL, { auth: { token } });
     const onNotification = () => setUnreadCount((count) => count + 1);
-    const refreshCount = () => api.get("/notifications").then(({ data }) => setUnreadCount((data || []).filter((item) => !item.isRead).length)).catch(() => {});
+    const refreshCount = () => api.get("/notifications", { params: { limit: 1 } }).then(({ data }) => setUnreadCount(data.unreadCount || 0)).catch(() => {});
     socket.on("newNotification", onNotification);
     window.addEventListener("devcollab:notifications-changed", refreshCount);
     return () => { cancelled = true; socket.off("newNotification", onNotification); window.removeEventListener("devcollab:notifications-changed", refreshCount); socket.disconnect(); };

@@ -3,11 +3,35 @@ const Notification = require("../models/Notification");
 
 const getMyNotifications = async (req, res) => {
   try {
-    const notifications = await Notification.find({ recipient: req.user._id })
-      .populate("sender", "name email")
-      .sort({ createdAt: -1 })
-      .limit(100);
-    return res.status(200).json(notifications);
+    const requestedPage = Number.parseInt(req.query.page, 10);
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 1000000) : 1;
+    const limit = Number.isFinite(requestedLimit) && requestedLimit > 0 ? Math.min(requestedLimit, 50) : 25;
+    const requestedFilter = req.query.filter;
+    const filter = ["all", "unread", "read"].includes(requestedFilter) ? requestedFilter : "all";
+    const baseQuery = { recipient: req.user._id };
+    const listQuery = { ...baseQuery };
+    if (filter === "unread") listQuery.isRead = false;
+    if (filter === "read") listQuery.isRead = true;
+
+    const [notifications, total, unreadCount] = await Promise.all([
+      Notification.find(listQuery)
+        .populate("sender", "name email")
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Notification.countDocuments(listQuery),
+      Notification.countDocuments({ ...baseQuery, isRead: false }),
+    ]);
+
+    return res.status(200).json({
+      notifications,
+      page,
+      limit,
+      total,
+      pages: Math.max(1, Math.ceil(total / limit)),
+      unreadCount,
+    });
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }

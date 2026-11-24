@@ -28,7 +28,7 @@ export default function Dashboard() {
       const [teamRes, projectRes, notificationRes] = await Promise.all([api.get("/teams"), api.get("/projects"), api.get("/notifications")]);
       const projectRows = projectRes.data || [];
       const reviewRows = (await Promise.all(projectRows.map((project) => api.get(`/reviews/project/${project._id}`)))).flatMap((response) => response.data || []);
-      setTeams(teamRes.data || []); setProjects(projectRows); setNotifications(notificationRes.data || []); setReviews(reviewRows);
+      setTeams(teamRes.data || []); setProjects(projectRows); setNotifications(notificationRes.data.notifications || []); setReviews(reviewRows);
     } catch (err) { setError(err.response?.data?.message || "Unable to load dashboard data."); }
     finally { setLoading(false); }
   };
