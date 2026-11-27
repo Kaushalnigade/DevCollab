@@ -101,7 +101,7 @@ const reviewFileWithAI = async (req, res) => {
         });
 
         const io = getIO();
-        void notifyProjectMembers({ projectId: review.project, sender: req.user._id, type: "ai_review", message: `AI review completed for ${file.originalName}`, link: `/reviews/${review._id}`, includeSender: true }).catch((error) => console.error("AI review notification failed:", error.message));
+        void notifyProjectMembers({ projectId: review.project, sender: req.user._id, type: "ai_review", message: `AI review completed for ${file.originalName}`, link: `/reviews/${review._id}#file-${file._id}`, includeSender: true }).catch((error) => console.error("AI review notification failed:", error.message));
 
         // Send AI review result to everyone in the review room
         io.to(reviewRoom(review._id)).emit(

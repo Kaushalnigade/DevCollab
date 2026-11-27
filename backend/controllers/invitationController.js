@@ -53,7 +53,7 @@ const sendInvitation = async (req, res) => {
       receiver: receiver._id,
     });
 
-    void notifyUser({ recipient: receiver._id, sender: req.user._id, type: "invitation", message: `You were invited to join ${team.name}`, link: "/invitations" }).catch((error) => console.error("Invitation notification failed:", error.message));
+    void notifyUser({ recipient: receiver._id, sender: req.user._id, type: "invitation", message: `You were invited to join ${team.name}`, link: `/invitations?invitationId=${invitation._id}` }).catch((error) => console.error("Invitation notification failed:", error.message));
 
     res.status(201).json({
       message: "Invitation sent successfully",
@@ -153,7 +153,7 @@ const rejectInvitation = async (req, res) => {
 
     await invitation.save();
     const team = await Team.findById(invitation.team).select("name");
-    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} declined your invitation${team ? ` to ${team.name}` : ""}`, link: "/invitations" }).catch((error) => console.error("Invitation response notification failed:", error.message));
+    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} declined your invitation${team ? ` to ${team.name}` : ""}`, link: team ? `/teams/${team._id}` : "/teams" }).catch((error) => console.error("Invitation response notification failed:", error.message));
 
     res.status(200).json({
       message: "Invitation rejected successfully",

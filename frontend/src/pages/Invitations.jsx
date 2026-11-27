@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import api from "../services/api";
 import {
   Check,
@@ -12,6 +13,8 @@ import {
 } from "lucide-react";
 
 function Invitations() {
+  const [searchParams] = useSearchParams();
+  const targetInvitationId = searchParams.get("invitationId");
   const [invitations, setInvitations] = useState([]);
   const [teams, setTeams] = useState([]);
 
@@ -44,6 +47,16 @@ function Invitations() {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (loading || !targetInvitationId || !invitations.some((item) => item._id === targetInvitationId)) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(`invitation-${targetInvitationId}`);
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [loading, invitations, targetInvitationId]);
 
   const fetchTeams = useCallback(async () => {
     try {
@@ -405,7 +418,9 @@ function Invitations() {
                 return (
                   <article
                     key={invitation._id}
-                    className="flex flex-col justify-between gap-4 px-4 py-5 transition-colors hover:bg-[#FCFBF9] sm:flex-row sm:items-center sm:px-5"
+                    id={`invitation-${invitation._id}`}
+                    tabIndex={-1}
+                    className={`flex scroll-mt-24 flex-col justify-between gap-4 px-4 py-5 outline-none transition-colors hover:bg-[#FCFBF9] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007F79] sm:flex-row sm:items-center sm:px-5 ${targetInvitationId === invitation._id ? "bg-[#E6F4F2]" : ""}`}
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#B7E4DE] bg-[#E6F4F2] text-sm font-bold text-[#00534F]">
