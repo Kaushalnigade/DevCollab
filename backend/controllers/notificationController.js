@@ -1,5 +1,136 @@
 const mongoose = require("mongoose");
 const Notification = require("../models/Notification");
+const AIReviewHistory = require("../models/AIReviewHistory");
+const Invitation = require("../models/Invitation");
+const Review = require("../models/Review");
+const Comment = require("../models/Comment");
+
+const backfillLegacyTargets = async (notifications, recipientId) => {
+  const pendingUpdates = [];
+  const idOf = (value) => String(value?._id || value || "");
+  const missingAi = notifications.filter((item) =>
+    (!item.link || item.link === "/reviews") && item.type === "ai_review" &&
+    item.message?.startsWith("AI review completed for ") && item.sender
+  );
+
+  const legacyReviewItems = notifications.filter((item) =>
+    (!item.link || item.link === "/reviews") && ["review", "review_status", "comment"].includes(item.type)
+  );
+  for (const notification of legacyReviewItems) {
+    if (!notification.sender || !notification.createdAt) continue;
+    const toleranceMs = 10 * 60 * 1000;
+    const timestamp = new Date(notification.createdAt).getTime();
+    const range = { $gte: new Date(timestamp - toleranceMs), $lte: new Date(timestamp + toleranceMs) };
+    let link = "";
+
+    if (notification.type === "comment") {
+      const title = notification.message?.match(/ commented on (.+)$/i)?.[1]?.trim();
+      if (!title) continue;
+      const comments = await Comment.find({ createdBy: notification.sender._id || notification.sender, createdAt: range })
+        .select("review createdAt")
+        .populate("review", "title")
+        .limit(20)
+        .lean();
+      const matches = comments.filter((comment) => comment.review?.title === title);
+      if (matches.length === 1) link = `/reviews/${matches[0].review._id}#comment-${matches[0]._id}`;
+    } else if (notification.type === "review") {
+      const title = notification.message?.match(/ created a review: (.+)$/i)?.[1]?.trim();
+      if (!title) continue;
+      const matches = await Review.find({ createdBy: notification.sender._id || notification.sender, title, createdAt: range })
+        .select("_id")
+        .limit(2)
+        .lean();
+      if (matches.length === 1) link = `/reviews/${matches[0]._id}`;
+    } else {
+      const senderName = notification.sender?.name;
+      if (!senderName || !notification.message?.startsWith(`${senderName} changed `)) continue;
+      const details = notification.message?.match(/ changed (.+) to (.+)$/i);
+      const title = details?.[1]?.trim();
+      const status = details?.[2]?.trim();
+      if (!title || !status) continue;
+      const matches = await Review.find({ updatedAt: range, title, status })
+        .select("_id")
+        .limit(2)
+        .lean();
+      if (matches.length === 1) link = `/reviews/${matches[0]._id}`;
+    }
+
+    if (link) {
+      notification.link = link;
+      pendingUpdates.push({ notification, link });
+    }
+  }
+
+  if (missingAi.length) {
+    const toleranceMs = 10 * 60 * 1000;
+    const windows = missingAi.filter((item) => item.createdAt).map((item) => {
+      const timestamp = new Date(item.createdAt).getTime();
+      return { createdAt: { $gte: new Date(timestamp - toleranceMs), $lte: new Date(timestamp + toleranceMs) } };
+    });
+    if (windows.length) {
+      const histories = await AIReviewHistory.find({ reviewedBy: { $in: [...new Set(missingAi.map((item) => idOf(item.sender)))] }, $or: windows })
+        .select("review file reviewedBy createdAt")
+        .populate("file", "originalName")
+        .limit(500)
+        .lean();
+
+      for (const notification of missingAi) {
+        const fileName = notification.message.slice("AI review completed for ".length).trim();
+        const notificationTime = new Date(notification.createdAt).getTime();
+        const matches = histories
+          .filter((history) => idOf(history.reviewedBy) === idOf(notification.sender) && history.file?.originalName === fileName)
+          .map((history) => ({ history, distance: Math.abs(new Date(history.createdAt).getTime() - notificationTime) }))
+          .filter(({ distance }) => distance <= toleranceMs)
+          .sort((a, b) => a.distance - b.distance);
+        const closestMatchIsUnique = matches.length === 1 || matches[0]?.distance < matches[1]?.distance;
+        const match = closestMatchIsUnique ? matches[0]?.history : null;
+        if (!match?.review || !match?.file?._id) continue;
+
+        notification.link = `/reviews/${match.review}#file-${match.file._id}`;
+        pendingUpdates.push({ notification, link: notification.link });
+      }
+    }
+  }
+
+  const legacyInvitations = notifications.filter((item) =>
+    item.type === "invitation" && (!item.link || item.link === "/invitations" || item.link === "/teams" || item.link.startsWith("/teams/"))
+  );
+  for (const notification of legacyInvitations) {
+    const invitedMatch = notification.message?.match(/^You were invited to join (.+)$/i);
+    const responseMatch = notification.message?.match(/^(?:.+) accepted the invitation to (.+)$|^(?:.+) declined your invitation to (.+)$/i);
+    const teamName = (invitedMatch?.[1] || responseMatch?.[1] || responseMatch?.[2] || "").trim();
+    if (!teamName || !notification.createdAt) continue;
+
+    const isIncomingInvite = Boolean(invitedMatch);
+    const inviter = isIncomingInvite ? idOf(notification.sender) : idOf(notification.recipient);
+    const receiver = isIncomingInvite ? idOf(notification.recipient) : idOf(notification.sender);
+    const timeField = isIncomingInvite ? "createdAt" : "updatedAt";
+    const timestamp = new Date(notification.createdAt).getTime();
+    const toleranceMs = 10 * 60 * 1000;
+    const invitations = await Invitation.find({
+      sender: inviter,
+      receiver,
+      [timeField]: { $gte: new Date(timestamp - toleranceMs), $lte: new Date(timestamp + toleranceMs) },
+    }).populate("team", "name").limit(20).lean();
+    const matches = invitations.filter((invitation) => invitation.team?.name?.toLowerCase() === teamName.toLowerCase());
+    if (matches.length !== 1) continue;
+    const match = matches[0];
+
+    const link = `/invitations?invitationId=${match._id}`;
+
+    notification.link = link;
+    pendingUpdates.push({ notification, link });
+  }
+
+  if (pendingUpdates.length) {
+    await Notification.bulkWrite(pendingUpdates.map(({ notification, link }) => ({
+      updateOne: {
+        filter: { _id: notification._id, recipient: recipientId, $or: [{ link: "" }, { link: "/invitations" }, { link: "/reviews" }, { link: "/teams" }, { link: { $regex: "^/teams/" } }, { link: { $exists: false } }] },
+        update: { $set: { link } },
+      },
+    })), { ordered: false });
+  }
+};
 
 const getMyNotifications = async (req, res) => {
   try {
@@ -23,6 +154,8 @@ const getMyNotifications = async (req, res) => {
       Notification.countDocuments(listQuery),
       Notification.countDocuments({ ...baseQuery, isRead: false }),
     ]);
+
+    await backfillLegacyTargets(notifications, req.user._id);
 
     return res.status(200).json({
       notifications,

@@ -16,6 +16,9 @@ function Invitations() {
   const [searchParams] = useSearchParams();
   const targetInvitationId = searchParams.get("invitationId");
   const [invitations, setInvitations] = useState([]);
+  const [targetInvitation, setTargetInvitation] = useState(null);
+  const [targetInvitationLoading, setTargetInvitationLoading] = useState(false);
+  const [targetInvitationError, setTargetInvitationError] = useState("");
   const [teams, setTeams] = useState([]);
 
   const [email, setEmail] = useState("");
@@ -57,6 +60,34 @@ function Invitations() {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [loading, invitations, targetInvitationId]);
+
+  useEffect(() => {
+    if (!targetInvitationId) {
+      setTargetInvitation(null);
+      setTargetInvitationError("");
+      return undefined;
+    }
+
+    let active = true;
+    setTargetInvitationLoading(true);
+    setTargetInvitationError("");
+    api.get(`/invitations/${targetInvitationId}`)
+      .then((response) => {
+        if (active) setTargetInvitation(response.data);
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        setTargetInvitation(null);
+        setTargetInvitationError(
+          requestError.response?.data?.message || "This invitation could not be opened."
+        );
+      })
+      .finally(() => {
+        if (active) setTargetInvitationLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [targetInvitationId]);
 
   const fetchTeams = useCallback(async () => {
     try {
@@ -365,6 +396,36 @@ function Invitations() {
             Teams that want you on board.
           </p>
         </div>
+
+        {targetInvitationId && !invitations.some((item) => item._id === targetInvitationId) && (
+          <div className="mb-5 rounded-2xl border border-[#B7E4DE] bg-white p-5 shadow-sm" aria-live="polite">
+            {targetInvitationLoading ? (
+              <div className="flex items-center gap-3 text-sm text-[#756B62]">
+                <LoaderCircle size={18} className="animate-spin text-[#007F79]" />
+                Loading linked invitation...
+              </div>
+            ) : targetInvitation ? (
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wide text-[#007F79]">Linked invitation</p>
+                    <h3 className="mt-1 text-lg font-bold text-[#29231F]">{targetInvitation.team?.name || "Team invitation"}</h3>
+                  </div>
+                  <span className="rounded-full bg-[#E6F4F2] px-3 py-1 text-xs font-bold capitalize text-[#00534F]">
+                    {targetInvitation.status || "unknown"}
+                  </span>
+                </div>
+                <div className="mt-4 grid gap-3 text-sm text-[#756B62] sm:grid-cols-2">
+                  <p><span className="font-semibold text-[#29231F]">From:</span> {targetInvitation.sender?.name || targetInvitation.sender?.email || "Unknown"}</p>
+                  <p><span className="font-semibold text-[#29231F]">To:</span> {targetInvitation.receiver?.name || targetInvitation.receiver?.email || "Unknown"}</p>
+                  <p><span className="font-semibold text-[#29231F]">Created:</span> {formatDate(targetInvitation.createdAt)}</p>
+                </div>
+              </>
+            ) : (
+              <p role="status" className="text-sm text-[#756B62]">{targetInvitationError || "The linked invitation is unavailable."}</p>
+            )}
+          </div>
+        )}
 
         {loading ? (
           <div className="flex min-h-44 flex-col items-center justify-center rounded-2xl border border-[#E5D9CB] bg-white">

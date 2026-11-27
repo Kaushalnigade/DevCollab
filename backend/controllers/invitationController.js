@@ -1,4 +1,5 @@
 const Invitation = require("../models/Invitation");
+const mongoose = require("mongoose");
 const Team = require("../models/Team");
 const User = require("../models/User");
 const { notifyUser } = require("../utils/notifications");
@@ -110,7 +111,7 @@ const acceptInvitation = async (req, res) => {
     invitation.status = "accepted";
 
     await invitation.save();
-    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} accepted the invitation to ${team.name}`, link: `/teams/${team._id}` }).catch((error) => console.error("Invitation response notification failed:", error.message));
+    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} accepted the invitation to ${team.name}`, link: `/invitations?invitationId=${invitation._id}` }).catch((error) => console.error("Invitation response notification failed:", error.message));
 
     res.status(200).json({
       message: "Invitation accepted successfully",
@@ -153,7 +154,7 @@ const rejectInvitation = async (req, res) => {
 
     await invitation.save();
     const team = await Team.findById(invitation.team).select("name");
-    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} declined your invitation${team ? ` to ${team.name}` : ""}`, link: team ? `/teams/${team._id}` : "/teams" }).catch((error) => console.error("Invitation response notification failed:", error.message));
+    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} declined your invitation${team ? ` to ${team.name}` : ""}`, link: `/invitations?invitationId=${invitation._id}` }).catch((error) => console.error("Invitation response notification failed:", error.message));
 
     res.status(200).json({
       message: "Invitation rejected successfully",
@@ -185,9 +186,34 @@ const getPendingInvitations = async (req, res) => {
   }
 };
 
+const getInvitationById = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid invitation ID" });
+    }
+
+    const invitation = await Invitation.findOne({
+      _id: req.params.id,
+      $or: [{ sender: req.user._id }, { receiver: req.user._id }],
+    })
+      .populate("team", "name")
+      .populate("sender", "name email")
+      .populate("receiver", "name email");
+
+    if (!invitation) {
+      return res.status(404).json({ message: "Invitation not found" });
+    }
+
+    return res.status(200).json(invitation);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
 module.exports = {
   sendInvitation,
   acceptInvitation,
   rejectInvitation,
   getPendingInvitations,
+  getInvitationById,
 };
