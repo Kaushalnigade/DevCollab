@@ -132,6 +132,23 @@ const backfillLegacyTargets = async (notifications, recipientId) => {
   }
 };
 
+const removeNotificationsForDeletedReviews = async (recipientId) => {
+  const linkedNotifications = await Notification.find({
+    recipient: recipientId,
+    type: { $in: ["review", "review_status", "comment", "ai_review"] },
+    link: { $regex: "^/reviews/[a-fA-F0-9]{24}($|[?#/])" },
+  }).select("_id link").lean();
+  if (!linkedNotifications.length) return;
+
+  const targets = linkedNotifications.map((item) => ({
+    item,
+    reviewId: item.link.match(/^\/reviews\/([a-f\d]{24})(?:$|[?#/])/i)?.[1],
+  })).filter(({ reviewId }) => reviewId);
+  const existingIds = new Set((await Review.find({ _id: { $in: [...new Set(targets.map(({ reviewId }) => reviewId))] } }).distinct("_id")).map(String));
+  const staleIds = targets.filter(({ reviewId }) => !existingIds.has(reviewId.toLowerCase())).map(({ item }) => item._id);
+  if (staleIds.length) await Notification.deleteMany({ _id: { $in: staleIds }, recipient: recipientId });
+};
+
 const getMyNotifications = async (req, res) => {
   try {
     const requestedPage = Number.parseInt(req.query.page, 10);
@@ -144,6 +161,8 @@ const getMyNotifications = async (req, res) => {
     const listQuery = { ...baseQuery };
     if (filter === "unread") listQuery.isRead = false;
     if (filter === "read") listQuery.isRead = true;
+
+    await removeNotificationsForDeletedReviews(req.user._id);
 
     const [notifications, total, unreadCount] = await Promise.all([
       Notification.find(listQuery)

@@ -3,6 +3,7 @@ const { getIO } = require("../utils/socket");
 
 const Comment = require("../models/Comment");
 const AIReviewHistory = require("../models/AIReviewHistory");
+const Notification = require("../models/Notification");
 
 const Project = require("../models/Project");
 const Review = require("../models/Review");
@@ -240,6 +241,7 @@ const deleteReview = async (req, res) => {
       Comment.deleteMany({ review: review._id }),
       AIReviewHistory.deleteMany({ review: review._id }),
       ReviewActivity.deleteMany({ review: review._id }),
+      Notification.deleteMany({ link: { $regex: `^/reviews/${review._id}(?:$|[?#/])` } }),
     ]);
     await Review.findByIdAndDelete(req.params.id);
 

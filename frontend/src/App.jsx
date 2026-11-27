@@ -11,7 +11,7 @@ import Projects from "./pages/Projects";
 import ProjectDetails from "./pages/ProjectDetails";
 import TeamDetails from "./pages/TeamDetails";
 import Invitations from "./pages/Invitations";
-import Notifications from "./pages/Notifications";
+import Notifications, { NotificationHistory } from "./pages/Notifications";
 import ReviewDetails from "./pages/ReviewDetails";
 import Analytics from "./pages/Analytics";
 import Reviews from "./pages/Reviews";
@@ -80,6 +80,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/notifications/history" element={<ProtectedRoute><NotificationHistory /></ProtectedRoute>} />
 
           <Route path="/reviews" element={<ProtectedRoute><Reviews /></ProtectedRoute>} />
           <Route path="/reviews/upload" element={<ProtectedRoute><ReviewUpload /></ProtectedRoute>} />
