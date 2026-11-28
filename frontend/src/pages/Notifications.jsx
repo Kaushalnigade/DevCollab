@@ -46,8 +46,10 @@ export default function Notifications({ mode = "recent" }) {
         setNotifications((items) => items.some((row) => row._id === item._id) ? items : [item, ...items].slice(0, pageSize));
       }
     };
+    const onNotificationStateChanged = () => { void load(); };
     socket.on("newNotification", onNotification);
-    return () => { socket.off("newNotification", onNotification); socket.disconnect(); };
+    socket.on("notificationStateChanged", onNotificationStateChanged);
+    return () => { socket.off("newNotification", onNotification); socket.off("notificationStateChanged", onNotificationStateChanged); socket.disconnect(); };
   }, [token, page, filter, pageSize]);
 
   const markRead = async (id) => { try { await api.patch(`/notifications/${id}/read`); syncBadge(); await load(); } catch (err) { setError(err.response?.data?.message || "Failed to mark notification as read"); } };

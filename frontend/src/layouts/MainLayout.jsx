@@ -94,10 +94,14 @@ function MainLayout() {
     }).catch(() => {});
     const socket = io(SOCKET_URL, { auth: { token } });
     const onNotification = () => setUnreadCount((count) => count + 1);
+    const onNotificationStateChanged = ({ unreadCount: nextUnreadCount } = {}) => {
+      if (Number.isFinite(nextUnreadCount)) setUnreadCount(nextUnreadCount);
+    };
     const refreshCount = () => api.get("/notifications", { params: { limit: 1 } }).then(({ data }) => setUnreadCount(data.unreadCount || 0)).catch(() => {});
     socket.on("newNotification", onNotification);
+    socket.on("notificationStateChanged", onNotificationStateChanged);
     window.addEventListener("devcollab:notifications-changed", refreshCount);
-    return () => { cancelled = true; socket.off("newNotification", onNotification); window.removeEventListener("devcollab:notifications-changed", refreshCount); socket.disconnect(); };
+    return () => { cancelled = true; socket.off("newNotification", onNotification); socket.off("notificationStateChanged", onNotificationStateChanged); window.removeEventListener("devcollab:notifications-changed", refreshCount); socket.disconnect(); };
   }, [isAuthenticated, token]);
   const handleLogout = () => {
     setMobileOpen(false);

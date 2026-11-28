@@ -4,6 +4,14 @@ const AIReviewHistory = require("../models/AIReviewHistory");
 const Invitation = require("../models/Invitation");
 const Review = require("../models/Review");
 const Comment = require("../models/Comment");
+const { getIO } = require("../utils/socket");
+const { userRoom } = require("../utils/socketRooms");
+
+const emitNotificationState = async (userId, event) => {
+  const unreadCount = await Notification.countDocuments({ recipient: userId, isRead: false });
+  getIO().to(userRoom(userId)).emit("notificationStateChanged", { ...event, unreadCount });
+  return unreadCount;
+};
 
 const backfillLegacyTargets = async (notifications, recipientId) => {
   const pendingUpdates = [];
@@ -200,7 +208,11 @@ const markNotificationAsRead = async (req, res) => {
       { new: true }
     );
     if (!notification) return res.status(404).json({ message: "Notification not found" });
-    return res.status(200).json({ message: "Notification marked as read", notification });
+    const unreadCount = await emitNotificationState(req.user._id, {
+      action: "read",
+      notificationId: notification._id,
+    });
+    return res.status(200).json({ message: "Notification marked as read", notification, unreadCount });
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
@@ -212,7 +224,8 @@ const markAllNotificationsAsRead = async (req, res) => {
       { recipient: req.user._id, isRead: false },
       { $set: { isRead: true } }
     );
-    return res.status(200).json({ message: "All notifications marked as read" });
+    const unreadCount = await emitNotificationState(req.user._id, { action: "read-all" });
+    return res.status(200).json({ message: "All notifications marked as read", unreadCount });
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
@@ -228,7 +241,11 @@ const deleteNotification = async (req, res) => {
       recipient: req.user._id,
     });
     if (!notification) return res.status(404).json({ message: "Notification not found" });
-    return res.status(200).json({ message: "Notification deleted successfully" });
+    const unreadCount = await emitNotificationState(req.user._id, {
+      action: "deleted",
+      notificationId: notification._id,
+    });
+    return res.status(200).json({ message: "Notification deleted successfully", unreadCount });
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
