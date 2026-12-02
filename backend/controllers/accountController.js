@@ -5,7 +5,15 @@ const Team = require("../models/Team");
 const Project = require("../models/Project");
 const Invitation = require("../models/Invitation");
 const Notification = require("../models/Notification");
+const Review = require("../models/Review");
+const Comment = require("../models/Comment");
+const AIReviewHistory = require("../models/AIReviewHistory");
+const ReviewActivity = require("../models/ReviewActivity");
+const File = require("../models/File");
+const Activity = require("../models/Activity");
 const { getProjectTeamIds } = require("../utils/projectTeams");
+const fs = require("fs/promises");
+const path = require("path");
 
 class AccountDeletionError extends Error {
   constructor(status, message, details = {}) {
@@ -32,14 +40,27 @@ const deleteMyAccount = async (req, res) => {
   }
 
   const session = await mongoose.startSession();
+  let filesToRemove = [];
+  let deletedTeamCount = 0;
+  let deletedProjectCount = 0;
   try {
     await session.withTransaction(async () => {
+      filesToRemove = [];
+      deletedTeamCount = 0;
+      deletedProjectCount = 0;
       const userId = req.user._id.toString();
-      const ownedTeams = await Team.find({ createdBy: req.user._id }).session(session);
-      const ownedProjects = await Project.find({ createdBy: req.user._id }).session(session);
-      const projectTeamIds = [...new Set(ownedProjects.flatMap(getProjectTeamIds))];
+      const userTeams = await Team.find({ $or: [{ createdBy: req.user._id }, { members: req.user._id }] }).session(session);
+      const userTeamIds = userTeams.map((team) => team._id.toString());
+      const affectedProjects = await Project.find({
+        $or: [
+          { createdBy: req.user._id },
+          { teams: { $in: userTeamIds } },
+          { team: { $in: userTeamIds } },
+        ],
+      }).session(session);
+      const projectTeamIds = affectedProjects.flatMap(getProjectTeamIds);
       const relevantTeams = await Team.find({
-        _id: { $in: [...new Set([...ownedTeams.map((team) => team._id.toString()), ...projectTeamIds])] },
+        _id: { $in: [...new Set([...userTeamIds, ...projectTeamIds])] },
       }).session(session);
       const teamsById = new Map(relevantTeams.map((team) => [team._id.toString(), team]));
       const candidateIds = new Set();
@@ -51,51 +72,119 @@ const deleteMyAccount = async (req, res) => {
       }
       const activeMembers = new Set((await User.find({ _id: { $in: [...candidateIds] } }).select("_id").session(session)).map((user) => user._id.toString()));
 
+      const deletingTeamIds = new Set();
       const teamTransfers = new Map();
-      const projectTransfers = new Map();
-      const unavailable = { teams: [], projects: [] };
-
-      for (const team of ownedTeams) {
-        const replacement = team.members.find((memberId) => {
+      for (const team of userTeams) {
+        const replacement = memberIdsForTeam(team).find((memberId) => {
           const id = memberId.toString();
           return id !== userId && activeMembers.has(id);
         });
-        if (replacement) teamTransfers.set(team._id.toString(), replacement);
-        else unavailable.teams.push({ _id: team._id, name: team.name });
+        if (!replacement) deletingTeamIds.add(team._id.toString());
+        else if (team.createdBy?.toString() === userId) teamTransfers.set(team._id.toString(), replacement);
       }
 
-      for (const project of ownedProjects) {
-        const replacement = getProjectTeamIds(project)
-          .map((id) => teamsById.get(id))
-          .filter(Boolean)
-          .flatMap(memberIdsForTeam)
-          .find((memberId) => {
-            const id = memberId.toString();
-            return id !== userId && activeMembers.has(id);
-          });
-        if (replacement) projectTransfers.set(project._id.toString(), replacement);
-        else unavailable.projects.push({ _id: project._id, name: project.name });
-      }
-
-      if (unavailable.teams.length || unavailable.projects.length) {
-        throw new AccountDeletionError(409, "Account deletion is blocked because some teams or projects have no remaining active member to take ownership", {
-          ownershipTransferUnavailable: unavailable,
+      const deletingProjectIds = new Set();
+      const projectTransfers = new Map();
+      const projectTeamsToKeep = new Map();
+      for (const project of affectedProjects) {
+        const remainingTeamIds = getProjectTeamIds(project).filter((teamId) => {
+          const team = teamsById.get(teamId);
+          return team && !deletingTeamIds.has(teamId);
         });
+        const projectMembers = new Set();
+        for (const teamId of remainingTeamIds) {
+          for (const memberId of memberIdsForTeam(teamsById.get(teamId))) {
+            const id = memberId.toString();
+            if (id !== userId && activeMembers.has(id)) projectMembers.add(id);
+          }
+        }
+
+        if (!projectMembers.size) {
+          deletingProjectIds.add(project._id.toString());
+          continue;
+        }
+
+        projectTeamsToKeep.set(project._id.toString(), remainingTeamIds);
+        if (project.createdBy?.toString() === userId) {
+          const replacement = remainingTeamIds
+            .map((teamId) => teamsById.get(teamId))
+            .flatMap(memberIdsForTeam)
+            .find((memberId) => projectMembers.has(memberId.toString()));
+          projectTransfers.set(project._id.toString(), replacement);
+        }
       }
 
-      for (const team of ownedTeams) {
+      const deletingProjectObjectIds = [...deletingProjectIds].map((id) => new mongoose.Types.ObjectId(id));
+      const deletingTeamObjectIds = [...deletingTeamIds].map((id) => new mongoose.Types.ObjectId(id));
+      const projectObjectIdsToKeep = [...projectTeamsToKeep.keys()]
+        .filter((id) => !deletingProjectIds.has(id))
+        .map((id) => new mongoose.Types.ObjectId(id));
+
+      // Transfer leadership for surviving teams before removing the account.
+      for (const [teamId, replacementId] of teamTransfers) {
         await Team.updateOne(
-          { _id: team._id, createdBy: req.user._id },
-          { $set: { createdBy: teamTransfers.get(team._id.toString()) } },
+          { _id: teamId, createdBy: req.user._id },
+          { $set: { createdBy: replacementId } },
           { session }
         );
       }
-      for (const project of ownedProjects) {
-        await Project.updateOne(
-          { _id: project._id, createdBy: req.user._id },
-          { $set: { createdBy: projectTransfers.get(project._id.toString()) } },
-          { session }
-        );
+
+      // Remove empty teams from surviving projects, preserving shared projects.
+      for (const projectId of projectObjectIdsToKeep) {
+        const teamIds = projectTeamsToKeep.get(projectId.toString());
+        const project = await Project.findById(projectId).session(session);
+        if (!project || !teamIds?.length) continue;
+        project.teams = teamIds.map((teamId) => new mongoose.Types.ObjectId(teamId));
+        project.team = project.teams[0];
+        const newOwner = projectTransfers.get(project._id.toString());
+        if (newOwner) project.createdBy = newOwner;
+        await project.save({ session });
+        if (deletingTeamObjectIds.length) {
+          await Review.updateMany(
+            { project: project._id, team: { $in: deletingTeamObjectIds } },
+            { $set: { team: project.team } },
+            { session }
+          );
+          await File.updateMany(
+            { project: project._id, team: { $in: deletingTeamObjectIds } },
+            { $set: { team: project.team } },
+            { session }
+          );
+        }
+      }
+
+      if (deletingProjectObjectIds.length) {
+        const reviews = await Review.find({ project: { $in: deletingProjectObjectIds } }).select("_id").session(session);
+        const reviewIds = reviews.map((review) => review._id);
+        const projectFiles = await File.find({ project: { $in: deletingProjectObjectIds } }).select("fileUrl").session(session);
+        filesToRemove = projectFiles.map((file) => file.fileUrl).filter(Boolean);
+
+        if (reviewIds.length) {
+          const reviewIdPattern = reviewIds.map((id) => id.toString()).join("|");
+          await Notification.deleteMany({ link: { $regex: `^/reviews/(${reviewIdPattern})(?:$|[?#/])` } }, { session });
+        }
+        await Comment.deleteMany({ review: { $in: reviewIds } }, { session });
+        await AIReviewHistory.deleteMany({ $or: [{ review: { $in: reviewIds } }, { file: { $in: projectFiles.map((file) => file._id) } }] }, { session });
+        await ReviewActivity.deleteMany({ review: { $in: reviewIds } }, { session });
+        await Review.deleteMany({ _id: { $in: reviewIds } }, { session });
+        await File.deleteMany({ project: { $in: deletingProjectObjectIds } }, { session });
+        await Activity.deleteMany({ project: { $in: deletingProjectObjectIds } }, { session });
+        await Project.deleteMany({ _id: { $in: deletingProjectObjectIds } }, { session });
+        deletedProjectCount = deletingProjectObjectIds.length;
+      }
+
+      if (deletingTeamObjectIds.length) {
+        const teamInvitations = await Invitation.find({ team: { $in: deletingTeamObjectIds } }).select("_id").session(session);
+        if (teamInvitations.length) {
+          const invitationIdPattern = teamInvitations.map((invitation) => invitation._id.toString()).join("|");
+          await Notification.deleteMany({ link: { $regex: `^/invitations\\?invitationId=(${invitationIdPattern})(?:$|&)` } }, { session });
+        }
+        await Invitation.deleteMany({ team: { $in: deletingTeamObjectIds } }, { session });
+        const teamIdPattern = [...deletingTeamIds].join("|");
+        await Notification.deleteMany({ link: { $regex: `^/teams/(${teamIdPattern})(?:$|[?#/])` } }, { session });
+        await Activity.deleteMany({ team: { $in: deletingTeamObjectIds } }, { session });
+        await Team.deleteMany({ _id: { $in: deletingTeamObjectIds } }, { session });
+        deletedTeamCount = deletingTeamObjectIds.length;
       }
 
       await Team.updateMany({ members: req.user._id }, { $pull: { members: req.user._id } }, { session });
@@ -104,8 +193,24 @@ const deleteMyAccount = async (req, res) => {
       await User.deleteOne({ _id: req.user._id }, { session });
     });
 
+    const uploadsDirectory = path.resolve(__dirname, "../uploads");
+    const uploadsPrefix = `${uploadsDirectory}${path.sep}`.toLowerCase();
+    const fileCleanupFailures = [];
+    for (const fileUrl of new Set(filesToRemove)) {
+      const absolutePath = path.resolve(fileUrl);
+      if (!absolutePath.toLowerCase().startsWith(uploadsPrefix)) continue;
+      try {
+        await fs.unlink(absolutePath);
+      } catch (error) {
+        if (error.code !== "ENOENT") fileCleanupFailures.push(path.basename(absolutePath));
+      }
+    }
+
     return res.status(200).json({
-      message: "Account deleted successfully. Team and project ownership was automatically transferred to existing members.",
+      message: "Account deleted successfully. Ownership was transferred where members remain, and empty teams or projects were deleted.",
+      deletedTeams: deletedTeamCount,
+      deletedProjects: deletedProjectCount,
+      ...(fileCleanupFailures.length ? { fileCleanupWarning: "Some stored files could not be removed from disk." } : {}),
     });
   } catch (error) {
     if (error instanceof AccountDeletionError) {
