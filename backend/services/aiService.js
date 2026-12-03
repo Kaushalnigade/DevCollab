@@ -6,9 +6,20 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,
 });
 
-const readSourceCode = (fileUrl) => {
+const resolveSourcePath = (fileUrl) => {
+    if (typeof fileUrl !== "string" || !fileUrl.trim()) {
+        throw new TypeError("A valid source file path is required");
+    }
 
-    const filePath = path.join(__dirname, "..", fileUrl);
+    if (path.isAbsolute(fileUrl)) {
+        return path.normalize(fileUrl);
+    }
+
+    return path.resolve(__dirname, "..", fileUrl);
+};
+
+const readSourceCode = (fileUrl) => {
+    const filePath = resolveSourcePath(fileUrl);
 
     const code = fs.readFileSync(filePath, "utf-8");
 
@@ -277,6 +288,7 @@ const reviewLargeCode = async (code) => {
 };
 
 module.exports = {
+    resolveSourcePath,
     readSourceCode,
     testGemini,
     reviewCode,
