@@ -2,11 +2,26 @@ const Invitation = require("../models/Invitation");
 const mongoose = require("mongoose");
 const Team = require("../models/Team");
 const User = require("../models/User");
-const { notifyUser } = require("../utils/notifications");
+const notificationUtils = require("../utils/notifications");
+
+const idEquals = (left, right) => left?.toString() === right?.toString();
+
+const isTeamOwner = (team, userId) => idEquals(team.createdBy, userId);
+
+const isTeamMember = (team, userId) =>
+  isTeamOwner(team, userId) ||
+  (team.members || []).some((memberId) => idEquals(memberId, userId));
 
 const sendInvitation = async (req, res) => {
   try {
-    const { teamId, email } = req.body;
+    const { teamId } = req.body || {};
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    if (!mongoose.Types.ObjectId.isValid(teamId)) {
+      return res.status(400).json({ message: "Invalid team ID" });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: "Enter a valid email address" });
+    }
 
     const team = await Team.findById(teamId);
 
@@ -16,7 +31,7 @@ const sendInvitation = async (req, res) => {
       });
     }
 
-    if (team.createdBy.toString() !== req.user._id.toString()) {
+    if (!isTeamOwner(team, req.user._id)) {
       return res.status(403).json({
         message: "Only team creator can send invitations",
       });
@@ -30,7 +45,7 @@ const sendInvitation = async (req, res) => {
       });
     }
 
-    if (team.members.includes(receiver._id)) {
+    if (isTeamMember(team, receiver._id)) {
       return res.status(400).json({
         message: "User is already a team member",
       });
@@ -54,7 +69,7 @@ const sendInvitation = async (req, res) => {
       receiver: receiver._id,
     });
 
-    void notifyUser({ recipient: receiver._id, sender: req.user._id, type: "invitation", message: `You were invited to join ${team.name}`, link: `/invitations?invitationId=${invitation._id}` }).catch((error) => console.error("Invitation notification failed:", error.message));
+    void notificationUtils.notifyUser({ recipient: receiver._id, sender: req.user._id, type: "invitation", message: `You were invited to join ${team.name}`, link: `/invitations?invitationId=${invitation._id}` }).catch((error) => console.error("Invitation notification failed:", error.message));
 
     res.status(201).json({
       message: "Invitation sent successfully",
@@ -70,6 +85,10 @@ const sendInvitation = async (req, res) => {
 
 const acceptInvitation = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid invitation ID" });
+    }
+
     const invitation = await Invitation.findById(req.params.id);
 
     if (!invitation) {
@@ -98,20 +117,29 @@ const acceptInvitation = async (req, res) => {
       });
     }
 
-    if (team.members.includes(req.user._id)) {
+    if (isTeamMember(team, req.user._id)) {
       return res.status(400).json({
         message: "You are already a team member",
       });
     }
 
-    team.members.push(req.user._id);
+    const membershipResult = await Team.updateOne(
+      {
+        _id: team._id,
+        members: { $ne: req.user._id },
+      },
+      { $addToSet: { members: req.user._id } }
+    );
+    if (membershipResult.matchedCount !== 1) {
+      return res.status(400).json({ message: "You are already a team member" });
+    }
 
-    await team.save();
+    team.members.push(req.user._id);
 
     invitation.status = "accepted";
 
     await invitation.save();
-    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} accepted the invitation to ${team.name}`, link: `/invitations?invitationId=${invitation._id}` }).catch((error) => console.error("Invitation response notification failed:", error.message));
+    void notificationUtils.notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} accepted the invitation to ${team.name}`, link: `/invitations?invitationId=${invitation._id}` }).catch((error) => console.error("Invitation response notification failed:", error.message));
 
     res.status(200).json({
       message: "Invitation accepted successfully",
@@ -128,6 +156,10 @@ const acceptInvitation = async (req, res) => {
 
 const rejectInvitation = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid invitation ID" });
+    }
+
     const invitation = await Invitation.findById(req.params.id);
 
     if (!invitation) {
@@ -154,7 +186,7 @@ const rejectInvitation = async (req, res) => {
 
     await invitation.save();
     const team = await Team.findById(invitation.team).select("name");
-    void notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} declined your invitation${team ? ` to ${team.name}` : ""}`, link: `/invitations?invitationId=${invitation._id}` }).catch((error) => console.error("Invitation response notification failed:", error.message));
+    void notificationUtils.notifyUser({ recipient: invitation.sender, sender: req.user._id, type: "invitation", message: `${req.user.name} declined your invitation${team ? ` to ${team.name}` : ""}`, link: `/invitations?invitationId=${invitation._id}` }).catch((error) => console.error("Invitation response notification failed:", error.message));
 
     res.status(200).json({
       message: "Invitation rejected successfully",

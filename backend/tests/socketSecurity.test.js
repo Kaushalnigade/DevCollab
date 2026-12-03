@@ -61,15 +61,13 @@ test("socket authentication, room authorization, event delivery, and account dis
   const projectId = new mongoose.Types.ObjectId();
   const reviewId = new mongoose.Types.ObjectId();
   const teamId = new mongoose.Types.ObjectId();
-  const memberships = new Set([firstUserId, secondUserId]);
-  const project = { _id: projectId, team: teamId, teams: [teamId] };
+  const secondTeamId = new mongoose.Types.ObjectId();
+  const memberships = new Map([
+    [String(teamId), new Set([firstUserId, secondUserId])],
+    [String(secondTeamId), new Set([firstUserId])],
+  ]);
+  const project = { _id: projectId, team: teamId, teams: [teamId, secondTeamId] };
   const review = { _id: reviewId, project: projectId };
-  const team = {
-    _id: teamId,
-    createdBy: null,
-    members: [],
-  };
-  team.members = [...memberships];
 
   t.mock.method(User, "findById", (userId) => ({
     select: async () => activeUsers.has(String(userId)) ? { _id: userId } : null,
@@ -77,8 +75,12 @@ test("socket authentication, room authorization, event delivery, and account dis
   t.mock.method(User, "exists", async ({ _id: userId }) => activeUsers.has(String(userId)) ? { _id: userId } : null);
   t.mock.method(Project, "findById", async (id) => String(id) === String(projectId) ? project : null);
   t.mock.method(Review, "findById", () => ({ select: async () => review }));
-  t.mock.method(Team, "findById", () => ({
-    select: async () => ({ ...team, members: [...memberships] }),
+  t.mock.method(Team, "findById", (id) => ({
+    select: async () => ({
+      _id: id,
+      createdBy: null,
+      members: [...(memberships.get(String(id)) || [])],
+    }),
   }));
 
   const httpServer = http.createServer();
@@ -139,8 +141,12 @@ test("socket authentication, room authorization, event delivery, and account dis
     outsider.emit("sendMessage", { projectId: String(projectId), data: { text: "unauthorized" } });
   });
 
-  memberships.delete(firstUserId);
-  team.members = [...memberships];
+  memberships.get(String(teamId)).delete(firstUserId);
+  const messageForPeer = new Promise((resolve) => authorizedPeer.once("receiveMessage", resolve));
+  firstTab.emit("sendMessage", { projectId: String(projectId), data: { text: "still a member through the second team" } });
+  assert.deepEqual(await messageForPeer, { text: "still a member through the second team" });
+
+  memberships.get(String(secondTeamId)).delete(firstUserId);
   await expectNoEvent(authorizedPeer, "receiveMessage", async () => {
     firstTab.emit("sendMessage", { projectId: String(projectId), data: { text: "membership removed" } });
   });
