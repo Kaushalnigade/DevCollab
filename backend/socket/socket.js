@@ -5,6 +5,7 @@ const Project = require("../models/Project");
 const Review = require("../models/Review");
 const { isProjectMember } = require("../utils/projectAccess");
 const { userRoom, projectRoom, reviewRoom } = require("../utils/socketRooms");
+const { isSocketUserActive, emitToProject } = require("../utils/socket");
 
 const setupSocket = (io) => {
   io.use(async (socket, next) => {
@@ -30,6 +31,8 @@ const setupSocket = (io) => {
     socket.on("joinProject", async (projectId) => {
       if (!mongoose.Types.ObjectId.isValid(projectId)) return;
       try {
+        if (!(await isSocketUserActive(socket))) return;
+
         const project = await Project.findById(projectId);
         if (project && await isProjectMember(project, userId)) {
           socket.join(projectRoom(project._id));
@@ -46,6 +49,8 @@ const setupSocket = (io) => {
     socket.on("joinReview", async (reviewId) => {
       if (!mongoose.Types.ObjectId.isValid(reviewId)) return;
       try {
+        if (!(await isSocketUserActive(socket))) return;
+
         const review = await Review.findById(reviewId).select("project");
         if (!review) return;
         const project = await Project.findById(review.project);
@@ -61,9 +66,23 @@ const setupSocket = (io) => {
       if (mongoose.Types.ObjectId.isValid(reviewId)) socket.leave(reviewRoom(reviewId));
     });
 
-    socket.on("sendMessage", async ({ projectId, data } = {}) => {
+    socket.on("sendMessage", async (payload = {}) => {
+      const { projectId, data } = payload || {};
       if (!mongoose.Types.ObjectId.isValid(projectId) || !socket.rooms.has(projectRoom(projectId))) return;
-      io.to(projectRoom(projectId)).emit("receiveMessage", data);
+
+      try {
+        if (!(await isSocketUserActive(socket))) return;
+
+        const project = await Project.findById(projectId);
+        if (!project || !(await isProjectMember(project, userId))) {
+          await socket.leave(projectRoom(projectId));
+          return;
+        }
+
+        await emitToProject(projectId, "receiveMessage", data);
+      } catch (error) {
+        console.error("Project message authorization failed:", error.message);
+      }
     });
   });
 };

@@ -2,10 +2,9 @@ const mongoose = require("mongoose");
 const fs = require("fs");
 const File = require("../models/File");
 const Project = require("../models/Project");
-const { getIO } = require("../utils/socket");
+const { emitToProject } = require("../utils/socket");
 const { isProjectMember } = require("../utils/projectAccess");
 const { resolveProjectTeamId } = require("../utils/projectTeams");
-const { projectRoom } = require("../utils/socketRooms");
 
 const discardTemporaryUpload = async (req) => {
   if (!req.file?.path) return;
@@ -72,17 +71,12 @@ const uploadFile = async (req, res) => {
     });
 
     // Send real-time file upload event
-    const io = getIO();
-
     const populatedFile = await File.findById(file._id)
       .select("-fileUrl")
       .populate("uploadedBy", "name email")
       .populate("team", "name");
 
-    io.to(projectRoom(projectId)).emit(
-      "fileUploaded",
-      populatedFile
-    );
+    await emitToProject(projectId, "fileUploaded", populatedFile);
 
     res.status(201).json({
       message: "File uploaded successfully",

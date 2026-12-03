@@ -12,6 +12,7 @@ const ReviewActivity = require("../models/ReviewActivity");
 const File = require("../models/File");
 const Activity = require("../models/Activity");
 const { getProjectTeamIds } = require("../utils/projectTeams");
+const socketUtils = require("../utils/socket");
 const fs = require("fs/promises");
 const path = require("path");
 
@@ -192,6 +193,9 @@ const deleteMyAccount = async (req, res) => {
       await Notification.deleteMany({ $or: [{ sender: req.user._id }, { recipient: req.user._id }] }, { session });
       await User.deleteOne({ _id: req.user._id }, { session });
     });
+
+    // The transaction has committed, so this account cannot be restored by an abort.
+    socketUtils.disconnectUserSockets(req.user._id);
 
     const uploadsDirectory = path.resolve(__dirname, "../uploads");
     const uploadsPrefix = `${uploadsDirectory}${path.sep}`.toLowerCase();

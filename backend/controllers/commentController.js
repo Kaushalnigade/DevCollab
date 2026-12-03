@@ -1,11 +1,9 @@
-const { getIO } = require("../utils/socket");
-
 const Comment = require("../models/Comment");
 const Review = require("../models/Review");
 const ReviewActivity = require("../models/ReviewActivity");
 const Project = require("../models/Project");
 const { isProjectMember } = require("../utils/projectAccess");
-const { reviewRoom } = require("../utils/socketRooms");
+const { emitToReview } = require("../utils/socket");
 const { notifyProjectMembers } = require("../utils/notifications");
 
 const createComment = async (req, res) => {
@@ -38,12 +36,10 @@ const createComment = async (req, res) => {
       action: "Comment Added",
     });
 
-    const io = getIO();
-
     const populatedComment = await Comment.findById(comment._id)
     .populate("createdBy", "name email");
 
-    io.to(reviewRoom(reviewId)).emit("newComment", populatedComment);
+    await emitToReview(reviewId, "newComment", populatedComment);
     void notifyProjectMembers({ projectId: project._id, sender: req.user._id, type: "comment", message: `${req.user.name} commented on ${review.title}`, link: `/reviews/${review._id}#comment-${comment._id}` }).catch((error) => console.error("Comment notification failed:", error.message));
 
     res.status(201).json(comment);

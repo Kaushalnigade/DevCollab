@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { getIO } = require("../utils/socket");
+const { emitToReview } = require("../utils/socket");
 
 const Comment = require("../models/Comment");
 const AIReviewHistory = require("../models/AIReviewHistory");
@@ -10,7 +10,6 @@ const Review = require("../models/Review");
 const ReviewActivity = require("../models/ReviewActivity");
 const { isProjectMember } = require("../utils/projectAccess");
 const { resolveProjectTeamId } = require("../utils/projectTeams");
-const { reviewRoom } = require("../utils/socketRooms");
 const { notifyProjectMembers } = require("../utils/notifications");
 
 const createReview = async (req, res) => {
@@ -202,14 +201,12 @@ const updateReviewStatus = async (req, res) => {
       newStatus: status,
     });
 
-    const io = getIO();
-
     const populatedReview = await Review.findById(review._id)
       .populate("createdBy", "name email")
       .populate("project", "name description")
       .populate("team", "name");
 
-    io.to(reviewRoom(review._id)).emit("reviewStatusUpdated", populatedReview);
+    await emitToReview(review._id, "reviewStatusUpdated", populatedReview);
     void notifyProjectMembers({ projectId: project._id, sender: req.user._id, type: "review_status", message: `${req.user.name} changed ${review.title} to ${status}`, link: `/reviews/${review._id}` }).catch((error) => console.error("Status notification failed:", error.message));
 
     res.status(200).json(populatedReview);

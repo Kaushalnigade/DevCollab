@@ -3,9 +3,8 @@ const Review = require("../models/Review");
 
 const AIReviewHistory = require("../models/AIReviewHistory");
 const ReviewActivity = require("../models/ReviewActivity");
-const { getIO } = require("../utils/socket");
+const { emitToReview } = require("../utils/socket");
 const { isProjectMember } = require("../utils/projectAccess");
-const { reviewRoom } = require("../utils/socketRooms");
 const { notifyProjectMembers } = require("../utils/notifications");
 
 const {
@@ -100,19 +99,15 @@ const reviewFileWithAI = async (req, res) => {
             action: "AI Review Generated",
         });
 
-        const io = getIO();
         void notifyProjectMembers({ projectId: review.project, sender: req.user._id, type: "ai_review", message: `AI review completed for ${file.originalName}`, link: `/reviews/${review._id}#file-${file._id}`, includeSender: true }).catch((error) => console.error("AI review notification failed:", error.message));
 
         // Send AI review result to everyone in the review room
-        io.to(reviewRoom(review._id)).emit(
-        "aiReviewCompleted",
-        {
+        await emitToReview(review._id, "aiReviewCompleted", {
             reviewId: review._id,
             fileId: file._id,
             fileName: file.originalName,
             aiReview: review.aiReview,
-        }
-        );
+        });
 
         // Return result
         res.status(200).json({
