@@ -41,6 +41,16 @@ const fileSchema = new mongoose.Schema(
       required: true,
     },
 
+    aiReviewLockToken: {
+      type: String,
+      select: false,
+    },
+
+    aiReviewLockStartedAt: {
+      type: Date,
+      select: false,
+    },
+
     fileUrl: {
       type: String,
       required: true,

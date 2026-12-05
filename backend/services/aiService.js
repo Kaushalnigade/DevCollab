@@ -18,6 +18,10 @@ const resolveSourcePath = (fileUrl) => {
     return path.resolve(__dirname, "..", fileUrl);
 };
 
+const getSourceFileSizeBytes = (fileUrl) => {
+    return fs.statSync(resolveSourcePath(fileUrl)).size;
+};
+
 const readSourceCode = (fileUrl) => {
     const filePath = resolveSourcePath(fileUrl);
 
@@ -288,6 +292,7 @@ const reviewLargeCode = async (code) => {
 };
 
 module.exports = {
+    getSourceFileSizeBytes,
     resolveSourcePath,
     readSourceCode,
     testGemini,
