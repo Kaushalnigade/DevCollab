@@ -14,6 +14,7 @@ const allowedOrigins = (process.env.CLIENT_ORIGINS || "http://localhost:5173")
 const aiHistoryRoutes = require("./routes/aiHistoryRoutes");
 
 const aiRoutes = require("./routes/aiRoutes");
+const configRoutes = require("./routes/configRoutes");
 
 const activityRoutes = require("./routes/activityRoutes");
 
@@ -68,6 +69,8 @@ app.use("/api/projects", projectRoutes);
 app.use("/api/files", fileRoutes);
 
 app.use("/api/ai", aiRoutes);
+
+app.use("/api/config", configRoutes);
 
 app.use("/api/comments", commentRoutes);
 
