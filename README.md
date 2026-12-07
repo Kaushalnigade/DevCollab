@@ -107,7 +107,7 @@ Run frontend automated tests, lint, and production build:
 
 ```powershell
 cd frontend
-node --test
+npm test
 npm run lint
 npm run build
 ```
@@ -123,6 +123,14 @@ Format supported source and documentation files:
 ```powershell
 npm run format
 ```
+
+## Dependency security note
+
+The backend and frontend use a scoped npm override to pin the `ws` dependency of `engine.io-client` to version `8.23.1`.
+
+This temporary override addresses the WebSocket security vulnerability (GHSA-37g9-w4hg-h9qr) without downgrading Socket.IO.
+
+The override is outside the upstream dependency range and should be reviewed and removed when an official compatible Engine.IO Client release includes a patched version of `ws`.
 
 ## Manual diagnostics
 
