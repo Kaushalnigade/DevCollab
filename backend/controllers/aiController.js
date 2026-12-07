@@ -91,7 +91,15 @@ const releaseAiReviewLock = async (fileId, lockToken) => {
     }
 };
 
-const reviewFileWithAI = async (req, res) => {
+const reviewFileWithAI = async (req, res, dependencies = {}) => {
+    const aiReviewService = dependencies.aiReviewService || {
+        getSourceFileSizeBytes,
+        readSourceCode,
+        reviewCode,
+        reviewLargeCode,
+    };
+    const emitReviewEvent = dependencies.emitToReview || emitToReview;
+    const notifyMembers = dependencies.notifyProjectMembers || notifyProjectMembers;
     let lockToken;
 
     try {
@@ -144,7 +152,7 @@ const reviewFileWithAI = async (req, res) => {
         }
 
         const limits = getAiReviewLimits();
-        const sourceFileSizeBytes = getSourceFileSizeBytes(file.fileUrl);
+        const sourceFileSizeBytes = aiReviewService.getSourceFileSizeBytes(file.fileUrl);
 
         if (sourceFileSizeBytes > limits.maxFileSizeBytes) {
             return res.status(413).json({
@@ -157,7 +165,7 @@ const reviewFileWithAI = async (req, res) => {
             });
         }
 
-        const code = readSourceCode(file.fileUrl);
+        const code = aiReviewService.readSourceCode(file.fileUrl);
         const sourceLineCount = countSourceLines(code);
 
         if (sourceLineCount > limits.maxLines) {
@@ -187,9 +195,9 @@ const reviewFileWithAI = async (req, res) => {
             let aiReview;
 
             if (totalLines <= CHUNK_SIZE) {
-                aiReview = await reviewCode(code);
+                aiReview = await aiReviewService.reviewCode(code);
             } else {
-                aiReview = await reviewLargeCode(code);
+                aiReview = await aiReviewService.reviewLargeCode(code);
             }
 
             review.aiReview = aiReview;
@@ -208,7 +216,7 @@ const reviewFileWithAI = async (req, res) => {
                 action: "AI Review Generated",
             });
 
-            void notifyProjectMembers({
+            void notifyMembers({
                 projectId: review.project,
                 sender: req.user._id,
                 type: "ai_review",
@@ -219,7 +227,7 @@ const reviewFileWithAI = async (req, res) => {
                 console.error("AI review notification failed:", error.message);
             });
 
-            await emitToReview(review._id, "aiReviewCompleted", {
+            await emitReviewEvent(review._id, "aiReviewCompleted", {
                 reviewId: review._id,
                 fileId: file._id,
                 fileName: file.originalName,

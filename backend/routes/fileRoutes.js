@@ -1,9 +1,7 @@
 const express = require("express");
-const router = express.Router();
 
 const { protect } = require("../middleware/authMiddleware");
-const upload = require("../middleware/uploadMiddleware");
-
+const createUploadMiddleware = require("../middleware/uploadMiddleware");
 const {
     uploadFile,
     getProjectFiles,
@@ -11,12 +9,15 @@ const {
     deleteFile,
 } = require("../controllers/fileController");
 
-router.post("/upload", protect, upload.single("file"), uploadFile);
+const createFileRouter = ({ uploadMiddleware = createUploadMiddleware() } = {}) => {
+    const router = express.Router();
 
-router.get("/project/:projectId", protect, getProjectFiles);
+    router.post("/upload", protect, uploadMiddleware.single("file"), uploadFile);
+    router.get("/project/:projectId", protect, getProjectFiles);
+    router.get("/download/:fileId", protect, downloadFile);
+    router.delete("/:fileId", protect, deleteFile);
 
-router.get("/download/:fileId", protect, downloadFile);
+    return router;
+};
 
-router.delete("/:fileId", protect, deleteFile);
-
-module.exports = router;
+module.exports = createFileRouter;

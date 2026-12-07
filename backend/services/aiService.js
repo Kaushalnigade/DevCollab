@@ -2,9 +2,19 @@ const fs = require("fs");
 const path = require("path");
 const { GoogleGenAI } = require("@google/genai");
 
-const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-});
+let ai;
+
+const getAiClient = () => {
+    if (process.env.DEVCOLLAB_TEST_MODE === "1") {
+        throw new Error("The real Gemini client is disabled in integration test mode");
+    }
+
+    if (!ai) {
+        ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    }
+
+    return ai;
+};
 
 const resolveSourcePath = (fileUrl) => {
     if (typeof fileUrl !== "string" || !fileUrl.trim()) {
@@ -31,7 +41,7 @@ const readSourceCode = (fileUrl) => {
 };
 
 const testGemini = async () => {
-    const response = await ai.interactions.create({
+    const response = await getAiClient().interactions.create({
         model: "gemini-3.6-flash",
         input: "Say hello to DevCollab in one sentence.",
     });
@@ -175,7 +185,7 @@ SOURCE CODE:
 ${numberedCode}
 `;
 
-    const response = await ai.interactions.create({
+    const response = await getAiClient().interactions.create({
         model: "gemini-3.6-flash",
         input: prompt,
     });
