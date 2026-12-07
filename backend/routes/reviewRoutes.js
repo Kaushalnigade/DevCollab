@@ -1,11 +1,11 @@
 const express = require("express");
 
 const {
-  createReview,
-  getReviews,
-  getReviewById,
-  updateReviewStatus,
-  deleteReview,
+    createReview,
+    getReviews,
+    getReviewById,
+    updateReviewStatus,
+    deleteReview,
 } = require("../controllers/reviewController");
 
 const { protect } = require("../middleware/authMiddleware");

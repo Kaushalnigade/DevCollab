@@ -31,7 +31,6 @@ const readSourceCode = (fileUrl) => {
 };
 
 const testGemini = async () => {
-
     const response = await ai.interactions.create({
         model: "gemini-3.6-flash",
         input: "Say hello to DevCollab in one sentence.",
@@ -41,7 +40,6 @@ const testGemini = async () => {
 };
 
 const reviewCode = async (code, startLine = 1) => {
-
     // Add exact source-code line numbers
     const numberedCode = code
         .split("\n")
@@ -187,7 +185,6 @@ ${numberedCode}
     const totalLines = startLine + code.split("\n").length - 1;
 
     result.issues = result.issues.map((issue) => {
-
         if (
             typeof issue.lineNumber !== "number" ||
             issue.lineNumber < startLine ||
@@ -203,37 +200,23 @@ ${numberedCode}
 };
 
 const deduplicateIssues = (issues) => {
-
     const uniqueIssues = [];
 
     for (const currentIssue of issues) {
-
         const isDuplicate = uniqueIssues.some((existingIssue) => {
+            const sameCategory = existingIssue.category === currentIssue.category;
 
-            const sameCategory =
-                existingIssue.category === currentIssue.category;
+            const sameSeverity = existingIssue.severity === currentIssue.severity;
 
-            const sameSeverity =
-                existingIssue.severity === currentIssue.severity;
+            const sameLine = existingIssue.lineNumber === currentIssue.lineNumber;
 
-            const sameLine =
-                existingIssue.lineNumber === currentIssue.lineNumber;
+            const existingText = existingIssue.issue.toLowerCase().trim();
 
-            const existingText =
-                existingIssue.issue.toLowerCase().trim();
+            const currentText = currentIssue.issue.toLowerCase().trim();
 
-            const currentText =
-                currentIssue.issue.toLowerCase().trim();
+            const sameIssue = existingText === currentText;
 
-            const sameIssue =
-                existingText === currentText;
-
-            return (
-                sameCategory &&
-                sameSeverity &&
-                sameLine &&
-                sameIssue
-            );
+            return sameCategory && sameSeverity && sameLine && sameIssue;
         });
 
         if (!isDuplicate) {
@@ -245,7 +228,6 @@ const deduplicateIssues = (issues) => {
 };
 
 const reviewLargeCode = async (code) => {
-
     const lines = code.split("\n");
 
     const CHUNK_SIZE = 200;
@@ -253,37 +235,25 @@ const reviewLargeCode = async (code) => {
     const chunks = [];
 
     for (let i = 0; i < lines.length; i += CHUNK_SIZE) {
-
         chunks.push({
             code: lines.slice(i, i + CHUNK_SIZE).join("\n"),
             startLine: i + 1,
         });
-
     }
 
     const results = [];
 
     for (const chunk of chunks) {
-
-        const result = await reviewCode(
-            chunk.code,
-            chunk.startLine
-        );
+        const result = await reviewCode(chunk.code, chunk.startLine);
 
         results.push(result);
     }
 
-    const combinedIssues = results.flatMap(
-        (result) => result.issues
-    );
+    const combinedIssues = results.flatMap((result) => result.issues);
 
-    const uniqueIssues = deduplicateIssues(
-        combinedIssues
-    );
+    const uniqueIssues = deduplicateIssues(combinedIssues);
 
-    const summaries = results
-        .map((result) => result.summary)
-        .filter(Boolean);
+    const summaries = results.map((result) => result.summary).filter(Boolean);
 
     return {
         summary: summaries.join(" "),

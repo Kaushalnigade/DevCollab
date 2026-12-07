@@ -1,15 +1,15 @@
 const express = require("express");
 const {
-  createProject,
-  getProjects,
-  getProjectsByTeam,
-  getProjectById,
-  getProjectTeams,
-  updateProjectTeams,
-  addProjectTeam,
-  removeProjectTeam,
-  updateProject,
-  deleteProject,
+    createProject,
+    getProjects,
+    getProjectsByTeam,
+    getProjectById,
+    getProjectTeams,
+    updateProjectTeams,
+    addProjectTeam,
+    removeProjectTeam,
+    updateProject,
+    deleteProject,
 } = require("../controllers/projectController");
 const { protect } = require("../middleware/authMiddleware");
 

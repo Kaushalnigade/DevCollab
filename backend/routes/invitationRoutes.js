@@ -1,11 +1,11 @@
 const express = require("express");
 
 const {
-  sendInvitation,
-  acceptInvitation,
-  rejectInvitation,
-  getPendingInvitations,
-  getInvitationById,
+    sendInvitation,
+    acceptInvitation,
+    rejectInvitation,
+    getPendingInvitations,
+    getInvitationById,
 } = require("../controllers/invitationController");
 
 const { protect } = require("../middleware/authMiddleware");

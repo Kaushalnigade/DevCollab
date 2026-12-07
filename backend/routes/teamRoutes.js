@@ -1,13 +1,13 @@
 const express = require("express");
 
 const {
-  createTeam,
-  getTeams,
-  getTeamById,
-  updateTeam,
-  deleteTeam,
-  addMember,
-  removeMember,
+    createTeam,
+    getTeams,
+    getTeamById,
+    updateTeam,
+    deleteTeam,
+    addMember,
+    removeMember,
 } = require("../controllers/teamController");
 
 const { protect } = require("../middleware/authMiddleware");

@@ -1,12 +1,7 @@
 const { protect } = require("../middleware/authMiddleware");
 const express = require("express");
 
-const {
-  registerUser,
-  loginUser,
-  getMe,
-  updateMe,
-} = require("../controllers/authController");
+const { registerUser, loginUser, getMe, updateMe } = require("../controllers/authController");
 const { deleteMyAccount } = require("../controllers/accountController");
 
 const router = express.Router();

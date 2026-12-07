@@ -1,15 +1,13 @@
 const express = require("express");
 
 const {
-  markNotificationAsRead,
-  getMyNotifications,
-  markAllNotificationsAsRead,
-  deleteNotification,
+    markNotificationAsRead,
+    getMyNotifications,
+    markAllNotificationsAsRead,
+    deleteNotification,
 } = require("../controllers/notificationController");
 
-const {
-  protect,
-} = require("../middleware/authMiddleware");
+const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 

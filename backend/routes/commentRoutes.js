@@ -1,10 +1,10 @@
 const express = require("express");
 
 const {
-  createComment,
-  getCommentsByReview,
-  updateComment,
-  deleteComment,
+    createComment,
+    getCommentsByReview,
+    updateComment,
+    deleteComment,
 } = require("../controllers/commentController");
 
 const { protect } = require("../middleware/authMiddleware");

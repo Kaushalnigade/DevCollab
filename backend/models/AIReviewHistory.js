@@ -30,25 +30,13 @@ const aiReviewHistorySchema = new mongoose.Schema(
                 {
                     category: {
                         type: String,
-                        enum: [
-                            "Bug",
-                            "Code Quality",
-                            "Security",
-                            "Performance",
-                            "Best Practice",
-                        ],
+                        enum: ["Bug", "Code Quality", "Security", "Performance", "Best Practice"],
                         required: true,
                     },
 
                     severity: {
                         type: String,
-                        enum: [
-                            "Critical",
-                            "High",
-                            "Medium",
-                            "Low",
-                            "Info",
-                        ],
+                        enum: ["Critical", "High", "Medium", "Low", "Info"],
                         required: true,
                     },
 
@@ -80,7 +68,4 @@ const aiReviewHistorySchema = new mongoose.Schema(
     }
 );
 
-module.exports = mongoose.model(
-    "AIReviewHistory",
-    aiReviewHistorySchema
-);
+module.exports = mongoose.model("AIReviewHistory", aiReviewHistorySchema);

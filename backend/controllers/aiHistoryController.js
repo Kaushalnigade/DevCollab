@@ -10,14 +10,14 @@ const getReviewHistory = async (req, res) => {
         const review = await Review.findById(reviewId).populate({
             path: "project",
             populate: {
-            path: "team",
-            select: "members",
+                path: "team",
+                select: "members",
             },
         });
 
         if (!review) {
             return res.status(404).json({
-            message: "Review not found",
+                message: "Review not found",
             });
         }
 
@@ -39,7 +39,6 @@ const getReviewHistory = async (req, res) => {
             count: history.length,
             history: history,
         });
-
     } catch (error) {
         console.error("Get AI review history error:", error);
 
@@ -89,7 +88,6 @@ const getSingleReviewHistory = async (req, res) => {
         return res.status(200).json({
             history: history,
         });
-
     } catch (error) {
         console.error("Get single AI review history error:", error);
 

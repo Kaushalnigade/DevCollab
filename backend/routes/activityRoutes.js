@@ -1,14 +1,12 @@
 const express = require("express");
 
 const {
-  createActivity,
-  getTeamActivities,
-  getProjectActivities,
+    createActivity,
+    getTeamActivities,
+    getProjectActivities,
 } = require("../controllers/activityController");
 
-const {
-  protect,
-} = require("../middleware/authMiddleware");
+const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
