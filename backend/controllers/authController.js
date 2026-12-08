@@ -6,7 +6,13 @@ const registerUser = async (req, res) => {
     try {
         const { name, email, password } = req.body;
 
-        // 1. Check required fields
+        // 1. Validate required field types before normalizing or hashing values.
+        if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
+            return res.status(400).json({
+                message: "Name, email and password are required.",
+            });
+        }
+
         if (!name || !email || !password) {
             return res.status(400).json({
                 message: "Name, email and password are required.",
@@ -37,6 +43,12 @@ const registerUser = async (req, res) => {
         if (typeof password !== "string" || password.length < 6) {
             return res.status(400).json({
                 message: "Password must contain at least 6 characters.",
+            });
+        }
+
+        if (!/\S/.test(password)) {
+            return res.status(400).json({
+                message: "Password cannot contain only whitespace.",
             });
         }
 
@@ -90,7 +102,14 @@ const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        const user = await User.findOne({ email });
+        if (typeof email !== "string" || typeof password !== "string") {
+            return res.status(400).json({
+                message: "Invalid Email or Password",
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+        const user = await User.findOne({ email: normalizedEmail });
 
         if (!user) {
             return res.status(400).json({
@@ -121,8 +140,9 @@ const loginUser = async (req, res) => {
             token,
         });
     } catch (error) {
+        console.error("Login error:", error);
         res.status(500).json({
-            message: error.message,
+            message: "Login failed. Please try again.",
         });
     }
 };

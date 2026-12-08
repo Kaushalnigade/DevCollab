@@ -6,7 +6,8 @@
     "scripts": {
         "test": "node --test",
         "start": "node server.js",
-        "test:integration": "node --test integration/smoke.js"
+        "test:integration": "node --test integration/smoke.js integration/auth.js",
+        "test:integration:auth": "node --test integration/auth.js"
     },
     "keywords": [],
     "author": "",
