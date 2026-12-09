@@ -12,7 +12,35 @@ uploads/
 .env
 .env.*
 !.env.example
-personal_notes/
+/Personal_notes/
+/personal_notes/
+
+# Private keys and sensitive certificates
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+/certs/private/
+/certificates/private/
+
+# Local database backups and dumps
+/backups/
+/database-backups/
+/db-backups/
+/mongo-dumps/
+/dump/
+*.bson
+*.bson.gz
+*.dump
+*.dump.gz
+*.archive
+*.backup
+*.bak
+*.sql.gz
+*.dump.sql
+*.backup.sql
 
 # Logs and package-manager output
 logs/
