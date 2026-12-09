@@ -1,59 +1,54 @@
 # DevCollab
 
-DevCollab is a web workspace for developers to organize teams and projects, request code reviews, collaborate on review discussions, and receive AI-assisted code feedback.
+DevCollab is a full-stack collaboration workspace for software teams. It brings project organization, source-file reviews, team discussion and AI-assisted code analysis into one application. It is being developed as a software engineering portfolio project.
 
-## Features
+## Why DevCollab
 
-- JWT-based account registration and login
-- Teams, team membership, invitations, and project management
-- Projects shared across teams
-- Source file uploads and manual code reviews
-- Gemini-powered AI code review and review history
-- Review comments, activities, notifications, and search
-- Real-time collaboration and notifications using Socket.IO
-- Configurable AI review file-size and line-count limits
+Code review work is often spread across project tools, file sharing and team conversations. DevCollab groups projects and teams with review files, feedback and activity so collaborators can follow a review in one place. Gemini analysis adds an automated review pass alongside human feedback.
 
-## Technology
+## Implemented features
 
-- **Frontend:** React, Vite, React Router, Axios, Tailwind CSS, Socket.IO client
-- **Backend:** Node.js, Express, MongoDB with Mongoose, Socket.IO
-- **AI reviews:** Google Gemini SDK
+- JWT-based registration, login and protected API access.
+- Teams, membership, invitations and projects that can be shared across multiple teams.
+- Source-file uploads with project-access checks and authorized file retrieval and deletion.
+- Manual code reviews, review status updates, comments and review activity.
+- Gemini-powered code analysis, configurable per-file AI review limits and saved AI review history.
+- Persistent notifications and real-time collaboration events through Socket.IO.
+- Workspace search and profile management.
 
-## Project structure
+## Technology stack
+
+- **Frontend:** React, Vite, React Router, Axios, Tailwind CSS and Socket.IO Client.
+- **Backend:** Node.js, Express and Mongoose.
+- **Database:** MongoDB.
+- **AI review:** Google Gemini through the Google GenAI SDK.
+- **Email diagnostics:** Nodemailer with Gmail SMTP, available as an optional manual development service.
+- **Testing:** Node.js built-in test runner, Supertest, MongoDB Memory Server and mocked Gemini responses.
+
+## Architecture overview
 
 ```text
-DevCollab/
-├── package.json                 # Shared formatting tools
-├── backend/
-│   ├── server.js
-│   ├── config/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── services/
-│   ├── socket/
-│   ├── utils/
-│   ├── tests/                   # Automated backend tests
-│   └── scripts/manual/          # Opt-in diagnostics
-└── frontend/
-    ├── public/
-    └── src/
-        ├── assets/
-        ├── components/
-        ├── context/
-        ├── hooks/
-        ├── layouts/
-        ├── pages/
-        ├── services/
-        └── utils/
+React browser app
+  ├── REST requests with JWT ──> Express API ──> Mongoose ──> MongoDB
+  ├── Socket.IO connection ────> authenticated collaboration events
+  └── source file upload ──────> backend local upload storage
+
+Express AI review service ─────> Google Gemini API
 ```
 
-## Local setup
+The API applies authentication and resource-access checks to protected operations. Uploaded source files are stored on the backend filesystem in the current implementation. Gemini is called by the AI review flow; automated tests use a mock instead of the live service.
 
-Use separate terminals for the backend and frontend. Node.js and npm must be installed.
+## Run locally
+
+### Prerequisites
+
+- Node.js and npm.
+- A MongoDB deployment reachable by the backend. Account deletion uses transactions, so the deployment must support MongoDB transactions (for example, a replica set).
+- A Gemini API key for AI review functionality.
 
 ### Backend
+
+In PowerShell, from the repository root:
 
 ```powershell
 cd backend
@@ -61,13 +56,30 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Fill in the required values in backend/.env, then start the server:
+Edit `backend/.env` locally and set the required values. Then start the API:
 
 ```powershell
 npm start
 ```
 
+The backend listens on port `5000` by default. Configure these variables in `backend/.env`:
+
+| Variable                                                                | Purpose                                                                                                              |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`                                                           | MongoDB connection URI. Use a transaction-capable deployment.                                                        |
+| `JWT_SECRET`                                                            | Secret used to sign and verify access tokens.                                                                        |
+| `GEMINI_API_KEY`                                                        | Required when using Gemini code review.                                                                              |
+| `PORT`                                                                  | Optional HTTP port; defaults to `5000`.                                                                              |
+| `CLIENT_ORIGINS`                                                        | Optional comma-separated browser origins; defaults to the local Vite URL.                                            |
+| `AI_REVIEW_MAX_FILE_SIZE_KB`                                            | Optional per-file AI review size limit; default is `50`.                                                             |
+| `AI_REVIEW_MAX_LINES`                                                   | Optional per-file AI review line limit; default is `400`.                                                            |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_APP_PASSWORD`, `SMTP_FROM` | Optional settings for the manual SMTP diagnostic only; see [Development guide](docs/DEVELOPMENT.md#smtp-diagnostic). |
+
+Never commit `backend/.env` or put real credentials in examples, issues or logs. The SMTP service is not connected to registration, login, invitations or other authentication workflows.
+
 ### Frontend
+
+Open a second PowerShell terminal at the repository root:
 
 ```powershell
 cd frontend
@@ -76,77 +88,58 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-The frontend reads VITE_API_URL for its API base and VITE_SOCKET_URL for its Socket.IO endpoint. Configure these in frontend/.env if the local defaults do not match your backend address.
+The local frontend defaults to the API at `http://localhost:5000/api` and Socket.IO at `http://localhost:5000`. `VITE_API_URL` and `VITE_SOCKET_URL` in `frontend/.env` can override those addresses.
 
-## Backend environment variables
+## Tests and code quality
 
-The backend reads these names from backend/.env:
-
-| Variable                   | Purpose                                                |
-| -------------------------- | ------------------------------------------------------ |
-| PORT                       | HTTP server port; defaults to 5000.                    |
-| CLIENT_ORIGINS             | Comma-separated allowed browser origins.               |
-| MONGODB_URI                | MongoDB connection URI.                                |
-| JWT_SECRET                 | Secret used to sign and verify authentication tokens.  |
-| GEMINI_API_KEY             | Credential for the existing Gemini review integration. |
-| AI_REVIEW_MAX_FILE_SIZE_KB | Maximum file size accepted for AI review.              |
-| AI_REVIEW_MAX_LINES        | Maximum line count accepted for AI review.             |
-
-Use the provided .env.example files as templates. Keep real .env files local and never commit them.
-
-## Tests and checks
-
-Run backend automated tests:
+Run backend unit tests:
 
 ```powershell
 cd backend
 npm test
 ```
 
-Run frontend automated tests, lint, and production build:
+Run the backend integration and isolated infrastructure suites (the exact package script):
 
 ```powershell
-cd frontend
+npm run test:integration
+```
+
+Run only the authentication integration suite:
+
+```powershell
+npm run test:integration:auth
+```
+
+The integration harness creates a temporary local MongoDB replica set, synthetic users and temporary upload storage. It mocks Gemini and cleans up its test data. It does not use the application's configured MongoDB URI.
+
+Run frontend tests, lint and production build:
+
+```powershell
+cd ..\frontend
 npm test
 npm run lint
 npm run build
 ```
 
-Run formatting checks from the repository root:
+From the repository root, check formatting and whitespace:
 
 ```powershell
+cd ..
 npm run format:check
+git diff --check
 ```
 
-Format supported source and documentation files:
-
-```powershell
-npm run format
-```
+`npm run format` applies the configured Prettier formatting to supported files.
 
 ## Dependency security note
 
-The backend and frontend use a scoped npm override to pin the `ws` dependency of `engine.io-client` to version `8.23.1`.
+Backend and frontend currently pin the transitive `ws` package used by Engine.IO Client to `8.23.1` through an npm override. This is a temporary security workaround; see the [development guide](docs/DEVELOPMENT.md#dependency-security-override) for its scope and maintenance note.
 
-This temporary override addresses the WebSocket security vulnerability (GHSA-37g9-w4hg-h9qr) without downgrading Socket.IO.
+## Project status and limitations
 
-The override is outside the upstream dependency range and should be reviewed and removed when an official compatible Engine.IO Client release includes a patched version of `ws`.
+DevCollab is under development and is not presented as deployed or production-ready. Email OTP verification and password reset are not implemented. SMTP is an optional, manually invoked development diagnostic and is not integrated into authentication. The current file storage is local to the backend, so it is not shared across separate server instances. No scalability or production performance claims are made.
 
-## Manual diagnostics
+The individual creator and redistribution rights for `frontend/src/assets/developer-hardware.jpg` have not been independently verified. The repository does not currently include a project license.
 
-Manual diagnostics are opt-in and are not part of server startup or automated tests.
-
-The AI diagnostic calls Gemini and may use API quota. Run it only when intended:
-
-```powershell
-cd backend
-node scripts/manual/testReview.js [source-file]
-```
-
-The Socket.IO diagnostic requires runtime values in the shell or backend/.env: TEST_SOCKET_URL, TEST_AUTH_TOKEN, and TEST_PROJECT_ID. TEST_REVIEW_ID is optional.
-
-```powershell
-node scripts/manual/testSocket.js
-```
-
-DevCollab is a project under development; this README does not claim that it is deployed.
+For opt-in Gemini, Socket.IO and SMTP diagnostics, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
