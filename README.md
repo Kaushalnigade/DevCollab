@@ -140,6 +140,6 @@ Backend and frontend currently pin the transitive `ws` package used by Engine.IO
 
 DevCollab is under development and is not presented as deployed or production-ready. Email OTP verification and password reset are not implemented. SMTP is an optional, manually invoked development diagnostic and is not integrated into authentication. The current file storage is local to the backend, so it is not shared across separate server instances. No scalability or production performance claims are made.
 
-The individual creator and redistribution rights for `frontend/src/assets/developer-hardware.jpg` have not been independently verified. The repository does not currently include a project license.
+Project records report that `frontend/src/assets/developer-hardware.jpg` was generated for DevCollab through Lovable, but individual redistribution rights have not been independently verified. See [asset provenance](docs/ASSET_PROVENANCE.md) for the recorded origin and verification details. The repository does not currently include a project license.
 
 For opt-in Gemini, Socket.IO and SMTP diagnostics, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
