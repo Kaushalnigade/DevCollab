@@ -31,6 +31,9 @@
         "supertest": "^7.3.2"
     },
     "overrides": {
+        "@google/genai": {
+            "protobufjs": "7.6.6"
+        },
         "engine.io-client": {
             "ws": "8.23.1"
         }

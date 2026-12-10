@@ -98,6 +98,8 @@ Both `backend/package.json` and `frontend/package.json` define an npm override t
 
 Overrides can select a version outside the dependency range declared by the parent package. Keep this override under review: check the current advisory and the upstream `engine.io-client` release metadata before changing it. When a compatible upstream release includes the fix, remove the override in a separate dependency update and verify the lockfiles, `npm audit`, backend and frontend tests, lint and production build. Do not remove or broaden the override without checking those results.
 
+The backend also scopes a `protobufjs` override to `@google/genai`, resolving `protobufjs` to `7.6.6`. This is within the SDK's declared `^7.5.4` range and addresses GHSA-vr58-973w-rrxh and GHSA-85hq-9rm8-3w8q without changing the SDK version or adding a direct `protobufjs` dependency. The lockfile had retained vulnerable `7.6.5`, so this targeted override keeps only the SDK's copy on the patched release. Recheck the SDK's declared range and current advisories before revising or removing it.
+
 ## Local configuration reminders
 
 - `backend/.env.example` and `frontend/.env.example` are safe templates; copy them to ignored `.env` files for local use.
