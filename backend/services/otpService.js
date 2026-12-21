@@ -209,7 +209,7 @@ const createOtpService = ({
                 otp = generateOtp();
             }
             await Session.updateMany(
-                { email, purpose, status: { $in: ["pending", "active", "verified"] } },
+                { email, purpose, status: { $in: ["pending", "active"] } },
                 { $set: { status: "invalidated" }, $unset: { otpDigest: 1, challengeId: 1 } },
                 { session: transaction }
             );

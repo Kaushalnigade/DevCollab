@@ -6,6 +6,8 @@ The OTP service is internal and is not connected to authentication routes. Exist
 
 Set a dedicated, randomly generated OTP_HMAC_SECRET of at least 32 bytes in the backend environment before invoking the service. Keep it separate from JWT_SECRET. The example contains no secret. Configuration is checked when the OTP service is called, so the existing application can start without OTP settings.
 
+The secret is used as raw UTF-8 text, without hex or Base64 decoding. A locally generated 64-character hex string is suitable. In PowerShell, run `node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"` and place the output in the local backend environment file as OTP_HMAC_SECRET. Keep the output private and do not commit the file.
+
 The optional settings and defaults are listed in backend/.env.example. The code rejects invalid values and requires the code and credential lifetimes to fit within the session. Session and resend windows may be at most 60 minutes, and the cooldown must fit within the resend window.
 
 ## Storage and lifecycle
@@ -23,6 +25,8 @@ New sessions use fixed UTC hour windows for each email and IP. Incorrect codes u
 The email gate enforces a rolling resend window and cooldown across sessions and purposes. The first send plus the configured number of resends are allowed within that window. Replacement sessions count as sends in the same window. Rate-limit keys use HMACs for email and IP identifiers. Changing the HMAC secret invalidates outstanding codes and changes these keys.
 
 MongoDB transactions and the unique indexes are required. Use a replica set or sharded deployment that supports transactions, and ensure model indexes are built before enabling routes. Expiration is checked in application code. TTL indexes only remove old documents eventually.
+
+The OTP models are not loaded by the existing application startup. Before enabling routes, arrange an explicit index migration using each model's createIndexes method against the intended database. Verify the session email/purpose/status index, credential unique digest and session ID indexes, and the expiresAt TTL indexes on all three collections using listIndexes. Check transaction support with the server hello command and validate commit and rollback on an isolated replica set. Do not run test writes against production.
 
 ## Verification
 

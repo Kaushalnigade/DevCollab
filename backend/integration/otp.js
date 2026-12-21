@@ -109,6 +109,19 @@ test("isolated OTP foundation integration suite", { timeout: 240000 }, async (t)
     );
 
     await scenario(
+        "an unverified replacement request cannot revoke an already verified credential",
+        async ({ createService, start, verify, consume, transaction, clock }) => {
+            const service = createService();
+            const first = await start(service);
+            const verified = await verify(service, first.sessionId);
+            clock.advance(60_000);
+            await start(service);
+            const result = { ...verified, sessionId: first.sessionId };
+            assert.equal((await transaction((tx) => consume(service, result, tx))).email, email);
+        }
+    );
+
+    await scenario(
         "expires codes, sessions and credentials without waiting for TTL",
         async ({ createService, start, verify, consume, transaction, clock }) => {
             const service = createService();
