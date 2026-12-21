@@ -12,9 +12,9 @@ import {
     ChevronLeft,
     ChevronRight,
 } from "lucide-react";
-import { io } from "socket.io-client";
 import { Link } from "react-router-dom";
-import api, { SOCKET_URL } from "../services/api";
+import api from "../services/api";
+import { connectAuthenticatedSocket } from "../services/authSocket";
 import { useAuth } from "../hooks/useAuth";
 
 const RECENT_SIZE = 10;
@@ -119,7 +119,7 @@ export default function Notifications({ mode = "recent" }) {
 
     useEffect(() => {
         if (!token) return undefined;
-        const socket = io(SOCKET_URL, { auth: { token } });
+        const { socket, close } = connectAuthenticatedSocket(token);
         const onNotification = (item) => {
             setResult((current) => {
                 const currentMeta = current?.key === queryKey ? current.meta : DEFAULT_META;
@@ -149,7 +149,7 @@ export default function Notifications({ mode = "recent" }) {
         return () => {
             socket.off("newNotification", onNotification);
             socket.off("notificationStateChanged", onNotificationStateChanged);
-            socket.disconnect();
+            close();
         };
     }, [token, page, filter, pageSize, queryKey, refresh]);
 

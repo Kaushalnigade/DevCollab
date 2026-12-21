@@ -20,10 +20,10 @@ import {
     X,
 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { io } from "socket.io-client";
 import PageTransition from "../components/PageTransition";
 import { useAuth } from "../hooks/useAuth";
-import api, { SOCKET_URL } from "../services/api";
+import api from "../services/api";
+import { connectAuthenticatedSocket } from "../services/authSocket";
 
 const navigation = [
     { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
@@ -150,7 +150,7 @@ function MainLayout() {
                 if (!cancelled) setUnreadState({ token, count: data.unreadCount || 0 });
             })
             .catch(() => {});
-        const socket = io(SOCKET_URL, { auth: { token } });
+        const { socket, close } = connectAuthenticatedSocket(token);
         const onNotification = () =>
             setUnreadState((current) => ({
                 token,
@@ -174,7 +174,7 @@ function MainLayout() {
             socket.off("newNotification", onNotification);
             socket.off("notificationStateChanged", onNotificationStateChanged);
             window.removeEventListener("devcollab:notifications-changed", refreshCount);
-            socket.disconnect();
+            close();
         };
     }, [isAuthenticated, token]);
     const handleLogout = () => {

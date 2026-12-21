@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
+import { useAuthCapability } from "../hooks/useAuthCapability";
 
 const toForm = (user) => ({
     name: user.name || "",
@@ -27,6 +28,8 @@ const toForm = (user) => ({
 
 export default function Profile() {
     const { token } = useAuth();
+    const capability = useAuthCapability();
+    const emailLocked = capability.enabled !== false;
     const [profileState, setProfileState] = useState({
         token: null,
         user: null,
@@ -91,12 +94,15 @@ export default function Profile() {
         .toUpperCase();
     const save = async (event) => {
         event.preventDefault();
+        if (saving || capability.enabled === undefined) return;
         setSaving(true);
         setActionError("");
         setNotice("");
         try {
+            const { email, ...fields } = form;
             const { data } = await api.patch("/auth/me", {
-                ...form,
+                ...fields,
+                ...(emailLocked ? {} : { email }),
                 skills: form.skills
                     .split(",")
                     .map((skill) => skill.trim())
@@ -109,6 +115,11 @@ export default function Profile() {
             setEditing(false);
             setNotice("Profile saved.");
         } catch (err) {
+            if (
+                err.response?.status === 400 &&
+                err.response?.data?.message === "Email changes are unavailable."
+            )
+                capability.retry();
             setActionError(err.response?.data?.message || "Could not save your profile.");
         } finally {
             setSaving(false);
@@ -187,6 +198,18 @@ export default function Profile() {
                     {notice}
                 </p>
             )}
+            {capability.error && (
+                <p role="alert" className="text-sm text-danger">
+                    Profile editing settings could not be loaded.{" "}
+                    <button
+                        type="button"
+                        onClick={capability.retry}
+                        className="font-medium underline"
+                    >
+                        Try again
+                    </button>
+                </p>
+            )}
             <section className="card-surface overflow-hidden">
                 <div className="flex items-center gap-4 border-b border-border bg-surface p-6">
                     <span className="flex size-16 items-center justify-center rounded-full border border-border bg-secondary text-xl font-semibold text-secondary-foreground">
@@ -197,6 +220,14 @@ export default function Profile() {
                         <p className="mt-1 text-sm text-muted-foreground">
                             {user.role || "Member"}
                         </p>
+                        {capability.enabled && (
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                {user.emailVerifiedAt
+                                    ? "Email verified"
+                                    : "Email verification pending"}
+                                . Secure email changes are unavailable.
+                            </p>
+                        )}
                     </div>
                 </div>
                 {editing ? (
@@ -221,6 +252,7 @@ export default function Profile() {
                                     type={key === "email" ? "email" : "text"}
                                     maxLength={300}
                                     value={form[key]}
+                                    readOnly={key === "email" && emailLocked}
                                     onChange={(e) => updateForm({ ...form, [key]: e.target.value })}
                                     className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm"
                                 />
@@ -240,7 +272,7 @@ export default function Profile() {
                                 Cancel
                             </button>
                             <button
-                                disabled={saving}
+                                disabled={saving || capability.enabled === undefined}
                                 className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50"
                             >
                                 {saving ? (

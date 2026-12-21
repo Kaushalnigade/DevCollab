@@ -27,6 +27,9 @@ const startSocketTestServer = async (app) => {
 
     return {
         url,
+        connectedClientsFor(userId) {
+            return ioServer.sockets.adapter.rooms.get("user:" + userId)?.size || 0;
+        },
         createClient(token) {
             const client = createClient(url, {
                 auth: { token },

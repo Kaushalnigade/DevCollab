@@ -1,10 +1,12 @@
 # Email verification authentication
 
-Email verification is disabled by default. With EMAIL_VERIFICATION_ENABLED=false or unset, the existing registration and login contract remains available. Setting it to true switches registration and login to the flows below. The frontend must support these responses before activation.
+Email verification is disabled by default. With `EMAIL_VERIFICATION_ENABLED=false` or unset, the existing registration and login contract remains available. Setting it to true switches the frontend and backend to the flows below.
 
 ## API
 
 All bodies are JSON. Unknown fields are rejected on the verification endpoints. Dates are ISO 8601 timestamps. Responses contain no OTP or credential digests.
+
+`GET /api/config/auth` is public, has `Cache-Control: no-store`, and returns only `{"emailVerificationEnabled":true}` or `{"emailVerificationEnabled":false}`. Registration and Profile use this setting. An unavailable or invalid response prompts the user to retry.
 
 | Endpoint                            | Request                                                                                                          | Success                                                                                                   |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -28,7 +30,7 @@ When enforcement is enabled, protected REST routes and Socket.IO require a verif
 
 ## Activation and database preparation
 
-Set EMAIL_VERIFICATION_ENABLED=true only after Step 3 is ready. Configure the dedicated OTP_HMAC_SECRET, JWT_SECRET and existing SMTP settings privately. The JWT secret must contain at least 32 bytes. OTP_HMAC_SECRET is raw UTF-8 text of at least 32 bytes. Generate a random value locally as described in OTP_FOUNDATION.md. Never commit it.
+Set `EMAIL_VERIFICATION_ENABLED=true` only for a coordinated test or deployment. Configure the dedicated `OTP_HMAC_SECRET`, `JWT_SECRET` and existing SMTP settings privately. The JWT secret must contain at least 32 bytes. `OTP_HMAC_SECRET` is raw UTF-8 text of at least 32 bytes. Generate a random value locally as described in [OTP foundation](OTP_FOUNDATION.md). Keep both secrets out of version control.
 
 MongoDB must be a writable replica set or sharded deployment supporting transactions. The application checks topology, required indexes and a read-only transaction before listening. It validates SMTP configuration without sending an email. Successful SMTP delivery and write permissions still require an authorized environment check.
 
@@ -45,6 +47,22 @@ Verify the indexes with getIndexes() on each collection. Test transaction commit
 
 Disabling enforcement restores legacy registration and allows unverified accounts and tokens again. Review that security impact before rollback. Changing an email while disabled clears verification and increments the token version. Existing accounts are never automatically verified or deleted. Users without access to their email need a separately approved recovery process.
 
-## Step 3 integration
+## Frontend behavior
 
-Handle both 200 and 202 responses from login. For registration, collect email first, show the code form after 202, then collect name and matching passwords after confirmation. Store the short-lived registration credential only for the completion step. Use the server timestamps for resend and expiry displays. On 429 wait until the permitted time or retry later. On 503 show a temporary delivery failure. Redirect to login after 201. Do not store OTPs or credentials in logs or persistent browser storage.
+With verification enabled, registration asks for email, then the code, then the name and matching passwords. Successful registration returns to sign-in. A 202 from login opens the same code screen and clears the password. A successful login or existing-user confirmation returns the access JWT, which uses the existing session storage. OTPs and registration credentials stay in the page's memory. Refresh or cancellation starts a new flow.
+
+The code field supports keyboard entry, paste and mobile one-time-code autofill. The interface uses server deadlines for expiry and resend. When a 429 has a `Retry-After` header, the UI uses it. When the server reports that the resend budget is exhausted without a retry time, the screen blocks further resends for that challenge and offers a way to restart. The backend still enforces its durable limits after a restart.
+
+## Coordinated local test
+
+1. Use a separate test checkout or isolated local configuration and a disposable MongoDB replica set with synthetic accounts. Point `MONGODB_URI` only at that database. Use a separate database name from normal development.
+2. With verification disabled, start the backend with `npm start` from `backend` and register a synthetic account for the existing-user verification case. Stop that backend. Provision and check the OTP indexes listed above against the disposable database.
+3. For a separately authorized real SMTP check, configure the Gmail settings documented in [Development](DEVELOPMENT.md). Run the explicit-send diagnostic from `backend` with an email inbox you control. Use an approved test inbox for the subsequent OTP test as well. Verify receipt without recording the code.
+4. Set `EMAIL_VERIFICATION_ENABLED=true` in the isolated backend configuration, restart with `npm start`, and run `npm run dev` from `frontend`. Point the frontend at this test backend with `VITE_API_URL` if it differs from the default `http://localhost:5000/api`. Allow the frontend origin in `CLIENT_ORIGINS`. Check the capability response is true before opening Register.
+5. Register a new test account. Check code entry and resend cooldown, complete registration, then sign in and open the dashboard. Verify that Profile shows a verified email and lets you save a name change. Sign out and confirm the dashboard requires sign-in.
+6. Sign in with the synthetic legacy account. Check that the password is accepted before the code step, that completing the code step opens the dashboard, and that another login needs only the password. Refresh or cancel during a separate verification attempt to confirm the UI restarts safely.
+7. If startup refuses activation, check the feature setting, JWT and OTP secret requirements, SMTP configuration, the database topology and the actual index definitions. Fix readiness in the test environment and restart. To resume legacy testing, restore `EMAIL_VERIFICATION_ENABLED=false` and restart in that environment.
+
+### Automated browser check
+
+Point `DEVCOLLAB_TEST_CHROME` at an installed Chrome executable. Run `npm run test:auth:browser` from `frontend`, or run `node --test ../frontend/integration/authBrowser.mjs` from `backend` to reuse that directory's MongoDB binary cache. The suite uses a temporary browser profile, the existing loopback MongoDB test harness and mocked email delivery. It validates the UI through the real Express API. Frontend unit tests with `npm test` cover response parsing and validation independently.

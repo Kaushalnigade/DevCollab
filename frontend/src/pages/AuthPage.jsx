@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import {
     ArrowLeft,
     ArrowRight,
@@ -12,66 +12,60 @@ import {
     Sparkles,
     UserRound,
 } from "lucide-react";
-import api from "../services/api";
+import { useAuthCapability } from "../hooks/useAuthCapability";
 import { useAuth } from "../hooks/useAuth";
+import { useVerificationFlow } from "../hooks/useVerificationFlow";
+import VerificationCode from "../components/VerificationCode";
 import hardware from "../assets/developer-hardware.jpg";
 
 export default function AuthPage({ mode }) {
     const register = mode === "register";
-    const navigate = useNavigate();
-    const { login } = useAuth();
-    const [form, setForm] = useState({ name: "", email: "", password: "", confirmPassword: "" });
+    const { checking, isAuthenticated } = useAuth();
+    const location = useLocation();
+    const capability = useAuthCapability(register && !isAuthenticated && !checking);
+    const { form, set, step, notice, busy, otp, setOtp, reset, submit, resend } =
+        useVerificationFlow(register, capability.enabled);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const [notice, setNotice] = useState(null);
-    const set = (event) => {
-        setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-        setNotice(null);
-    };
-
-    const submit = async (event) => {
-        event.preventDefault();
-        setNotice(null);
-        if (register && form.password !== form.confirmPassword) {
-            setNotice({ type: "error", text: "Passwords do not match." });
-            return;
-        }
-        if (register && form.password.length < 6) {
-            setNotice({ type: "error", text: "Password must contain at least 6 characters." });
-            return;
-        }
-        setBusy(true);
-        try {
-            if (register) {
-                const { name, email, password } = form;
-                const response = await api.post("/auth/register", { name, email, password });
-                setNotice({
-                    type: "success",
-                    text: response.data.message || "Account created. You can sign in now.",
-                });
-                setForm({ name: "", email: "", password: "", confirmPassword: "" });
-            } else {
-                const response = await api.post("/auth/login", {
-                    email: form.email,
-                    password: form.password,
-                });
-                login(response.data.token);
-                navigate("/dashboard");
-            }
-        } catch (error) {
-            setNotice({
-                type: "error",
-                text:
-                    error.response?.data?.message ||
-                    (register
-                        ? "Registration failed. Please try again."
-                        : "Login failed. Please try again."),
-            });
-        } finally {
-            setBusy(false);
-        }
-    };
+    const nameInput = useRef(null);
+    const capabilityPending = register && capability.enabled === undefined;
+    const checkingCode = step?.kind === "otp";
+    const completing = step?.kind === "complete";
+    useEffect(() => {
+        if (completing) nameInput.current?.focus();
+    }, [completing]);
+    const emailFirst = register && capability.enabled && !step;
+    const accountFields = register && (!capability.enabled || completing) && !checkingCode;
+    const title = checkingCode
+        ? "Verify your email"
+        : completing
+          ? "Finish creating your account"
+          : register
+            ? "Create your account"
+            : "Welcome back";
+    const submitLabel =
+        busy === "resend"
+            ? "Verify email"
+            : busy === "verify"
+              ? "Verifying…"
+              : busy === "send"
+                ? "Sending code…"
+                : busy === "create"
+                  ? "Creating account…"
+                  : busy === "login"
+                    ? "Signing in…"
+                    : checkingCode
+                      ? "Verify email"
+                      : emailFirst
+                        ? "Send verification code"
+                        : register
+                          ? "Create account"
+                          : "Sign in";
+    const message =
+        notice ||
+        (!register && location.state?.registrationSuccess
+            ? { type: "success", text: "Account created. You can sign in now." }
+            : null);
 
     const passwordField = (name, label, visible, toggle, autocomplete) => (
         <div className="space-y-2">
@@ -102,6 +96,14 @@ export default function AuthPage({ mode }) {
             </div>
         </div>
     );
+
+    if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+    if (checking)
+        return (
+            <p role="status" className="p-6 text-sm">
+                Checking your session…
+            </p>
+        );
 
     return (
         <div className="public-theme grid min-h-[calc(100vh-4rem)] bg-background text-foreground lg:grid-cols-[minmax(400px,27%)_minmax(0,1fr)]">
@@ -186,106 +188,180 @@ export default function AuthPage({ mode }) {
                                 <LockKeyhole className="size-5" />
                             </span>
                             <h2 className="text-3xl font-semibold">
-                                {register ? "Create your account" : "Welcome back"}
+                                {title}
                                 <span className="text-primary">.</span>
                             </h2>
                             <p className="mt-3 text-base text-muted-foreground">
-                                {register
-                                    ? "Start building better, together."
-                                    : "Sign in to your DevCollab workspace."}
+                                {checkingCode
+                                    ? "Enter the code sent to your email."
+                                    : emailFirst
+                                      ? "Enter your email to get a verification code."
+                                      : completing
+                                        ? "Set your name and password."
+                                        : register
+                                          ? "Start building better, together."
+                                          : "Sign in to your DevCollab workspace."}
                             </p>
                         </div>
-                        <form onSubmit={submit} className="space-y-5">
-                            {register && (
-                                <div className="space-y-2">
-                                    <label htmlFor="name" className="text-sm font-medium">
-                                        Full name
-                                    </label>
-                                    <div className="relative">
-                                        <UserRound className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                                        <input
-                                            id="name"
-                                            name="name"
-                                            value={form.name}
-                                            onChange={set}
-                                            autoComplete="name"
-                                            required
-                                            className="h-11 w-full rounded-md border border-input bg-card pl-10 pr-3 text-base outline-none focus:ring-2 focus:ring-ring"
-                                            placeholder="Your full name"
-                                        />
-                                    </div>
-                                </div>
-                            )}
-                            <div className="space-y-2">
-                                <label htmlFor="email" className="text-sm font-medium">
-                                    Email address
-                                </label>
-                                <div className="relative">
-                                    <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                                    <input
-                                        id="email"
-                                        name="email"
-                                        type="email"
-                                        value={form.email}
-                                        onChange={set}
-                                        autoComplete="email"
-                                        required
-                                        className="h-11 w-full rounded-md border border-input bg-card pl-10 pr-3 text-base outline-none focus:ring-2 focus:ring-ring"
-                                        placeholder="you@example.com"
-                                    />
-                                </div>
-                            </div>
-                            {passwordField(
-                                "password",
-                                "Password",
-                                showPassword,
-                                () => setShowPassword((v) => !v),
-                                register ? "new-password" : "current-password"
-                            )}
-                            {!register && (
-                                <div className="-mt-3 flex justify-end">
+                        {capabilityPending ? (
+                            <div className="space-y-3">
+                                <p
+                                    role={capability.error ? "alert" : "status"}
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    {capability.error
+                                        ? "Registration options could not be loaded."
+                                        : "Loading registration options…"}
+                                </p>
+                                {capability.error && (
                                     <button
                                         type="button"
                                         className="text-sm font-medium text-primary hover:underline"
+                                        onClick={capability.retry}
                                     >
-                                        Forgot password?
+                                        Try again
                                     </button>
-                                </div>
-                            )}
-                            {register &&
-                                passwordField(
-                                    "confirmPassword",
-                                    "Confirm password",
-                                    showConfirm,
-                                    () => setShowConfirm((v) => !v),
-                                    "new-password"
                                 )}
-                            {notice && (
-                                <div
-                                    role={notice.type === "error" ? "alert" : "status"}
-                                    className={`flex items-start gap-2 rounded-md border p-3 text-sm ${notice.type === "error" ? "border-danger/30 bg-danger-soft text-danger" : "border-success/30 bg-success-soft text-success"}`}
-                                >
-                                    {notice.type === "success" && (
-                                        <Check className="mt-0.5 size-4 shrink-0" />
+                            </div>
+                        ) : (
+                            <form onSubmit={submit} aria-busy={Boolean(busy)} className="space-y-5">
+                                {checkingCode && (
+                                    <VerificationCode
+                                        key={step.id}
+                                        challenge={step}
+                                        email={form.email}
+                                        value={otp}
+                                        onChange={setOtp}
+                                        busy={busy}
+                                        resend={resend}
+                                        cancel={() => {
+                                            reset();
+                                            setShowPassword(false);
+                                            setShowConfirm(false);
+                                        }}
+                                        cancelLabel={
+                                            register ? "Change email" : "Return to sign in"
+                                        }
+                                    />
+                                )}
+                                {accountFields && (
+                                    <div className="space-y-2">
+                                        <label htmlFor="name" className="text-sm font-medium">
+                                            Full name
+                                        </label>
+                                        <div className="relative">
+                                            <UserRound className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                                            <input
+                                                id="name"
+                                                ref={nameInput}
+                                                name="name"
+                                                value={form.name}
+                                                onChange={set}
+                                                autoComplete="name"
+                                                required
+                                                className="h-11 w-full rounded-md border border-input bg-card pl-10 pr-3 text-base outline-none focus:ring-2 focus:ring-ring"
+                                                placeholder="Your full name"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                                {!checkingCode && (
+                                    <div className="space-y-2">
+                                        <label htmlFor="email" className="text-sm font-medium">
+                                            {completing
+                                                ? "Verified email address"
+                                                : "Email address"}
+                                        </label>
+                                        <div className="relative">
+                                            <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                                            <input
+                                                id="email"
+                                                name="email"
+                                                type="email"
+                                                value={form.email}
+                                                readOnly={completing}
+                                                onChange={set}
+                                                autoComplete="email"
+                                                required
+                                                className="h-11 w-full rounded-md border border-input bg-card pl-10 pr-3 text-base outline-none focus:ring-2 focus:ring-ring"
+                                                placeholder="you@example.com"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                                {!checkingCode &&
+                                    !emailFirst &&
+                                    passwordField(
+                                        "password",
+                                        "Password",
+                                        showPassword,
+                                        () => setShowPassword((v) => !v),
+                                        register ? "new-password" : "current-password"
                                     )}
-                                    {notice.text}
-                                </div>
-                            )}
-                            <button
-                                type="submit"
-                                disabled={busy}
-                                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-base font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                {busy
-                                    ? register
-                                        ? "Creating account…"
-                                        : "Signing in…"
-                                    : register
-                                      ? "Create account"
-                                      : "Sign in"}
-                                <ArrowRight className="size-4" />
-                            </button>
-                        </form>
+                                {!register && !checkingCode && (
+                                    <div className="-mt-3 flex justify-end">
+                                        <button
+                                            type="button"
+                                            className="text-sm font-medium text-primary hover:underline"
+                                        >
+                                            Forgot password?
+                                        </button>
+                                    </div>
+                                )}
+                                {accountFields &&
+                                    passwordField(
+                                        "confirmPassword",
+                                        "Confirm password",
+                                        showConfirm,
+                                        () => setShowConfirm((v) => !v),
+                                        "new-password"
+                                    )}
+                                {message && (
+                                    <div
+                                        role={message.type === "error" ? "alert" : "status"}
+                                        className={`flex items-start gap-2 rounded-md border p-3 text-sm ${message.type === "error" ? "border-danger/30 bg-danger-soft text-danger" : "border-success/30 bg-success-soft text-success"}`}
+                                    >
+                                        {message.type === "success" && (
+                                            <Check className="mt-0.5 size-4 shrink-0" />
+                                        )}
+                                        {message.text}
+                                    </div>
+                                )}
+                                <button
+                                    type="submit"
+                                    disabled={
+                                        Boolean(busy) ||
+                                        (checkingCode &&
+                                            (otp.length !== 6 || step.verificationBlocked))
+                                    }
+                                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-base font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {submitLabel}
+                                    <ArrowRight className="size-4" />
+                                </button>
+                                {register && notice?.type === "error" && !step && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            reset();
+                                            capability.retry();
+                                        }}
+                                        className="text-sm font-medium text-primary hover:underline"
+                                    >
+                                        Reload registration options
+                                    </button>
+                                )}
+                                {completing && (
+                                    <button
+                                        type="button"
+                                        onClick={() => reset()}
+                                        className="text-sm font-medium text-primary hover:underline"
+                                    >
+                                        Change email
+                                    </button>
+                                )}
+                            </form>
+                        )}
                         <p className="mt-7 text-center text-sm text-muted-foreground">
                             {register ? "Already have an account?" : "New to DevCollab?"}{" "}
                             <Link

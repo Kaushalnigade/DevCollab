@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Link, useParams } from "react-router-dom";
-import { io } from "socket.io-client";
 import {
     ArrowLeft,
     CheckCircle2,
@@ -13,7 +12,8 @@ import {
     Sparkles,
     Trash2,
 } from "lucide-react";
-import api, { SOCKET_URL } from "../services/api";
+import api from "../services/api";
+import { connectAuthenticatedSocket } from "../services/authSocket";
 import { useAuth } from "../hooks/useAuth";
 
 const severityTone = {
@@ -108,7 +108,7 @@ export default function ReviewDetails() {
     }, [data, location.hash]);
     useEffect(() => {
         if (!token) return undefined;
-        const socket = io(SOCKET_URL, { auth: { token } });
+        const { socket, close } = connectAuthenticatedSocket(token);
         socket.emit("joinReview", reviewId);
         const onCompleted = (payload) => {
             if (String(payload.reviewId) === String(reviewId)) void reloadReview();
@@ -136,7 +136,7 @@ export default function ReviewDetails() {
             socket.off("aiReviewCompleted", onCompleted);
             socket.off("newComment", onNewComment);
             socket.emit("leaveReview", reviewId);
-            socket.disconnect();
+            close();
         };
     }, [reviewId, reloadReview, reviewKey, token]);
 

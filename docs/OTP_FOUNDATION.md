@@ -1,6 +1,6 @@
 # OTP backend foundation
 
-The OTP service is internal and is not connected to authentication routes. Existing registration, login, profile and socket behavior remain unchanged. A future authentication controller must validate the request, determine the purpose and user identity, and supply the client IP from a correctly configured trusted proxy chain. Never accept a client-provided IP field as trusted.
+The OTP service powers the opt-in authentication flows described in [Email verification authentication](AUTH_EMAIL_VERIFICATION.md). The server supplies the request IP. A reverse proxy must have a deliberately configured trust chain before the application relies on forwarded IPs.
 
 ## Configuration
 
@@ -16,7 +16,7 @@ An OTP verification session contains the normalized email, purpose, optional use
 
 A send is reserved in a transaction before contacting SMTP. The challenge remains pending and unusable until delivery completes and the same challenge is still current. A failed or ambiguous send invalidates the pending challenge. The service does not retry SMTP. A late delivery may reach the inbox, but its code cannot activate a replaced challenge. A process failure can leave an unusable pending session until expiry.
 
-Successful registration verification returns a random 256-bit credential once. Only its SHA-256 digest is stored. It is bound to the email, session and registration purpose and expires no later than its parent. The future registration controller must call consumeRegistrationCredential inside the same MongoDB transaction that creates the verified user, and must let errors abort that transaction. No account is created by this foundation.
+Successful registration verification returns a random 256-bit credential once. Only its SHA-256 digest is stored. It is bound to the email, session and registration purpose and expires no later than its parent. The completion endpoint consumes the credential and creates the verified user in the same MongoDB transaction.
 
 ## Rate limits
 
@@ -26,7 +26,7 @@ The email gate enforces a rolling resend window and cooldown across sessions and
 
 MongoDB transactions and the unique indexes are required. Use a replica set or sharded deployment that supports transactions, and ensure model indexes are built before enabling routes. Expiration is checked in application code. TTL indexes only remove old documents eventually.
 
-The OTP models are not loaded by the existing application startup. Before enabling routes, arrange an explicit index migration using each model's createIndexes method against the intended database. Verify the session email/purpose/status index, credential unique digest and session ID indexes, and the expiresAt TTL indexes on all three collections using listIndexes. Check transaction support with the server hello command and validate commit and rollback on an isolated replica set. Do not run test writes against production.
+Provision the OTP indexes explicitly using the [activation instructions](AUTH_EMAIL_VERIFICATION.md#activation-and-database-preparation). On startup with verification enabled, DevCollab verifies the index definitions and runs a read-only transaction check. The isolated replica set validates commit and rollback.
 
 ## Verification
 
