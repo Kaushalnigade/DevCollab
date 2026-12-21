@@ -19,6 +19,7 @@ const TEST_ENVIRONMENT_KEYS = [
     "JWT_SECRET",
     "AI_REVIEW_MAX_FILE_SIZE_KB",
     "AI_REVIEW_MAX_LINES",
+    "EMAIL_VERIFICATION_ENABLED",
 ];
 
 const createTestContext = async () => {
@@ -33,6 +34,7 @@ const createTestContext = async () => {
     process.env.JWT_SECRET = crypto.randomBytes(32).toString("hex");
     process.env.AI_REVIEW_MAX_FILE_SIZE_KB = "50";
     process.env.AI_REVIEW_MAX_LINES = "400";
+    process.env.EMAIL_VERIFICATION_ENABLED = "false";
 
     const restoreEnvironment = () => {
         for (const [key, previousValue] of previousEnvironment) {
@@ -84,6 +86,20 @@ const createTestContext = async () => {
                 .modelNames()
                 .map((modelName) => mongoose.model(modelName).init());
             await Promise.all(modelInitializers);
+            // Only the harness-owned temporary database receives these indexes.
+            for (const name of [
+                "OtpVerificationSession",
+                "OtpRegistrationCredential",
+                "OtpRateLimit",
+            ]) {
+                if (mongoose.modelNames().includes(name)) {
+                    const model = mongoose.model(name);
+                    await model.createCollection().catch((error) => {
+                        if (error.code !== 48) throw error;
+                    });
+                    await model.createIndexes();
+                }
+            }
             return mongoose.connection;
         },
         async clearDatabase() {

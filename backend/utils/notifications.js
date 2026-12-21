@@ -1,14 +1,13 @@
 const Notification = require("../models/Notification");
 const Project = require("../models/Project");
 const Team = require("../models/Team");
-const { getIO } = require("./socket");
-const { userRoom } = require("./socketRooms");
+const { emitToUser } = require("./socket");
 const { getProjectTeamIds } = require("./projectTeams");
 
 const notifyUser = async ({ recipient, sender, type, message, link = "" }) => {
     const notification = await Notification.create({ recipient, sender, type, message, link });
     await notification.populate("sender", "name email");
-    getIO().to(userRoom(recipient)).emit("newNotification", notification);
+    await emitToUser(recipient, "newNotification", notification);
     return notification;
 };
 

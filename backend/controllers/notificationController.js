@@ -4,14 +4,11 @@ const AIReviewHistory = require("../models/AIReviewHistory");
 const Invitation = require("../models/Invitation");
 const Review = require("../models/Review");
 const Comment = require("../models/Comment");
-const { getIO } = require("../utils/socket");
-const { userRoom } = require("../utils/socketRooms");
+const { emitToUser } = require("../utils/socket");
 
 const emitNotificationState = async (userId, event) => {
     const unreadCount = await Notification.countDocuments({ recipient: userId, isRead: false });
-    getIO()
-        .to(userRoom(userId))
-        .emit("notificationStateChanged", { ...event, unreadCount });
+    await emitToUser(userId, "notificationStateChanged", { ...event, unreadCount });
     return unreadCount;
 };
 

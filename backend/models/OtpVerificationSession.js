@@ -13,6 +13,7 @@ const schema = new mongoose.Schema(
         email: { type: String, required: true },
         purpose: { type: String, enum: OTP_PURPOSES, required: true },
         userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        accountContext: { type: String, select: false },
         status: {
             type: String,
             enum: ["pending", "active", "verified", "consumed", "invalidated", "locked"],
@@ -28,7 +29,7 @@ const schema = new mongoose.Schema(
         lastSentAt: Date,
         verifiedAt: Date,
     },
-    { timestamps: true }
+    { timestamps: true, autoIndex: false, autoCreate: false }
 );
 
 schema.index({ email: 1, purpose: 1, status: 1 });

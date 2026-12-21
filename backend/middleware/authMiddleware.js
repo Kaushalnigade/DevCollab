@@ -1,5 +1,5 @@
-const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { verifyAccessToken, isAuthorizedUser } = require("../services/authTokens");
 
 const protect = async (req, res, next) => {
     const authorization = req.headers.authorization || "";
@@ -9,9 +9,9 @@ const protect = async (req, res, next) => {
     }
 
     try {
-        const decoded = jwt.verify(match[1], process.env.JWT_SECRET);
+        const decoded = verifyAccessToken(match[1]);
         const user = await User.findById(decoded.id).select("-password");
-        if (!user) {
+        if (!isAuthorizedUser(user, decoded)) {
             return res.status(401).json({ message: "Not Authorized" });
         }
 

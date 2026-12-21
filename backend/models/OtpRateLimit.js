@@ -9,7 +9,7 @@ const schema = new mongoose.Schema(
         failureTimes: { type: [Date], default: [] },
         expiresAt: { type: Date, required: true },
     },
-    { timestamps: true }
+    { timestamps: true, autoIndex: false, autoCreate: false }
 );
 
 schema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

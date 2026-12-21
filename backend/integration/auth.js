@@ -481,8 +481,7 @@ test("authentication and JWT API integration suite", { timeout: 240000 }, async 
                 assert.equal(Object.hasOwn(response.body, "token"), false);
                 assert.equal(containsSensitiveAuthData(response.body, secret), false);
                 assert.equal(capturedLogs.length, 1);
-                assert.equal(capturedLogs[0][0], "Login error:");
-                assert.equal(capturedLogs[0][1].message, "synthetic database diagnostic");
+                assert.deepEqual(capturedLogs, [["Login failed."]]);
                 assert.equal(JSON.stringify(capturedLogs).includes(password), false);
                 assert.equal(JSON.stringify(capturedLogs).includes(email), false);
             } finally {

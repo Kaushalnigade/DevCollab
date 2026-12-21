@@ -18,6 +18,9 @@ const userSchema = new mongoose.Schema(
             required: true,
         },
 
+        emailVerifiedAt: { type: Date, default: null },
+        tokenVersion: { type: Number, default: 0, min: 0 },
+
         role: {
             type: String,
             default: "student",

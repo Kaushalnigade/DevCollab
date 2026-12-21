@@ -66,6 +66,15 @@ const createOtpService = ({
     sendVerificationEmail = sendOtpEmail,
 } = {}) => {
     const configuration = () => readOtpConfig(typeof env === "function" ? env() : env);
+    const accountContext = (user) =>
+        hmac(configuration().secret, [
+            "account-context",
+            user._id.toString(),
+            user.email,
+            user.password,
+            user.tokenVersion || 0,
+            user.emailVerifiedAt ? new Date(user.emailVerifiedAt).toISOString() : null,
+        ]);
     const date = () => new Date(now());
     const keyFor = (config, kind, value) => kind + ":" + hmac(config.secret, [kind, value]);
     const windowKey = (kind, identity, time, length) =>
@@ -153,7 +162,7 @@ const createOtpService = ({
         if (activated.modifiedCount !== 1) throw invalid();
     };
 
-    const createVerificationSession = async ({ email: input, purpose, userId, ip }) => {
+    const createVerificationSession = async ({ email: input, purpose, userId, ip, context }) => {
         const config = configuration();
         const email = normalizeEmail(input);
         const normalizedIp = normalizeIp(ip);
@@ -162,6 +171,8 @@ const createOtpService = ({
             !Session.OTP_PURPOSES.includes(purpose) ||
             !normalizedIp ||
             (purpose === "registration" && userId != null) ||
+            (purpose === "existing-user-verification" &&
+                (typeof context !== "string" || !/^[a-f0-9]{64}$/.test(context))) ||
             (purpose !== "registration" &&
                 (typeof userId !== "string" || !/^[a-f0-9]{24}$/i.test(userId)))
         ) {
@@ -224,6 +235,7 @@ const createOtpService = ({
                         email,
                         purpose,
                         ...(userId ? { userId } : {}),
+                        ...(context ? { accountContext: context } : {}),
                         status: "pending",
                         challengeId,
                         otpDigest: otpDigest(config.secret, sessionId, purpose, otp),
@@ -234,7 +246,12 @@ const createOtpService = ({
                 ],
                 { session: transaction }
             );
-            return { sessionId, expiresAt, otpExpiresAt };
+            return {
+                sessionId,
+                expiresAt,
+                otpExpiresAt,
+                resendAvailableAt: new Date(time.getTime() + config.cooldownSeconds * 1000),
+            };
         });
         await deliver({ sessionId, challengeId, email, otp, config });
         return result;
@@ -277,20 +294,39 @@ const createOtpService = ({
             record.lastSentAt = time;
             record.resendCount += 1;
             await record.save({ session: transaction });
-            return { sessionId, expiresAt: record.expiresAt, otpExpiresAt, email: record.email };
+            return {
+                sessionId,
+                expiresAt: record.expiresAt,
+                otpExpiresAt,
+                email: record.email,
+                resendAvailableAt: new Date(time.getTime() + config.cooldownSeconds * 1000),
+            };
         });
         await deliver({ sessionId, challengeId, email: result.email, otp, config });
-        return { sessionId, expiresAt: result.expiresAt, otpExpiresAt: result.otpExpiresAt };
+        return {
+            sessionId,
+            expiresAt: result.expiresAt,
+            otpExpiresAt: result.otpExpiresAt,
+            resendAvailableAt: result.resendAvailableAt,
+        };
     };
 
-    const verify = async ({ sessionId, purpose, otp }) => {
+    const getChallengePurpose = async (sessionId) => {
+        configuration();
+        if (!validSessionId(sessionId)) throw invalid();
+        const record = await Session.findById(sessionId).select("purpose").lean();
+        if (!record) throw invalid();
+        return record.purpose;
+    };
+
+    const verify = async ({ sessionId, purpose, otp, onVerified }) => {
         const config = configuration();
         if (!validSessionId(sessionId) || !Session.OTP_PURPOSES.includes(purpose) || !isOtp(otp))
             throw invalid();
         const result = await runTransaction(async (transaction) => {
             const time = date();
             const record = await Session.findOne({ _id: sessionId, purpose })
-                .select("+otpDigest +challengeId")
+                .select("+otpDigest +challengeId +accountContext")
                 .session(transaction);
             if (!record) throw invalid();
             const gate = await lockEmail(config, record.email, time, transaction);
@@ -315,13 +351,26 @@ const createOtpService = ({
                 // Return the failure so its counters commit before the error is surfaced.
                 return { failed: true, locked: record.status === "locked" };
             }
+            if (purpose === "existing-user-verification" && typeof onVerified !== "function") {
+                throw invalid();
+            }
+            const account =
+                purpose === "existing-user-verification"
+                    ? await onVerified({
+                          userId: record.userId,
+                          email: record.email,
+                          accountContext: record.accountContext,
+                          transaction,
+                      })
+                    : undefined;
             record.status = "verified";
             record.verifiedAt = time;
             record.otpDigest = undefined;
             record.challengeId = undefined;
             record.previousOtpDigests = undefined;
             await record.save({ session: transaction });
-            if (purpose !== "registration") return { verified: true };
+            if (purpose !== "registration")
+                return { verified: true, ...(account ? { account } : {}) };
             const credential = generateCredential();
             const expiresAt = new Date(
                 Math.min(
@@ -388,7 +437,36 @@ const createOtpService = ({
         return { email, verificationSessionId: sessionId };
     };
 
-    return { createVerificationSession, resend, verify, consumeRegistrationCredential };
+    const consumeRegistrationToken = async ({ credential, transaction }) => {
+        configuration();
+        if (!isCredential(credential) || !transaction?.inTransaction()) throw invalid();
+        const record = await Credential.findOne({
+            digest: credentialDigest(credential),
+            purpose: "registration",
+            consumedAt: null,
+            expiresAt: { $gt: date() },
+        })
+            .session(transaction)
+            .lean();
+        if (!record) throw invalid();
+        return consumeRegistrationCredential({
+            credential,
+            transaction,
+            email: record.email,
+            sessionId: record.verificationSessionId,
+            purpose: "registration",
+        });
+    };
+
+    return {
+        createVerificationSession,
+        resend,
+        verify,
+        consumeRegistrationCredential,
+        consumeRegistrationToken,
+        getChallengePurpose,
+        accountContext,
+    };
 };
 
 module.exports = { createOtpService, OtpError };

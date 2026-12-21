@@ -273,5 +273,8 @@ module.exports = {
     EmailServiceError,
     createEmailService,
     getSafeDiagnostic,
+    validateEmailConfiguration: () => {
+        readConfiguration(process.env);
+    },
     sendEmail: defaultEmailService.sendEmail,
 };

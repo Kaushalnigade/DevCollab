@@ -11,6 +11,8 @@ const AIReviewHistory = require("../models/AIReviewHistory");
 const ReviewActivity = require("../models/ReviewActivity");
 const File = require("../models/File");
 const Activity = require("../models/Activity");
+const OtpVerificationSession = require("../models/OtpVerificationSession");
+const OtpRegistrationCredential = require("../models/OtpRegistrationCredential");
 const { getProjectTeamIds } = require("../utils/projectTeams");
 const socketUtils = require("../utils/socket");
 const fs = require("fs/promises");
@@ -37,7 +39,7 @@ const deleteMyAccount = async (req, res) => {
             .json({ message: "Enter your current password to confirm account deletion" });
     }
 
-    const account = await User.findById(req.user._id).select("password");
+    const account = await User.findById(req.user._id).select("password email");
     if (!account || !(await bcrypt.compare(currentPassword, account.password))) {
         return res.status(401).json({ message: "Current password is incorrect" });
     }
@@ -250,6 +252,12 @@ const deleteMyAccount = async (req, res) => {
                 { $or: [{ sender: req.user._id }, { recipient: req.user._id }] },
                 { session }
             );
+            // Remove account-bound challenges and any credentials for this email.
+            await OtpVerificationSession.deleteMany(
+                { $or: [{ userId: req.user._id }, { email: account.email }] },
+                { session }
+            );
+            await OtpRegistrationCredential.deleteMany({ email: account.email }, { session });
             await User.deleteOne({ _id: req.user._id }, { session });
         });
 
@@ -291,7 +299,7 @@ const deleteMyAccount = async (req, res) => {
                     "Account deletion requires MongoDB transaction support. No account data was changed.",
             });
         }
-        console.error("Account deletion failed:", error);
+        console.error("Account deletion failed.");
         return res
             .status(500)
             .json({ message: "Account deletion failed. No account data was changed." });

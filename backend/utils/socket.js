@@ -5,6 +5,7 @@ const User = require("../models/User");
 const Project = require("../models/Project");
 const Review = require("../models/Review");
 const { isProjectMember } = require("./projectAccess");
+const { isAuthorizedUser } = require("../services/authTokens");
 
 const setIO = (socketIO) => {
     io = socketIO;
@@ -29,13 +30,32 @@ const isSocketUserActive = async (socket) => {
     const userId = socket.data?.userId;
     if (!userId) return false;
 
-    const user = await User.exists({ _id: userId });
-    if (!user) {
+    const claims = socket.data?.authClaims;
+    const user = await User.findById(userId).select("_id emailVerifiedAt tokenVersion");
+    if (
+        !claims ||
+        (claims.exp && claims.exp * 1000 <= Date.now()) ||
+        !isAuthorizedUser(user, claims)
+    ) {
         socket.disconnect(true);
         return false;
     }
 
     return true;
+};
+
+const emitToUser = async (userId, event, payload) => {
+    if (!io) return;
+    const sockets = await io.in(userRoom(userId)).fetchSockets();
+    await Promise.all(
+        sockets.map(async (socket) => {
+            try {
+                if (await isSocketUserActive(socket)) socket.emit(event, payload);
+            } catch {
+                socket.disconnect(true);
+            }
+        })
+    );
 };
 
 const leaveRoom = async (socket, room) => {
@@ -107,6 +127,7 @@ module.exports = {
     getIO,
     disconnectUserSockets,
     isSocketUserActive,
+    emitToUser,
     emitToProject,
     emitToReview,
 };

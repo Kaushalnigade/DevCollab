@@ -1,4 +1,4 @@
-const jwt = require("jsonwebtoken");
+const { verifyAccessToken, isAuthorizedUser } = require("../services/authTokens");
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const Project = require("../models/Project");
@@ -14,10 +14,11 @@ const setupSocket = (io) => {
         if (!token) return next(new Error("Authentication required"));
 
         try {
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
-            const user = await User.findById(decoded.id).select("_id");
-            if (!user) return next(new Error("Not authorized"));
+            const decoded = verifyAccessToken(token);
+            const user = await User.findById(decoded.id).select("_id emailVerifiedAt tokenVersion");
+            if (!isAuthorizedUser(user, decoded)) return next(new Error("Not authorized"));
             socket.data.userId = user._id.toString();
+            socket.data.authClaims = decoded;
             return next();
         } catch {
             return next(new Error("Not authorized"));

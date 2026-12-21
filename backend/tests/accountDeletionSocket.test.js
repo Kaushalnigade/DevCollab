@@ -8,6 +8,8 @@ const Team = require("../models/Team");
 const Project = require("../models/Project");
 const Invitation = require("../models/Invitation");
 const Notification = require("../models/Notification");
+const OtpVerificationSession = require("../models/OtpVerificationSession");
+const OtpRegistrationCredential = require("../models/OtpRegistrationCredential");
 const socketUtils = require("../utils/socket");
 const { deleteMyAccount } = require("../controllers/accountController");
 
@@ -26,7 +28,7 @@ const createResponse = () => ({
 
 const configureEmptyDeletionTransaction = (t, userId, session) => {
     t.mock.method(User, "findById", () => ({
-        select: async () => ({ password: "stored-password-hash" }),
+        select: async () => ({ password: "stored-password-hash", email: "test@example.test" }),
     }));
     t.mock.method(User, "find", () => ({
         select: () => ({ session: async () => [] }),
@@ -36,6 +38,8 @@ const configureEmptyDeletionTransaction = (t, userId, session) => {
     t.mock.method(Team, "updateMany", async () => ({ modifiedCount: 0 }));
     t.mock.method(Invitation, "deleteMany", async () => ({ deletedCount: 0 }));
     t.mock.method(Notification, "deleteMany", async () => ({ deletedCount: 0 }));
+    t.mock.method(OtpVerificationSession, "deleteMany", async () => ({ deletedCount: 0 }));
+    t.mock.method(OtpRegistrationCredential, "deleteMany", async () => ({ deletedCount: 0 }));
     t.mock.method(User, "deleteOne", async () => ({ deletedCount: 1, userId }));
 };
 

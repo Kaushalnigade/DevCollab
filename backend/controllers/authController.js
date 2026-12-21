@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+const { issueAccessToken } = require("../services/authTokens");
+const { isEmailVerificationEnabled } = require("../config/emailVerification");
 
 const registerUser = async (req, res) => {
     try {
@@ -77,6 +78,7 @@ const registerUser = async (req, res) => {
         // 9. Exclude password before sending response
         const safeUser = user.toObject();
         delete safeUser.password;
+        delete safeUser.tokenVersion;
 
         return res.status(201).json({
             message: "User Registered",
@@ -90,7 +92,7 @@ const registerUser = async (req, res) => {
             });
         }
 
-        console.error("Registration error:", error);
+        console.error("Registration failed.");
 
         return res.status(500).json({
             message: "Registration failed. Please try again.",
@@ -125,22 +127,14 @@ const loginUser = async (req, res) => {
             });
         }
 
-        const token = jwt.sign(
-            {
-                id: user._id,
-            },
-            process.env.JWT_SECRET,
-            {
-                expiresIn: "7d",
-            }
-        );
+        const token = issueAccessToken(user);
 
         res.status(200).json({
             message: "Login Successful",
             token,
         });
     } catch (error) {
-        console.error("Login error:", error);
+        console.error("Login failed.");
         res.status(500).json({
             message: "Login failed. Please try again.",
         });
@@ -148,7 +142,10 @@ const loginUser = async (req, res) => {
 };
 
 const getMe = async (req, res) => {
-    res.status(200).json(req.user);
+    const safeUser = req.user.toObject();
+    delete safeUser.password;
+    delete safeUser.tokenVersion;
+    res.status(200).json(safeUser);
 };
 
 const updateMe = async (req, res) => {
@@ -161,6 +158,9 @@ const updateMe = async (req, res) => {
             req.user.name = name.trim();
         }
         if (email !== undefined) {
+            if (isEmailVerificationEnabled()) {
+                return res.status(400).json({ message: "Email changes are unavailable." });
+            }
             if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
                 return res.status(400).json({ message: "Please enter a valid email address" });
             }
@@ -170,7 +170,11 @@ const updateMe = async (req, res) => {
                 _id: { $ne: req.user._id },
             }).select("_id");
             if (existing) return res.status(409).json({ message: "That email is already in use" });
-            req.user.email = normalizedEmail;
+            if (req.user.email !== normalizedEmail) {
+                req.user.email = normalizedEmail;
+                req.user.emailVerifiedAt = null;
+                req.user.tokenVersion = (req.user.tokenVersion || 0) + 1;
+            }
         }
         for (const field of ["college", "github", "linkedin"]) {
             if (req.body[field] !== undefined) {
@@ -191,6 +195,7 @@ const updateMe = async (req, res) => {
         await req.user.save();
         const safeUser = req.user.toObject();
         delete safeUser.password;
+        delete safeUser.tokenVersion;
         return res.status(200).json(safeUser);
     } catch (error) {
         if (error.code === 11000)

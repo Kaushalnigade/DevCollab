@@ -9,7 +9,7 @@ const schema = new mongoose.Schema(
         expiresAt: { type: Date, required: true },
         consumedAt: { type: Date, default: null },
     },
-    { timestamps: true }
+    { timestamps: true, autoIndex: false, autoCreate: false }
 );
 
 schema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

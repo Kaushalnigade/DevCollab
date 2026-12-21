@@ -8,8 +8,7 @@ const http = require("http");
 const { Server } = require("socket.io");
 const setupSocket = require("./socket/socket");
 const { setIO } = require("./utils/socket");
-
-connectDB(); // Connect backend to MongoDB
+const { verifyEmailVerificationReadiness } = require("./config/otpReadiness");
 
 const app = createApp();
 const PORT = process.env.PORT || 5000;
@@ -29,6 +28,15 @@ const io = new Server(server, {
 setupSocket(io);
 setIO(io);
 
-server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+const start = async () => {
+    await connectDB();
+    await verifyEmailVerificationReadiness();
+    server.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+};
+
+start().catch(() => {
+    console.error("Backend startup failed. Check database and verification configuration.");
+    process.exit(1);
 });

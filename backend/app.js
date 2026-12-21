@@ -77,13 +77,16 @@ const createApp = ({ testConfig } = {}) => {
 
     app.use((error, _req, res, next) => {
         if (res.headersSent) return next(error);
+        if (error.type === "entity.parse.failed") {
+            return res.status(400).json({ message: "Invalid JSON request." });
+        }
         if (error.code === "LIMIT_FILE_SIZE") {
             return res.status(413).json({ message: "Each source file must be 1 MB or smaller" });
         }
         if (error.message === "Unsupported source file type") {
             return res.status(400).json({ message: error.message });
         }
-        console.error("Request failed:", error.message);
+        console.error("Request failed.");
         return res.status(500).json({ message: "An unexpected server error occurred" });
     });
 
