@@ -9,6 +9,7 @@ const mongoose = require("mongoose");
 const { createTestContext } = require("./support/testContext");
 const { expectStatus, withAuth } = require("./support/fixtures");
 const User = require("../models/User");
+const { createLoginLimiter, readLoginLimits } = require("../services/loginRateLimit");
 
 const makeEmail = (label) => `${label}-${crypto.randomUUID()}@example.test`;
 const register = (app, payload) => request(app).post("/api/auth/register").send(payload);
@@ -31,6 +32,10 @@ test("authentication and JWT API integration suite", { timeout: 240000 }, async 
     const context = await createTestContext();
     t.after(() => context.close());
     await context.connectDatabase();
+    // The legacy regression suite concentrates all synthetic cases on one loopback IP.
+    context.app.locals.loginLimiter = createLoginLimiter({
+        configuration: () => ({ ...readLoginLimits({}), ip: 200 }),
+    });
     const secret = process.env.JWT_SECRET;
 
     await t.test("AUTH-001 valid registration creates a normalized, safe user", async () => {
@@ -467,9 +472,11 @@ test("authentication and JWT API integration suite", { timeout: 240000 }, async 
             const capturedLogs = [];
             const email = makeEmail("auth031");
             const password = "synthetic-login-password";
-            User.findOne = async () => {
-                throw new Error("synthetic database diagnostic");
-            };
+            User.findOne = () => ({
+                select: async () => {
+                    throw new Error("synthetic database diagnostic");
+                },
+            });
             console.error = (...args) => capturedLogs.push(args);
 
             try {

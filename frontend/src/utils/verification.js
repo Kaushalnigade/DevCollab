@@ -42,6 +42,8 @@ export function registrationError({ name, password, confirmPassword }) {
     if (password.length < 6 || !/\S/.test(password))
         return "Enter at least 6 characters, including a non-space character.";
     if (password !== confirmPassword) return "Passwords do not match.";
+    if (new TextEncoder().encode(password).length > 72)
+        return "Password must be 72 bytes or fewer.";
     return "";
 }
 

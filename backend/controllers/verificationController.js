@@ -4,14 +4,11 @@ const User = require("../models/User");
 const { createOtpService } = require("../services/otpService");
 const { normalizeEmail, matchesDigest, isCredential } = require("../services/otpSecurity");
 const { issueAccessToken } = require("../services/authTokens");
+const { hasOnly, newPasswordError } = require("../utils/authInput");
+const { invalidateAccountSessions } = require("../services/sessionVersion");
 
 const defaultService = createOtpService();
 const serviceFor = (req) => req.app.locals.otpService || defaultService;
-const hasOnly = (body, fields) =>
-    body &&
-    typeof body === "object" &&
-    !Array.isArray(body) &&
-    Object.keys(body).every((key) => fields.includes(key));
 const badRequest = (res) => res.status(400).json({ message: "Invalid verification request." });
 const verificationResponse = (result) => ({
     verificationRequired: true,
@@ -54,21 +51,18 @@ const startRegistration = async (req, res) => {
 };
 
 const loginWithVerification = async (req, res) => {
-    if (!hasOnly(req.body, ["email", "password"]) || typeof req.body.password !== "string") {
-        return res.status(400).json({ message: "Invalid Email or Password" });
-    }
-    const email = normalizeEmail(req.body.email);
-    if (!email) return res.status(400).json({ message: "Invalid Email or Password" });
+    const user = req.loginUser;
+    const email = normalizeEmail(user.email);
     try {
-        const user = await User.findOne({ email });
-        if (!user || !(await bcrypt.compare(req.body.password, user.password))) {
-            return res.status(400).json({ message: "Invalid Email or Password" });
-        }
         if (user.emailVerifiedAt) {
             return res
                 .status(200)
                 .json({ message: "Login Successful", token: issueAccessToken(user) });
         }
+        if (!email)
+            return res
+                .status(400)
+                .json({ message: "Email verification is unavailable for this address." });
         const service = serviceFor(req);
         const result = await service.createVerificationSession({
             email,
@@ -99,14 +93,16 @@ const confirmVerification = async (req, res) => {
                     _id: userId,
                     email,
                     emailVerifiedAt: null,
-                }).session(transaction);
+                })
+                    .select("+password")
+                    .session(transaction);
                 if (!user || !matchesDigest(service.accountContext(user), accountContext)) {
                     const error = new Error("Verification context is no longer valid.");
                     error.code = "OTP_INVALID";
                     throw error;
                 }
                 user.emailVerifiedAt = new Date();
-                user.tokenVersion = (user.tokenVersion || 0) + 1;
+                invalidateAccountSessions(user);
                 await user.save({ session: transaction });
                 return {
                     _id: user._id,
@@ -152,14 +148,14 @@ const completeRegistration = async (req, res) => {
         !isCredential(registrationCredential) ||
         typeof name !== "string" ||
         !name.trim() ||
-        typeof password !== "string" ||
-        password.length < 6 ||
-        !/\S/.test(password) ||
+        name.trim().length > 100 ||
+        newPasswordError(password) ||
         password !== confirmPassword
     ) {
-        return res
-            .status(400)
-            .json({ message: "Provide a name and matching passwords of at least six characters." });
+        return res.status(400).json({
+            message:
+                "Provide a name and matching passwords of at least six characters and at most 72 bytes.",
+        });
     }
     const transaction = await mongoose.startSession();
     try {

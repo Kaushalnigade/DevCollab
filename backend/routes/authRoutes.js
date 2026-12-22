@@ -4,6 +4,7 @@ const express = require("express");
 const { registerUser, loginUser, getMe, updateMe } = require("../controllers/authController");
 const { deleteMyAccount } = require("../controllers/accountController");
 const { isEmailVerificationEnabled } = require("../config/emailVerification");
+const { authenticateLogin } = require("../middleware/login");
 const {
     startRegistration,
     loginWithVerification,
@@ -13,6 +14,10 @@ const {
 } = require("../controllers/verificationController");
 
 const router = express.Router();
+router.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
 
 const verifiedOnly = (handler) => (req, res, next) => {
     if (!isEmailVerificationEnabled()) return res.status(404).json({ message: "Not found." });
@@ -23,7 +28,7 @@ router.post("/register", (req, res) =>
     isEmailVerificationEnabled() ? startRegistration(req, res) : registerUser(req, res)
 );
 
-router.post("/login", (req, res) =>
+router.post("/login", authenticateLogin, (req, res) =>
     isEmailVerificationEnabled() ? loginWithVerification(req, res) : loginUser(req, res)
 );
 

@@ -15,6 +15,7 @@ const OtpVerificationSession = require("../models/OtpVerificationSession");
 const OtpRegistrationCredential = require("../models/OtpRegistrationCredential");
 const { getProjectTeamIds } = require("../utils/projectTeams");
 const socketUtils = require("../utils/socket");
+const { hasOnly } = require("../utils/authInput");
 const fs = require("fs/promises");
 const path = require("path");
 
@@ -33,7 +34,11 @@ const memberIdsForTeam = (team) => [
 
 const deleteMyAccount = async (req, res) => {
     const { currentPassword } = req.body || {};
-    if (typeof currentPassword !== "string" || !currentPassword) {
+    if (
+        !hasOnly(req.body, ["currentPassword"]) ||
+        typeof currentPassword !== "string" ||
+        !currentPassword
+    ) {
         return res
             .status(400)
             .json({ message: "Enter your current password to confirm account deletion" });

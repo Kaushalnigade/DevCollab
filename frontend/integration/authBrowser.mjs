@@ -14,7 +14,7 @@ test("browser authentication against an isolated backend", { timeout: 120000 }, 
     const context = await createTestContext();
     t.after(() => context.close());
     await context.connectDatabase();
-    const backend = await startSocketTestServer(context.app);
+    const backend = await startSocketTestServer(context.app, context.allowedOrigins);
     t.after(() => backend.close());
     let now = Date.now();
     const sent = [];
@@ -38,6 +38,7 @@ test("browser authentication against an isolated backend", { timeout: 120000 }, 
     });
 
     let capabilityOverride;
+    let throttleLogin;
     const vite = await createServer({
         root: fileURLToPath(new URL("../", import.meta.url)),
         envDir: false,
@@ -49,6 +50,13 @@ test("browser authentication against an isolated backend", { timeout: 120000 }, 
             {
                 name: "auth-capability-fixture",
                 configureServer(server) {
+                    server.middlewares.use("/api/auth/login", (_req, res, next) => {
+                        if (!throttleLogin) return next();
+                        res.writeHead(429, {
+                            "Retry-After": "2",
+                            "Content-Type": "application/json",
+                        }).end(JSON.stringify({ message: "Synthetic login throttle." }));
+                    });
                     server.middlewares.use("/api/config/auth", (_req, res, next) => {
                         if (!capabilityOverride) return next();
                         res.writeHead(503).end();
@@ -67,6 +75,7 @@ test("browser authentication against an isolated backend", { timeout: 120000 }, 
     t.after(() => vite.close());
     await vite.listen();
     const origin = "http://127.0.0.1:" + vite.httpServer.address().port;
+    context.allowedOrigins.push(origin);
 
     await t.test(
         "legacy and verified account flows, profile, and socket revocation",
@@ -160,6 +169,20 @@ test("browser authentication against an isolated backend", { timeout: 120000 }, 
             const legacy = await User.findOne({ email: legacyEmail });
             assert.ok(legacy);
             await visit("/login");
+            throttleLogin = true;
+            await login(legacyEmail);
+            await see("Too many sign-in attempts");
+            assert.equal(await evaluate(() => sessionStorage.getItem("token")), null);
+            assert.equal(
+                await evaluate(() => document.querySelector("form button[type=submit]").disabled),
+                true
+            );
+            throttleLogin = false;
+            await advance(10000);
+            await eventually(
+                () => evaluate(() => !document.querySelector("form button[type=submit]").disabled),
+                "Sign-in cooldown did not clear"
+            );
             await login(legacyEmail);
             await dashboard();
             await see("Log out");

@@ -30,6 +30,8 @@ When enforcement is enabled, protected REST routes and Socket.IO require a verif
 
 ## Activation and database preparation
 
+See [authentication security](AUTH_SECURITY.md) for login limits, JWT migration, proxy settings and refreshing the disposable backend after a code update.
+
 Set `EMAIL_VERIFICATION_ENABLED=true` only for a coordinated test or deployment. Configure the dedicated `OTP_HMAC_SECRET`, `JWT_SECRET` and existing SMTP settings privately. The JWT secret must contain at least 32 bytes. `OTP_HMAC_SECRET` is raw UTF-8 text of at least 32 bytes. Generate a random value locally as described in [OTP foundation](OTP_FOUNDATION.md). Keep both secrets out of version control.
 
 MongoDB must be a writable replica set or sharded deployment supporting transactions. The application checks topology, required indexes and a read-only transaction before listening. It validates SMTP configuration without sending an email. Successful SMTP delivery and write permissions still require an authorized environment check.

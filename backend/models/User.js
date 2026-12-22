@@ -16,6 +16,7 @@ const userSchema = new mongoose.Schema(
         password: {
             type: String,
             required: true,
+            select: false,
         },
 
         emailVerifiedAt: { type: Date, default: null },
@@ -50,5 +51,14 @@ const userSchema = new mongoose.Schema(
         timestamps: true,
     }
 );
+
+function removeSecrets(_doc, result) {
+    delete result.password;
+    delete result.tokenVersion;
+    return result;
+}
+
+userSchema.set("toJSON", { transform: removeSecrets });
+userSchema.set("toObject", { transform: removeSecrets });
 
 module.exports = mongoose.model("User", userSchema);

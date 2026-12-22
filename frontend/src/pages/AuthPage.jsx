@@ -23,7 +23,7 @@ export default function AuthPage({ mode }) {
     const { checking, isAuthenticated } = useAuth();
     const location = useLocation();
     const capability = useAuthCapability(register && !isAuthenticated && !checking);
-    const { form, set, step, notice, busy, otp, setOtp, reset, submit, resend } =
+    const { form, set, step, notice, busy, otp, setOtp, reset, submit, resend, loginRetrySeconds } =
         useVerificationFlow(register, capability.enabled);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
@@ -330,13 +330,16 @@ export default function AuthPage({ mode }) {
                                 <button
                                     type="submit"
                                     disabled={
+                                        (!register && !checkingCode && loginRetrySeconds > 0) ||
                                         Boolean(busy) ||
                                         (checkingCode &&
                                             (otp.length !== 6 || step.verificationBlocked))
                                     }
                                     className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-base font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    {submitLabel}
+                                    {!register && !checkingCode && loginRetrySeconds > 0
+                                        ? "Try again in " + loginRetrySeconds + "s"
+                                        : submitLabel}
                                     <ArrowRight className="size-4" />
                                 </button>
                                 {register && notice?.type === "error" && !step && (

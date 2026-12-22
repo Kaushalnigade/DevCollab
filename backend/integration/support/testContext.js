@@ -53,6 +53,7 @@ const createTestContext = async () => {
     }
     const uploadDirectory = path.join(temporaryDirectory, "uploads");
     const aiReviewService = createGeminiMock();
+    const allowedOrigins = ["http://127.0.0.1"];
     let temporaryMongo;
     let databaseConfiguration;
     let databaseConnected = false;
@@ -62,6 +63,7 @@ const createTestContext = async () => {
 
     const context = {
         app: null,
+        allowedOrigins,
         aiReviewService,
         uploadDirectory,
         temporaryDirectory,
@@ -207,7 +209,7 @@ const createTestContext = async () => {
                     aiReviewService,
                     notifyProjectMembers: async () => [],
                     emitToReview: async () => {},
-                    allowedOrigins: ["http://127.0.0.1"],
+                    allowedOrigins,
                 },
             });
         } finally {

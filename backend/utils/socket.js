@@ -21,8 +21,8 @@ const disconnectUserSockets = (userId) => {
     // Every authenticated connection joins this room, covering all tabs/devices.
     try {
         io.in(userRoom(userId)).disconnectSockets(true);
-    } catch (error) {
-        console.error("Could not disconnect account sockets:", error.message);
+    } catch {
+        console.error("Could not disconnect account sockets.");
     }
 };
 
@@ -85,14 +85,14 @@ const emitToAuthorizedRoom = async ({ room, projectId, event, payload }) => {
                     }
 
                     socket.emit(event, payload);
-                } catch (error) {
-                    console.error("Socket event authorization failed:", error.message);
+                } catch {
+                    console.error("Socket event authorization failed.");
                     await leaveRoom(socket, room);
                 }
             })
         );
-    } catch (error) {
-        console.error("Could not deliver authorized socket event:", error.message);
+    } catch {
+        console.error("Could not deliver authorized socket event.");
     }
 };
 
@@ -117,8 +117,8 @@ const emitToReview = async (reviewId, event, payload) => {
             event,
             payload,
         });
-    } catch (error) {
-        console.error("Could not resolve authorized review event:", error.message);
+    } catch {
+        console.error("Could not resolve authorized review event.");
     }
 };
 

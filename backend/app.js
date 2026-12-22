@@ -16,12 +16,7 @@ const reviewActivityRoutes = require("./routes/reviewActivityRoutes");
 const createAiRouter = require("./routes/aiRoutes");
 const createFileRouter = require("./routes/fileRoutes");
 const createUploadMiddleware = require("./middleware/uploadMiddleware");
-
-const getAllowedOrigins = () =>
-    (process.env.CLIENT_ORIGINS || "http://localhost:5173")
-        .split(",")
-        .map((origin) => origin.trim())
-        .filter(Boolean);
+const { readSecurityConfig, originAllowed } = require("./config/security");
 
 const createApp = ({ testConfig } = {}) => {
     if (process.env.DEVCOLLAB_TEST_MODE === "1" && !testConfig) {
@@ -37,10 +32,35 @@ const createApp = ({ testConfig } = {}) => {
     }
 
     const app = express();
-    const allowedOrigins = testConfig?.allowedOrigins || getAllowedOrigins();
-
-    app.use(express.json());
-    app.use(cors({ origin: allowedOrigins }));
+    const security = readSecurityConfig();
+    const allowedOrigins = testConfig?.allowedOrigins || security.origins;
+    app.disable("x-powered-by");
+    app.set("trust proxy", security.proxies.length ? security.proxies : false);
+    app.use((req, res, next) => {
+        res.set({
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy":
+                "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+        });
+        if (security.hsts && req.secure) res.set("Strict-Transport-Security", "max-age=31536000");
+        if (!originAllowed(allowedOrigins, req.headers.origin)) {
+            return res.status(403).json({ message: "Origin not allowed." });
+        }
+        return next();
+    });
+    app.use(
+        cors({
+            origin: allowedOrigins,
+            methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allowedHeaders: ["Authorization", "Content-Type"],
+            exposedHeaders: ["Retry-After"],
+        })
+    );
+    app.use("/api/auth", express.json({ limit: security.authBytes }));
+    app.use(express.json({ limit: security.jsonBytes }));
     app.use("/api/ai/history", aiHistoryRoutes);
     app.use("/api/auth", authRoutes);
     app.use("/api/search", searchRoutes);
@@ -77,6 +97,12 @@ const createApp = ({ testConfig } = {}) => {
 
     app.use((error, _req, res, next) => {
         if (res.headersSent) return next(error);
+        if (error.type === "entity.too.large") {
+            return res.status(413).json({ message: "Request body is too large." });
+        }
+        if (error.status === 415) {
+            return res.status(415).json({ message: "Unsupported request encoding." });
+        }
         if (error.type === "entity.parse.failed") {
             return res.status(400).json({ message: "Invalid JSON request." });
         }

@@ -10,6 +10,7 @@ import {
     verifiedRegistration,
     registrationError,
     retryAfterDeadline,
+    remainingSeconds,
 } from "../utils/verification";
 
 export const emptyAuthForm = { name: "", email: "", password: "", confirmPassword: "" };
@@ -23,8 +24,20 @@ export function useVerificationFlow(register, enabled) {
     const [form, setForm] = useState(emptyAuthForm);
     const [otp, setOtp] = useState("");
     const [busy, setBusy] = useState("");
+    const [loginRetryAt, setLoginRetryAt] = useState(null);
+    const [loginRetrySeconds, setLoginRetrySeconds] = useState(0);
     const [notice, setNotice] = useState(null);
     const show = (text, type = "error") => setNotice({ text, type });
+
+    useEffect(() => {
+        if (!loginRetryAt) return;
+        const timer = setInterval(() => {
+            const seconds = remainingSeconds(loginRetryAt, Date.now());
+            setLoginRetrySeconds(seconds);
+            if (!seconds) clearInterval(timer);
+        }, 250);
+        return () => clearInterval(timer);
+    }, [loginRetryAt]);
 
     useLayoutEffect(() => {
         if (!present) request.current?.abort();
@@ -92,6 +105,14 @@ export function useVerificationFlow(register, enabled) {
         else if (status === 429) {
             const now = Date.now();
             const retryAt = retryAfterDeadline(error.response?.headers?.["retry-after"], now);
+            if (action === "login") {
+                if (retryAt) {
+                    setLoginRetryAt(retryAt);
+                    setLoginRetrySeconds(remainingSeconds(retryAt, now));
+                }
+                show("Too many sign-in attempts. Please try again later.");
+                return;
+            }
             const cooldown =
                 error.response?.data?.message === "Please wait before requesting another code.";
             if (action === "resend") {
@@ -152,6 +173,7 @@ export function useVerificationFlow(register, enabled) {
     const submit = async (event) => {
         event.preventDefault();
         if (request.current || (register && enabled === undefined)) return;
+        if (!register && !step && loginRetryAt > Date.now()) return;
         const email = normalizeEmail(form.email);
         if (!step && !isEmail(email)) return show("Enter a valid email address.");
 
@@ -261,5 +283,5 @@ export function useVerificationFlow(register, enabled) {
         }
     };
 
-    return { form, set, step, notice, busy, otp, setOtp, reset, submit, resend };
+    return { form, set, step, notice, busy, otp, setOtp, reset, submit, resend, loginRetrySeconds };
 }

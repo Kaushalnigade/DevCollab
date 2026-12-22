@@ -161,7 +161,14 @@ test("email verification authentication integration", { timeout: 240000 }, async
                 .patch("/api/auth/me")
                 .set("Authorization", "Bearer " + token)
                 .send({ name: "Updated", emailVerifiedAt: null, tokenVersion: 999 });
-            expect(changed, 200);
+            expect(changed, 400);
+            expect(
+                await request(context.app)
+                    .patch("/api/auth/me")
+                    .set("Authorization", "Bearer " + token)
+                    .send({ name: "Updated" }),
+                200
+            );
             assert.ok((await User.findById(user._id)).emailVerifiedAt);
         }
     );

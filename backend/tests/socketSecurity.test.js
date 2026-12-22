@@ -13,6 +13,7 @@ const Team = require("../models/Team");
 const setupSocket = require("../socket/socket");
 const socketUtils = require("../utils/socket");
 const { projectRoom } = require("../utils/socketRooms");
+const { readSecurityConfig, socketOptions } = require("../config/security");
 
 const pause = (duration = 100) => new Promise((resolve) => setTimeout(resolve, duration));
 
@@ -91,8 +92,9 @@ test("socket authentication, room authorization, event delivery, and account dis
     }));
 
     const httpServer = http.createServer();
-    const io = new Server(httpServer);
-    setupSocket(io);
+    const security = { ...readSecurityConfig({}), socketEvents: 16, socketBytes: 16384 };
+    const io = new Server(httpServer, socketOptions(security));
+    setupSocket(io, security);
     socketUtils.setIO(io);
     await new Promise((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
 
@@ -204,4 +206,59 @@ test("socket authentication, room authorization, event delivery, and account dis
     );
     assert.match(connectionError.message, /not authorized/i);
     oldTokenSocket.disconnect();
+
+    await t.test("malformed messages cannot supply sender identity or oversized text", async () => {
+        await expectNoEvent(authorizedPeer, "receiveMessage", async () => {
+            authorizedPeer.emit("sendMessage", {
+                projectId: String(projectId),
+                data: { text: "fixture", userId: firstUserId },
+            });
+            authorizedPeer.emit("sendMessage", {
+                projectId: String(projectId),
+                data: { text: "x".repeat(8193) },
+            });
+            authorizedPeer.emit("sendMessage", []);
+        });
+    });
+
+    await t.test("the event budget caps delivery on a connection", async () => {
+        const peer = await clientFor(secondUserId);
+        peer.emit("joinProject", String(projectId));
+        await waitFor(
+            async () => (await io.in(projectRoom(projectId)).fetchSockets()).length === 2,
+            "second peer did not join"
+        );
+        let received = 0;
+        const onMessage = () => {
+            received += 1;
+        };
+        authorizedPeer.on("receiveMessage", onMessage);
+        try {
+            for (let i = 0; i < 20; i += 1) {
+                peer.emit("sendMessage", {
+                    projectId: String(projectId),
+                    data: { text: "fixture" },
+                });
+            }
+            await waitFor(() => received >= 15, "valid messages were not delivered");
+            await pause(150);
+            assert.equal(received, 15);
+        } finally {
+            authorizedPeer.off("receiveMessage", onMessage);
+        }
+    });
+
+    await t.test(
+        "Socket.IO closes a connection that exceeds the transport payload limit",
+        async () => {
+            const client = await clientFor(secondUserId);
+            const disconnected = new Promise((resolve) => client.once("disconnect", resolve));
+            client.emit("sendMessage", {
+                projectId: String(projectId),
+                data: { text: "x".repeat(17000) },
+            });
+            await disconnected;
+            assert.equal(client.connected, false);
+        }
+    );
 });

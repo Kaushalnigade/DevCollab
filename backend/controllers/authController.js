@@ -2,9 +2,14 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const { issueAccessToken } = require("../services/authTokens");
 const { isEmailVerificationEnabled } = require("../config/emailVerification");
+const { hasOnly, newPasswordError, normalizeEmail } = require("../utils/authInput");
+const { invalidateAccountSessions } = require("../services/sessionVersion");
 
 const registerUser = async (req, res) => {
     try {
+        if (!hasOnly(req.body, ["name", "email", "password"])) {
+            return res.status(400).json({ message: "Invalid registration fields." });
+        }
         const { name, email, password } = req.body;
 
         // 1. Validate required field types before normalizing or hashing values.
@@ -22,36 +27,24 @@ const registerUser = async (req, res) => {
 
         // 2. Normalize input
         const normalizedName = name.trim();
-        const normalizedEmail = email.trim().toLowerCase();
+        const normalizedEmail = normalizeEmail(email);
 
         // 3. Validate name
-        if (!normalizedName) {
+        if (!normalizedName || normalizedName.length > 100) {
             return res.status(400).json({
-                message: "Name cannot be empty.",
+                message: "Name must contain 1 to 100 characters.",
             });
         }
 
         // 4. Validate email format
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-        if (!emailRegex.test(normalizedEmail)) {
+        if (!normalizedEmail) {
             return res.status(400).json({
                 message: "Please enter a valid email address.",
             });
         }
 
-        // 5. Validate password
-        if (typeof password !== "string" || password.length < 6) {
-            return res.status(400).json({
-                message: "Password must contain at least 6 characters.",
-            });
-        }
-
-        if (!/\S/.test(password)) {
-            return res.status(400).json({
-                message: "Password cannot contain only whitespace.",
-            });
-        }
+        const passwordError = newPasswordError(password);
+        if (passwordError) return res.status(400).json({ message: passwordError });
 
         // 6. Check whether user already exists
         const userExists = await User.findOne({
@@ -100,45 +93,9 @@ const registerUser = async (req, res) => {
     }
 };
 
-const loginUser = async (req, res) => {
-    try {
-        const { email, password } = req.body;
-
-        if (typeof email !== "string" || typeof password !== "string") {
-            return res.status(400).json({
-                message: "Invalid Email or Password",
-            });
-        }
-
-        const normalizedEmail = email.trim().toLowerCase();
-        const user = await User.findOne({ email: normalizedEmail });
-
-        if (!user) {
-            return res.status(400).json({
-                message: "Invalid Email or Password",
-            });
-        }
-
-        const isMatch = await bcrypt.compare(password, user.password);
-
-        if (!isMatch) {
-            return res.status(400).json({
-                message: "Invalid Email or Password",
-            });
-        }
-
-        const token = issueAccessToken(user);
-
-        res.status(200).json({
-            message: "Login Successful",
-            token,
-        });
-    } catch (error) {
-        console.error("Login failed.");
-        res.status(500).json({
-            message: "Login failed. Please try again.",
-        });
-    }
+const loginUser = (req, res) => {
+    const token = issueAccessToken(req.loginUser);
+    return res.status(200).json({ message: "Login Successful", token });
 };
 
 const getMe = async (req, res) => {
@@ -150,10 +107,13 @@ const getMe = async (req, res) => {
 
 const updateMe = async (req, res) => {
     try {
-        const { name, email, college, github, linkedin, skills } = req.body;
+        if (!hasOnly(req.body, ["name", "email", "college", "github", "linkedin", "skills"])) {
+            return res.status(400).json({ message: "Invalid profile fields." });
+        }
+        const { name, email, skills } = req.body;
 
         if (name !== undefined) {
-            if (typeof name !== "string" || !name.trim())
+            if (typeof name !== "string" || !name.trim() || name.trim().length > 100)
                 return res.status(400).json({ message: "Name is required" });
             req.user.name = name.trim();
         }
@@ -161,10 +121,10 @@ const updateMe = async (req, res) => {
             if (isEmailVerificationEnabled()) {
                 return res.status(400).json({ message: "Email changes are unavailable." });
             }
-            if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            if (!normalizeEmail(email)) {
                 return res.status(400).json({ message: "Please enter a valid email address" });
             }
-            const normalizedEmail = email.trim().toLowerCase();
+            const normalizedEmail = normalizeEmail(email);
             const existing = await User.findOne({
                 email: normalizedEmail,
                 _id: { $ne: req.user._id },
@@ -173,7 +133,7 @@ const updateMe = async (req, res) => {
             if (req.user.email !== normalizedEmail) {
                 req.user.email = normalizedEmail;
                 req.user.emailVerifiedAt = null;
-                req.user.tokenVersion = (req.user.tokenVersion || 0) + 1;
+                invalidateAccountSessions(req.user);
             }
         }
         for (const field of ["college", "github", "linkedin"]) {
