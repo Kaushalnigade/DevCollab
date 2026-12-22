@@ -37,8 +37,27 @@ export function verifiedRegistration({ status, data }) {
     return { credential: data.registrationCredential, expiresAt };
 }
 
+export function verifiedRecovery(response, now = Date.now()) {
+    const { status, data } = response;
+    const expiresAt = Date.parse(data?.expiresAt);
+    if (
+        status !== 200 ||
+        typeof data?.resetCredential !== "string" ||
+        !/^[A-Za-z0-9_-]{43}$/.test(data.resetCredential) ||
+        !Number.isFinite(expiresAt) ||
+        expiresAt <= now
+    ) {
+        throw new Error("Invalid password reset response");
+    }
+    return { credential: data.resetCredential, expiresAt };
+}
+
 export function registrationError({ name, password, confirmPassword }) {
     if (!name.trim()) return "Enter your full name.";
+    return newPasswordError({ password, confirmPassword });
+}
+
+export function newPasswordError({ password, confirmPassword }) {
     if (password.length < 6 || !/\S/.test(password))
         return "Enter at least 6 characters, including a non-space character.";
     if (password !== confirmPassword) return "Passwords do not match.";

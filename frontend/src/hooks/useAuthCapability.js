@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchAuthCapabilities } from "../services/authApi";
+import { fetchAuthOptions } from "../services/authApi";
 
 export function useAuthCapability(active = true) {
     const [attempt, setAttempt] = useState(0);
@@ -7,9 +7,9 @@ export function useAuthCapability(active = true) {
     useEffect(() => {
         if (!active) return;
         const controller = new AbortController();
-        fetchAuthCapabilities(controller.signal).then(
-            (enabled) => {
-                if (!controller.signal.aborted) setResult({ attempt, enabled });
+        fetchAuthOptions(controller.signal).then(
+            (options) => {
+                if (!controller.signal.aborted) setResult({ attempt, ...options });
             },
             () => {
                 if (!controller.signal.aborted) setResult({ attempt, error: true });
@@ -21,6 +21,7 @@ export function useAuthCapability(active = true) {
     const current = result?.attempt === attempt ? result : null;
     return {
         enabled: current?.enabled,
+        accountManagement: current?.accountManagement,
         error: current?.error,
         retry: () => setAttempt((value) => value + 1),
     };

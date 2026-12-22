@@ -8,12 +8,16 @@ export const AuthProvider = ({ children }) => {
         const token = sessionStorage.getItem("token");
         return accessTokenExpiry(token) ? { token, checking: true } : null;
     });
+    const [changedEmail, setChangedEmail] = useState("");
     const token = session?.token || null;
     const checking = session?.checking || false;
     const active = useRef(token);
+    const deferredRejection = useRef(null);
 
     const login = useCallback((newToken) => {
         if (!accessTokenExpiry(newToken)) return false;
+        deferredRejection.current = null;
+        setChangedEmail("");
         active.current = newToken;
         sessionStorage.setItem("token", newToken);
         localStorage.removeItem("token");
@@ -22,15 +26,43 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     const logout = useCallback(() => {
+        deferredRejection.current = null;
+        setChangedEmail("");
         active.current = null;
         sessionStorage.removeItem("token");
         localStorage.removeItem("token");
         setSession(null);
     }, []);
 
+    const completeEmailChange = useCallback(
+        (email) => {
+            logout();
+            setChangedEmail(email);
+        },
+        [logout]
+    );
+
+    const deferSessionRejection = useCallback(() => {
+        if (!active.current || deferredRejection.current) return () => {};
+        const pending = { token: active.current, rejected: false };
+        deferredRejection.current = pending;
+        return () => {
+            if (deferredRejection.current !== pending) return;
+            deferredRejection.current = null;
+            if (pending.rejected && active.current === pending.token) logout();
+        };
+    }, [logout]);
+
     useEffect(() => {
         const onRejected = (event) => {
-            if (event.detail === active.current) logout();
+            if (event.detail !== active.current) return;
+            const pending = deferredRejection.current;
+            if (pending?.token === event.detail) {
+                // The committing email-change request may still be returning its result.
+                pending.rejected = true;
+            } else {
+                logout();
+            }
         };
         window.addEventListener(AUTH_REJECTED, onRejected);
         if (!active.current) sessionStorage.removeItem("token");
@@ -77,6 +109,9 @@ export const AuthProvider = ({ children }) => {
                 token: checking ? null : token,
                 login,
                 logout,
+                changedEmail,
+                completeEmailChange,
+                deferSessionRejection,
                 checking,
                 isAuthenticated: Boolean(token && !checking),
             }}

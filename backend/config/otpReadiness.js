@@ -1,10 +1,11 @@
 const mongoose = require("mongoose");
 const { readOtpConfig } = require("./otp");
-const { isEmailVerificationEnabled } = require("./emailVerification");
+const { isEmailVerificationEnabled, isAccountManagementEnabled } = require("./emailVerification");
 const { validateEmailConfiguration } = require("../services/emailService");
 const Session = require("../models/OtpVerificationSession");
 const Credential = require("../models/OtpRegistrationCredential");
 const RateLimit = require("../models/OtpRateLimit");
+const User = require("../models/User");
 
 const hasIndex = (indexes, key, options = {}) =>
     indexes.some(
@@ -13,7 +14,10 @@ const hasIndex = (indexes, key, options = {}) =>
             Object.entries(options).every(([name, value]) => index[name] === value)
     );
 
-const verifyOtpDatabaseReadiness = async (connection = mongoose.connection) => {
+const verifyOtpDatabaseReadiness = async (
+    connection = mongoose.connection,
+    { accountManagement = false } = {}
+) => {
     if (connection.readyState !== 1 || !connection.db)
         throw new Error("OTP database is unavailable.");
     const hello = await connection.db.admin().command({ hello: 1 });
@@ -41,6 +45,10 @@ const verifyOtpDatabaseReadiness = async (connection = mongoose.connection) => {
         ],
         [RateLimit, [[{ expiresAt: 1 }, { expireAfterSeconds: 0 }]]],
     ];
+    if (accountManagement) {
+        requirements[0][1].push([{ userId: 1, status: 1 }]);
+        requirements.push([User, [[{ email: 1 }, { unique: true }]]]);
+    }
     for (const [model, expected] of requirements) {
         const indexes = await connection.db
             .collection(model.collection.name)
@@ -72,6 +80,7 @@ const verifyOtpDatabaseReadiness = async (connection = mongoose.connection) => {
 };
 
 const verifyEmailVerificationReadiness = async () => {
+    const accountManagement = isAccountManagementEnabled();
     if (!isEmailVerificationEnabled()) return;
     if (
         typeof process.env.JWT_SECRET !== "string" ||
@@ -81,7 +90,7 @@ const verifyEmailVerificationReadiness = async () => {
     }
     readOtpConfig();
     validateEmailConfiguration();
-    await verifyOtpDatabaseReadiness();
+    await verifyOtpDatabaseReadiness(mongoose.connection, { accountManagement });
 };
 
 module.exports = { verifyOtpDatabaseReadiness, verifyEmailVerificationReadiness };

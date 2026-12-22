@@ -20,6 +20,7 @@ const TEST_ENVIRONMENT_KEYS = [
     "AI_REVIEW_MAX_FILE_SIZE_KB",
     "AI_REVIEW_MAX_LINES",
     "EMAIL_VERIFICATION_ENABLED",
+    "ACCOUNT_MANAGEMENT_ENABLED",
 ];
 
 const createTestContext = async () => {
@@ -35,6 +36,7 @@ const createTestContext = async () => {
     process.env.AI_REVIEW_MAX_FILE_SIZE_KB = "50";
     process.env.AI_REVIEW_MAX_LINES = "400";
     process.env.EMAIL_VERIFICATION_ENABLED = "false";
+    process.env.ACCOUNT_MANAGEMENT_ENABLED = "false";
 
     const restoreEnvironment = () => {
         for (const [key, previousValue] of previousEnvironment) {

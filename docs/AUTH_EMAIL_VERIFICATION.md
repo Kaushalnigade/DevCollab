@@ -6,7 +6,7 @@ Email verification is disabled by default. With `EMAIL_VERIFICATION_ENABLED=fals
 
 All bodies are JSON. Unknown fields are rejected on the verification endpoints. Dates are ISO 8601 timestamps. Responses contain no OTP or credential digests.
 
-`GET /api/config/auth` is public, has `Cache-Control: no-store`, and returns only `{"emailVerificationEnabled":true}` or `{"emailVerificationEnabled":false}`. Registration and Profile use this setting. An unavailable or invalid response prompts the user to retry.
+`GET /api/config/auth` is public, has `Cache-Control: no-store`, and returns `emailVerificationEnabled`. With [account management](ACCOUNT_MANAGEMENT.md) enabled, it also returns `accountManagementEnabled: true`. Registration and Profile use these settings. An unavailable or invalid response prompts the user to retry.
 
 | Endpoint                            | Request                                                                                                          | Success                                                                                                   |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -26,7 +26,7 @@ Registration sends a code to the normalized email without creating a user. Confi
 
 Existing users first enter their password. Only a correct password can initiate verification. Confirmation checks the original account context, updates the existing user and increments the token version in the same transaction. A normal access token is returned after commit. Existing verified users log in normally.
 
-When enforcement is enabled, protected REST routes and Socket.IO require a verified user, an access token issued under enforcement and the current token version. Existing tokens from before activation cannot grant access. Users must log in again. Socket events and outgoing notifications recheck current authorization. Profile email changes are blocked while enabled. Account deletion removes associated verification sessions and credentials inside its transaction and retains abuse counters.
+When enforcement is enabled, protected REST routes and Socket.IO require a verified user, an access token issued under enforcement and the current token version. Existing tokens from before activation cannot grant access. Users must log in again. Socket events and outgoing notifications recheck current authorization. While enforcement is enabled, email changes require the dedicated verified workflow if activated. Account deletion removes associated verification sessions and credentials inside its transaction and retains abuse counters.
 
 ## Activation and database preparation
 

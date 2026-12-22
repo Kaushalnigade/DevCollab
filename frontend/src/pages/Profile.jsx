@@ -16,6 +16,7 @@ import {
 import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useAuthCapability } from "../hooks/useAuthCapability";
+import AccountVerificationForm from "../components/AccountVerificationForm";
 
 const toForm = (user) => ({
     name: user.name || "",
@@ -43,6 +44,7 @@ export default function Profile() {
     const loading = !currentProfile || currentProfile.loading;
     const loadError = currentProfile?.error || "";
     const [editing, setEditing] = useState(false);
+    const [changingEmail, setChangingEmail] = useState(false);
     const [saving, setSaving] = useState(false);
     const [actionError, setActionError] = useState("");
     const error = loadError || actionError;
@@ -167,7 +169,7 @@ export default function Profile() {
                         Update the details your teammates see
                     </p>
                 </div>
-                {!editing && (
+                {!editing && !changingEmail && (
                     <button
                         type="button"
                         onClick={() => {
@@ -225,7 +227,6 @@ export default function Profile() {
                                 {user.emailVerifiedAt
                                     ? "Email verified"
                                     : "Email verification pending"}
-                                . Secure email changes are unavailable.
                             </p>
                         )}
                     </div>
@@ -310,6 +311,41 @@ export default function Profile() {
                     </dl>
                 )}
             </section>
+            {!editing && capability.accountManagement && user.emailVerifiedAt && (
+                <section
+                    className="card-surface space-y-4 p-5"
+                    aria-labelledby="change-email-title"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 id="change-email-title" className="font-semibold">
+                                Email address
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Changing your email will sign you out of all sessions.
+                            </p>
+                        </div>
+                        {!changingEmail && (
+                            <button
+                                type="button"
+                                onClick={() => setChangingEmail(true)}
+                                className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm"
+                            >
+                                <Mail className="size-4" /> Change email
+                            </button>
+                        )}
+                    </div>
+                    {changingEmail && (
+                        <div className="max-w-lg">
+                            <AccountVerificationForm
+                                key={token}
+                                currentEmail={user.email}
+                                onClose={() => setChangingEmail(false)}
+                            />
+                        </div>
+                    )}
+                </section>
+            )}
             <section className="card-surface flex flex-wrap items-center justify-between gap-4 border border-danger/30 p-5">
                 <div>
                     <h2 className="font-semibold text-danger">Delete account</h2>

@@ -17,7 +17,7 @@ const verificationResponse = (result) => ({
     otpExpiresAt: result.otpExpiresAt,
     resendAvailableAt: result.resendAvailableAt,
 });
-const handleError = (res, error) => {
+const handleError = (res, error, { includeRetryAfter = false } = {}) => {
     const statuses = {
         OTP_INVALID: 400,
         OTP_EXPIRED: 400,
@@ -27,6 +27,8 @@ const handleError = (res, error) => {
         OTP_CONFIGURATION_INVALID: 503,
     };
     const status = statuses[error.code];
+    if (includeRetryAfter && status === 429 && error.retryAfter)
+        res.set("Retry-After", String(error.retryAfter));
     if (status) return res.status(status).json({ message: error.message });
     if (error.code === 11000) return res.status(409).json({ message: "User already exists." });
     return res.status(503).json({ message: "Verification is temporarily unavailable." });
@@ -201,4 +203,8 @@ module.exports = {
     confirmVerification,
     resendVerification,
     completeRegistration,
+    serviceFor,
+    badRequest,
+    verificationResponse,
+    handleError,
 };

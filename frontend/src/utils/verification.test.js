@@ -11,9 +11,45 @@ import {
     remainingSeconds,
     verifyChallengeResponse,
     verifiedRegistration,
+    verifiedRecovery,
+    newPasswordError,
 } from "./verification.js";
 
 const id = "1a234567-1234-1234-1234-123456789abc";
+
+test("password recovery accepts only a live reset credential", () => {
+    const expiresAt = "2030-01-01T12:05:00Z";
+    const now = Date.parse("2030-01-01T12:00:00Z");
+    const resetCredential = "a".repeat(43);
+    const response = { status: 200, data: { resetCredential, expiresAt } };
+    assert.deepEqual(verifiedRecovery(response, now), {
+        credential: resetCredential,
+        expiresAt: Date.parse(expiresAt),
+    });
+    assert.throws(() => verifiedRecovery(response, Date.parse(expiresAt)));
+    assert.throws(() =>
+        verifiedRecovery(
+            { status: 200, data: { registrationCredential: resetCredential, expiresAt } },
+            now
+        )
+    );
+    assert.throws(() => verifiedRecovery({ ...response, status: 202 }, now));
+});
+
+test("recovery uses existing password rules without trimming or truncating", () => {
+    const original = "  with space  ";
+    assert.equal(newPasswordError({ password: original, confirmPassword: original }), "");
+    assert.match(
+        newPasswordError({ password: original, confirmPassword: original.trim() }),
+        /match/
+    );
+    assert.match(
+        newPasswordError({ password: " ".repeat(6), confirmPassword: " ".repeat(6) }),
+        /non-space/
+    );
+    const tooLong = "é".repeat(37);
+    assert.match(newPasswordError({ password: tooLong, confirmPassword: tooLong }), /72 bytes/);
+});
 const challenge = {
     verificationRequired: true,
     verificationId: id,

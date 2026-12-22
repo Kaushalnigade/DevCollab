@@ -33,6 +33,7 @@ const schema = new mongoose.Schema(
 );
 
 schema.index({ email: 1, purpose: 1, status: 1 });
+schema.index({ userId: 1, status: 1 });
 schema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.model("OtpVerificationSession", schema);

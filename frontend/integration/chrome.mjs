@@ -87,6 +87,13 @@ export async function openTestBrowser(t, profile) {
         });
     return {
         visit: (url) => call("Page.navigate", { url }),
+        viewport: (width, height) =>
+            call("Emulation.setDeviceMetricsOverride", {
+                width,
+                height,
+                deviceScaleFactor: 1,
+                mobile: true,
+            }),
         async evaluate(fn, ...args) {
             const result = await call("Runtime.evaluate", {
                 expression: "(" + fn.toString() + ")(..." + JSON.stringify(args) + ")",

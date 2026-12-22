@@ -16,19 +16,22 @@ import { useAuthCapability } from "../hooks/useAuthCapability";
 import { useAuth } from "../hooks/useAuth";
 import { useVerificationFlow } from "../hooks/useVerificationFlow";
 import VerificationCode from "../components/VerificationCode";
+import AccountVerificationForm from "../components/AccountVerificationForm";
 import hardware from "../assets/developer-hardware.jpg";
 
 export default function AuthPage({ mode }) {
     const register = mode === "register";
-    const { checking, isAuthenticated } = useAuth();
+    const recovery = mode === "recovery";
+    const { checking, isAuthenticated, changedEmail } = useAuth();
     const location = useLocation();
-    const capability = useAuthCapability(register && !isAuthenticated && !checking);
+    const updatedEmail = register || recovery ? "" : changedEmail;
+    const capability = useAuthCapability(!isAuthenticated && !checking);
     const { form, set, step, notice, busy, otp, setOtp, reset, submit, resend, loginRetrySeconds } =
-        useVerificationFlow(register, capability.enabled);
+        useVerificationFlow(register, capability.enabled, updatedEmail);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
     const nameInput = useRef(null);
-    const capabilityPending = register && capability.enabled === undefined;
+    const capabilityPending = (register || recovery) && capability.enabled === undefined;
     const checkingCode = step?.kind === "otp";
     const completing = step?.kind === "complete";
     useEffect(() => {
@@ -36,13 +39,15 @@ export default function AuthPage({ mode }) {
     }, [completing]);
     const emailFirst = register && capability.enabled && !step;
     const accountFields = register && (!capability.enabled || completing) && !checkingCode;
-    const title = checkingCode
-        ? "Verify your email"
-        : completing
-          ? "Finish creating your account"
-          : register
-            ? "Create your account"
-            : "Welcome back";
+    const title = recovery
+        ? "Reset your password"
+        : checkingCode
+          ? "Verify your email"
+          : completing
+            ? "Finish creating your account"
+            : register
+              ? "Create your account"
+              : "Welcome back";
     const submitLabel =
         busy === "resend"
             ? "Verify email"
@@ -61,11 +66,16 @@ export default function AuthPage({ mode }) {
                         : register
                           ? "Create account"
                           : "Sign in";
+    const completionMessage = location.state?.passwordResetSuccess
+        ? "Password reset. Sign in with your new password."
+        : updatedEmail
+          ? "Email changed. Sign in with your new email address."
+          : location.state?.registrationSuccess
+            ? "Account created. You can sign in now."
+            : "";
     const message =
         notice ||
-        (!register && location.state?.registrationSuccess
-            ? { type: "success", text: "Account created. You can sign in now." }
-            : null);
+        (!register && completionMessage ? { type: "success", text: completionMessage } : null);
 
     const passwordField = (name, label, visible, toggle, autocomplete) => (
         <div className="space-y-2">
@@ -192,15 +202,17 @@ export default function AuthPage({ mode }) {
                                 <span className="text-primary">.</span>
                             </h2>
                             <p className="mt-3 text-base text-muted-foreground">
-                                {checkingCode
-                                    ? "Enter the code sent to your email."
-                                    : emailFirst
-                                      ? "Enter your email to get a verification code."
-                                      : completing
-                                        ? "Set your name and password."
-                                        : register
-                                          ? "Start building better, together."
-                                          : "Sign in to your DevCollab workspace."}
+                                {recovery
+                                    ? "Get a verification code to reset your DevCollab password."
+                                    : checkingCode
+                                      ? "Enter the code sent to your email."
+                                      : emailFirst
+                                        ? "Enter your email to get a verification code."
+                                        : completing
+                                          ? "Set your name and password."
+                                          : register
+                                            ? "Start building better, together."
+                                            : "Sign in to your DevCollab workspace."}
                             </p>
                         </div>
                         {capabilityPending ? (
@@ -210,8 +222,12 @@ export default function AuthPage({ mode }) {
                                     className="text-sm text-muted-foreground"
                                 >
                                     {capability.error
-                                        ? "Registration options could not be loaded."
-                                        : "Loading registration options…"}
+                                        ? register
+                                            ? "Registration options could not be loaded."
+                                            : "Password recovery settings could not be loaded."
+                                        : register
+                                          ? "Loading registration options…"
+                                          : "Loading password recovery settings…"}
                                 </p>
                                 {capability.error && (
                                     <button
@@ -223,6 +239,20 @@ export default function AuthPage({ mode }) {
                                     </button>
                                 )}
                             </div>
+                        ) : recovery ? (
+                            capability.accountManagement ? (
+                                <AccountVerificationForm />
+                            ) : (
+                                <p role="status" className="text-sm text-muted-foreground">
+                                    Password recovery is currently unavailable.{" "}
+                                    <Link
+                                        to="/login"
+                                        className="font-semibold text-primary hover:underline"
+                                    >
+                                        Return to sign in
+                                    </Link>
+                                </p>
+                            )
                         ) : (
                             <form onSubmit={submit} aria-busy={Boolean(busy)} className="space-y-5">
                                 {checkingCode && (
@@ -298,14 +328,14 @@ export default function AuthPage({ mode }) {
                                         () => setShowPassword((v) => !v),
                                         register ? "new-password" : "current-password"
                                     )}
-                                {!register && !checkingCode && (
+                                {!register && !checkingCode && capability.accountManagement && (
                                     <div className="-mt-3 flex justify-end">
-                                        <button
-                                            type="button"
+                                        <Link
+                                            to="/forgot-password"
                                             className="text-sm font-medium text-primary hover:underline"
                                         >
                                             Forgot password?
-                                        </button>
+                                        </Link>
                                     </div>
                                 )}
                                 {accountFields &&
@@ -365,15 +395,17 @@ export default function AuthPage({ mode }) {
                                 )}
                             </form>
                         )}
-                        <p className="mt-7 text-center text-sm text-muted-foreground">
-                            {register ? "Already have an account?" : "New to DevCollab?"}{" "}
-                            <Link
-                                to={register ? "/login" : "/register"}
-                                className="font-semibold text-primary hover:underline"
-                            >
-                                {register ? "Sign in" : "Create an account"}
-                            </Link>
-                        </p>
+                        {!recovery && (
+                            <p className="mt-7 text-center text-sm text-muted-foreground">
+                                {register ? "Already have an account?" : "New to DevCollab?"}{" "}
+                                <Link
+                                    to={register ? "/login" : "/register"}
+                                    className="font-semibold text-primary hover:underline"
+                                >
+                                    {register ? "Sign in" : "Create an account"}
+                                </Link>
+                            </p>
+                        )}
                     </div>
                 </main>
             </div>

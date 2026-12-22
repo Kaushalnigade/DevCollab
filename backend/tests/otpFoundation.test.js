@@ -13,12 +13,68 @@ const {
     isCredential,
     normalizeIp,
 } = require("../services/otpSecurity");
-const { sendOtpEmail } = require("../services/otpEmailService");
+const { sendOtpEmail, sendAccountSecurityEmail } = require("../services/otpEmailService");
+const { isAccountManagementEnabled } = require("../config/emailVerification");
 const Session = require("../models/OtpVerificationSession");
 const Credential = require("../models/OtpRegistrationCredential");
 const RateLimit = require("../models/OtpRateLimit");
 
 const secret = "synthetic-test-secret-with-at-least-32-bytes";
+
+test("account management is opt-in and requires verified email enforcement", () => {
+    assert.equal(isAccountManagementEnabled({ EMAIL_VERIFICATION_ENABLED: "true" }), false);
+    assert.throws(
+        () => isAccountManagementEnabled({ ACCOUNT_MANAGEMENT_ENABLED: "true" }),
+        /requires email verification/
+    );
+    assert.throws(
+        () => isAccountManagementEnabled({ ACCOUNT_MANAGEMENT_ENABLED: "yes" }),
+        /must be true or false/
+    );
+    assert.equal(
+        isAccountManagementEnabled({
+            EMAIL_VERIFICATION_ENABLED: "true",
+            ACCOUNT_MANAGEMENT_ENABLED: "true",
+        }),
+        true
+    );
+});
+
+test("account OTP templates identify the action and include code expiry in text and HTML", async () => {
+    for (const [purpose, label] of [
+        ["password-recovery", "password reset"],
+        ["email-change", "email change"],
+    ]) {
+        await sendOtpEmail(
+            { email: "recipient@example.test", otp: "001234", validityMinutes: 10, purpose },
+            async (message) => {
+                assert.equal(message.to, "recipient@example.test");
+                assert.ok(message.subject.includes(label));
+                for (const content of [message.text, message.html]) {
+                    assert.match(content, /001234/);
+                    assert.match(content, /10 minutes/);
+                }
+            }
+        );
+    }
+});
+
+test("security notices explain session revocation and contain no verification secrets", async () => {
+    for (const purpose of ["password-recovery", "email-change"]) {
+        await sendAccountSecurityEmail(
+            { email: "previous@example.test", purpose },
+            async (message) => {
+                assert.equal(message.to, "previous@example.test");
+                assert.match(message.subject, /DevCollab/);
+                for (const content of [message.text, message.html]) {
+                    assert.match(content, /sessions were signed out/);
+                    assert.match(content, /If you did not make this change/);
+                    assert.doesNotMatch(content, /\d{6}|previous@example\.test/);
+                }
+            }
+        );
+    }
+});
 
 test("OTP configuration has safe defaults and rejects missing or invalid settings", () => {
     const config = readOtpConfig({ OTP_HMAC_SECRET: secret });

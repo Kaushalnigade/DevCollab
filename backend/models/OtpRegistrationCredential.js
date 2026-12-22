@@ -5,7 +5,7 @@ const schema = new mongoose.Schema(
         digest: { type: String, required: true, unique: true, select: false },
         verificationSessionId: { type: String, required: true, unique: true },
         email: { type: String, required: true },
-        purpose: { type: String, enum: ["registration"], required: true },
+        purpose: { type: String, enum: ["registration", "password-recovery"], required: true },
         expiresAt: { type: Date, required: true },
         consumedAt: { type: Date, default: null },
     },

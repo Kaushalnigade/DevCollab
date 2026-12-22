@@ -15,13 +15,13 @@ import {
 
 export const emptyAuthForm = { name: "", email: "", password: "", confirmPassword: "" };
 
-export function useVerificationFlow(register, enabled) {
+export function useVerificationFlow(register, enabled, initialEmail = "") {
     const { login, logout } = useAuth();
     const navigate = useNavigate();
     const present = useIsPresent();
     const request = useRef(null);
     const [step, setStep] = useState(null);
-    const [form, setForm] = useState(emptyAuthForm);
+    const [form, setForm] = useState(() => ({ ...emptyAuthForm, email: initialEmail }));
     const [otp, setOtp] = useState("");
     const [busy, setBusy] = useState("");
     const [loginRetryAt, setLoginRetryAt] = useState(null);

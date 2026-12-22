@@ -4,6 +4,7 @@ const Session = require("../models/OtpVerificationSession");
 const Credential = require("../models/OtpRegistrationCredential");
 const RateLimit = require("../models/OtpRateLimit");
 const { readOtpConfig } = require("../config/otp");
+const { readLoginLimits } = require("./loginRateLimit");
 const { sendOtpEmail } = require("./otpEmailService");
 const {
     normalizeEmail,
@@ -23,24 +24,28 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 class OtpError extends Error {
-    constructor(code, message) {
+    constructor(code, message, retryAfter) {
         super(message);
         this.name = "OtpError";
         this.code = code;
+        this.retryAfter = retryAfter;
     }
 }
 
 const invalid = () => new OtpError("OTP_INVALID", "The verification request is invalid.");
 const expired = () => new OtpError("OTP_EXPIRED", "The verification session or code has expired.");
-const limited = () =>
-    new OtpError("OTP_RATE_LIMITED", "Too many attempts. Please try again later.");
-const cooldown = () => new OtpError("OTP_COOLDOWN", "Please wait before requesting another code.");
+const limited = (retryAfter) =>
+    new OtpError("OTP_RATE_LIMITED", "Too many attempts. Please try again later.", retryAfter);
+const cooldown = (retryAfter) =>
+    new OtpError("OTP_COOLDOWN", "Please wait before requesting another code.", retryAfter);
 const deliveryFailed = () =>
     new OtpError("OTP_DELIVERY_FAILED", "The verification email could not be sent.");
 
 const validSessionId = (value) =>
     typeof value === "string" &&
     /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
+const validUserId = (value) => typeof value === "string" && /^[a-f0-9]{24}$/i.test(value);
+const secondsUntil = (deadline, time) => Math.max(1, Math.ceil((deadline - time) / 1000));
 
 const runTransaction = async (operation) => {
     // Concurrent first inserts of a rate-limit key can raise a duplicate-key error.
@@ -102,7 +107,7 @@ const createOtpService = ({
             { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(end + MINUTE) } },
             { upsert: true, returnDocument: "after", session: transaction }
         );
-        if (counter.count > maximum) throw limited();
+        if (counter.count > maximum) throw limited(secondsUntil(end, time));
         return counter.count;
     };
 
@@ -110,7 +115,10 @@ const createOtpService = ({
         gate.failureTimes.filter((entry) => entry.getTime() > time.getTime() - HOUR);
 
     const assertFailureBudget = (config, gate, time) => {
-        if (recentFailures(gate, time).length >= config.maxAttempts) throw limited();
+        const failures = recentFailures(gate, time);
+        if (failures.length >= config.maxAttempts) {
+            throw limited(secondsUntil(failures[0].getTime() + HOUR, time));
+        }
     };
 
     const reserveSend = async (config, gate, time, transaction) => {
@@ -118,10 +126,14 @@ const createOtpService = ({
         const sends = gate.sendTimes.filter((entry) => entry.getTime() > cutoff);
         const last = sends[sends.length - 1];
         if (last && time.getTime() - last.getTime() < config.cooldownSeconds * 1000) {
-            throw cooldown();
+            throw cooldown(secondsUntil(last.getTime() + config.cooldownSeconds * 1000, time));
         }
         // Replacement sessions count toward the same rolling send limit.
-        if (sends.length >= config.maxResends + 1) throw limited();
+        if (sends.length >= config.maxResends + 1) {
+            throw limited(
+                secondsUntil(sends[0].getTime() + config.resendWindowMinutes * MINUTE, time)
+            );
+        }
         await incrementWindow(
             "global-send",
             "all",
@@ -137,16 +149,41 @@ const createOtpService = ({
         );
     };
 
-    const deliver = async ({ sessionId, challengeId, email, otp, config }) => {
+    const deliver = async ({
+        sessionId,
+        challengeId,
+        email,
+        otp,
+        config,
+        purpose,
+        recoveryRecipient,
+    }) => {
+        let replacementDigest;
         try {
-            await sendVerificationEmail({ email, otp, validityMinutes: config.validityMinutes });
+            const current = recoveryRecipient ? await recoveryRecipient() : true;
+            if (current) {
+                await sendVerificationEmail({
+                    email,
+                    otp,
+                    validityMinutes: config.validityMinutes,
+                    ...(["password-recovery", "email-change"].includes(purpose) ? { purpose } : {}),
+                });
+            } else {
+                replacementDigest = crypto.randomBytes(32).toString("hex");
+            }
         } catch {
-            // Pending challenges are unusable, even when SMTP accepted a message before failing.
-            await Session.updateOne(
-                { _id: sessionId, challengeId, status: "pending" },
-                { $set: { status: "invalidated" }, $unset: { otpDigest: 1, challengeId: 1 } }
-            );
-            throw deliveryFailed();
+            if (recoveryRecipient) {
+                // Keep the same challenge lifecycle after failed delivery. No six-digit
+                // code can authorize this challenge, including an ambiguously delivered one.
+                replacementDigest = crypto.randomBytes(32).toString("hex");
+            } else {
+                // Pending challenges are unusable, even when SMTP accepted a message before failing.
+                await Session.updateOne(
+                    { _id: sessionId, challengeId, status: "pending" },
+                    { $set: { status: "invalidated" }, $unset: { otpDigest: 1, challengeId: 1 } }
+                );
+                throw deliveryFailed();
+            }
         }
         const time = date();
         const activated = await Session.updateOne(
@@ -157,12 +194,43 @@ const createOtpService = ({
                 expiresAt: { $gt: time },
                 otpExpiresAt: { $gt: time },
             },
-            { $set: { status: "active" } }
+            {
+                $set: {
+                    status: "active",
+                    ...(replacementDigest ? { otpDigest: replacementDigest } : {}),
+                },
+                ...(replacementDigest
+                    ? {
+                          $push: {
+                              previousOtpDigests: otpDigest(config.secret, sessionId, purpose, otp),
+                          },
+                      }
+                    : {}),
+            }
         );
         if (activated.modifiedCount !== 1) throw invalid();
     };
 
-    const createVerificationSession = async ({ email: input, purpose, userId, ip, context }) => {
+    const sendChallenge = async (delivery) => {
+        if (delivery.recoveryRecipient) {
+            // SMTP completion and provider errors are outside the public recovery response.
+            // The pending state rejects every code until delivery is confirmed.
+            setImmediate(() => {
+                deliver(delivery).catch(() => {});
+            });
+        } else {
+            await deliver(delivery);
+        }
+    };
+
+    const createVerificationSession = async ({
+        email: input,
+        purpose,
+        userId,
+        ip,
+        context,
+        recoveryRecipient,
+    }) => {
         const config = configuration();
         const email = normalizeEmail(input);
         const normalizedIp = normalizeIp(ip);
@@ -171,10 +239,11 @@ const createOtpService = ({
             !Session.OTP_PURPOSES.includes(purpose) ||
             !normalizedIp ||
             (purpose === "registration" && userId != null) ||
-            (purpose === "existing-user-verification" &&
+            ((purpose === "existing-user-verification" ||
+                purpose === "email-change" ||
+                recoveryRecipient) &&
                 (typeof context !== "string" || !/^[a-f0-9]{64}$/.test(context))) ||
-            (purpose !== "registration" &&
-                (typeof userId !== "string" || !/^[a-f0-9]{24}$/i.test(userId)))
+            (purpose !== "registration" && !validUserId(userId))
         ) {
             throw invalid();
         }
@@ -202,25 +271,26 @@ const createOtpService = ({
                 transaction
             );
             await reserveSend(config, gate, time, transaction);
-            const previous = await Session.find({
+            const activeChallenges = {
                 email,
                 purpose,
+                ...(purpose === "email-change" ? { userId } : {}),
                 status: { $in: ["pending", "active"] },
-            })
-                .select("+otpDigest")
+            };
+            const previous = await Session.find(activeChallenges)
+                .select("+otpDigest +previousOtpDigests")
                 .session(transaction);
             while (
                 previous.some((entry) =>
-                    matchesDigest(
-                        otpDigest(config.secret, entry._id, purpose, otp),
-                        entry.otpDigest
+                    [entry.otpDigest, ...entry.previousOtpDigests].some((digest) =>
+                        matchesDigest(otpDigest(config.secret, entry._id, purpose, otp), digest)
                     )
                 )
             ) {
                 otp = generateOtp();
             }
             await Session.updateMany(
-                { email, purpose, status: { $in: ["pending", "active"] } },
+                activeChallenges,
                 { $set: { status: "invalidated" }, $unset: { otpDigest: 1, challengeId: 1 } },
                 { session: transaction }
             );
@@ -253,24 +323,41 @@ const createOtpService = ({
                 resendAvailableAt: new Date(time.getTime() + config.cooldownSeconds * 1000),
             };
         });
-        await deliver({ sessionId, challengeId, email, otp, config });
+        await sendChallenge({
+            sessionId,
+            challengeId,
+            email,
+            otp,
+            config,
+            purpose,
+            recoveryRecipient,
+        });
         return result;
     };
 
-    const resend = async ({ sessionId, purpose }) => {
+    const resend = async ({ sessionId, purpose, userId, authorize, recoveryRecipient }) => {
         const config = configuration();
         if (!validSessionId(sessionId) || !Session.OTP_PURPOSES.includes(purpose)) throw invalid();
+        if (purpose === "email-change" && (!validUserId(userId) || typeof authorize !== "function"))
+            throw invalid();
         const challengeId = crypto.randomUUID();
         let otp = generateOtp();
         const result = await runTransaction(async (transaction) => {
             const time = date();
-            const record = await Session.findOne({ _id: sessionId, purpose })
-                .select("+otpDigest +challengeId +previousOtpDigests")
+            const record = await Session.findOne({
+                _id: sessionId,
+                purpose,
+                ...(userId ? { userId } : {}),
+            })
+                .select("+otpDigest +challengeId +previousOtpDigests +accountContext")
                 .session(transaction);
             if (!record) throw invalid();
             const gate = await lockEmail(config, record.email, time, transaction);
             if (record.expiresAt <= time) throw expired();
-            if (record.status !== "active") throw invalid();
+            if (record.status !== "active" && !(recoveryRecipient && record.status === "pending")) {
+                throw invalid();
+            }
+            if (authorize) await authorize(record, transaction);
             assertFailureBudget(config, gate, time);
             // A repeated random code would leave the previous code usable. Reject that draw.
             let digest = otpDigest(config.secret, sessionId, purpose, otp);
@@ -299,10 +386,19 @@ const createOtpService = ({
                 expiresAt: record.expiresAt,
                 otpExpiresAt,
                 email: record.email,
+                record,
                 resendAvailableAt: new Date(time.getTime() + config.cooldownSeconds * 1000),
             };
         });
-        await deliver({ sessionId, challengeId, email: result.email, otp, config });
+        await sendChallenge({
+            sessionId,
+            challengeId,
+            email: result.email,
+            otp,
+            config,
+            purpose,
+            recoveryRecipient: recoveryRecipient && (() => recoveryRecipient(result.record)),
+        });
         return {
             sessionId,
             expiresAt: result.expiresAt,
@@ -319,23 +415,34 @@ const createOtpService = ({
         return record.purpose;
     };
 
-    const verify = async ({ sessionId, purpose, otp, onVerified }) => {
+    const verify = async ({ sessionId, purpose, otp, onVerified, userId, authorize }) => {
         const config = configuration();
         if (!validSessionId(sessionId) || !Session.OTP_PURPOSES.includes(purpose) || !isOtp(otp))
             throw invalid();
+        if (purpose === "email-change" && (!validUserId(userId) || typeof authorize !== "function"))
+            throw invalid();
         const result = await runTransaction(async (transaction) => {
             const time = date();
-            const record = await Session.findOne({ _id: sessionId, purpose })
+            const record = await Session.findOne({
+                _id: sessionId,
+                purpose,
+                ...(userId ? { userId } : {}),
+            })
                 .select("+otpDigest +challengeId +accountContext")
                 .session(transaction);
             if (!record) throw invalid();
             const gate = await lockEmail(config, record.email, time, transaction);
             if (record.expiresAt <= time || record.otpExpiresAt <= time) throw expired();
-            if (record.status !== "active") throw invalid();
-            if (record.failedAttempts >= config.maxAttempts) throw limited();
             assertFailureBudget(config, gate, time);
+            if (
+                record.status !== "active" &&
+                !(purpose === "password-recovery" && record.status === "pending")
+            ) {
+                throw invalid();
+            }
+            const authorizedAccount = authorize && (await authorize(record, transaction));
             const candidate = otpDigest(config.secret, sessionId, purpose, otp);
-            if (!matchesDigest(candidate, record.otpDigest)) {
+            if (record.status !== "active" || !matchesDigest(candidate, record.otpDigest)) {
                 await RateLimit.updateOne(
                     { _id: gate._id },
                     { $set: { failureTimes: [...recentFailures(gate, time), time] } },
@@ -351,25 +458,32 @@ const createOtpService = ({
                 // Return the failure so its counters commit before the error is surfaced.
                 return { failed: true, locked: record.status === "locked" };
             }
-            if (purpose === "existing-user-verification" && typeof onVerified !== "function") {
+            const recovery = purpose === "password-recovery" && Boolean(record.accountContext);
+            if (
+                (["existing-user-verification", "email-change"].includes(purpose) || recovery) &&
+                typeof onVerified !== "function"
+            ) {
                 throw invalid();
             }
             const account =
-                purpose === "existing-user-verification"
+                onVerified && purpose !== "registration"
                     ? await onVerified({
                           userId: record.userId,
                           email: record.email,
                           accountContext: record.accountContext,
+                          sessionId,
+                          time,
+                          authorizedAccount,
                           transaction,
                       })
                     : undefined;
-            record.status = "verified";
+            record.status = purpose === "email-change" ? "consumed" : "verified";
             record.verifiedAt = time;
             record.otpDigest = undefined;
             record.challengeId = undefined;
             record.previousOtpDigests = undefined;
             await record.save({ session: transaction });
-            if (purpose !== "registration")
+            if (purpose !== "registration" && !recovery)
                 return { verified: true, ...(account ? { account } : {}) };
             const credential = generateCredential();
             const expiresAt = new Date(
@@ -392,7 +506,7 @@ const createOtpService = ({
             );
             return { verified: true, credential, expiresAt };
         });
-        if (result.failed) throw result.locked ? limited() : invalid();
+        if (result.failed) throw result.locked ? limited(HOUR / 1000) : invalid();
         return result;
     };
 
@@ -458,15 +572,115 @@ const createOtpService = ({
         });
     };
 
+    const consumeRecoveryToken = async ({ credential, transaction }) => {
+        configuration();
+        if (!isCredential(credential) || !transaction?.inTransaction()) throw invalid();
+        const time = date();
+        const purpose = "password-recovery";
+        const consumed = await Credential.findOneAndUpdate(
+            {
+                digest: credentialDigest(credential),
+                purpose,
+                consumedAt: null,
+                expiresAt: { $gt: time },
+            },
+            { $set: { consumedAt: time } },
+            { returnDocument: "after", session: transaction }
+        );
+        if (!consumed) throw invalid();
+        const record = await Session.findOneAndUpdate(
+            {
+                _id: consumed.verificationSessionId,
+                email: consumed.email,
+                purpose,
+                status: "verified",
+                expiresAt: { $gt: time },
+            },
+            { $set: { status: "consumed" } },
+            { returnDocument: "after", session: transaction }
+        ).select("+accountContext");
+        if (!record) throw invalid();
+        return record;
+    };
+
+    const invalidateAccountChallenges = async ({ userId, emails, exceptSession, transaction }) => {
+        if (!transaction?.inTransaction()) throw invalid();
+        const filter = {
+            _id: { $ne: exceptSession },
+            status: { $in: ["active", "pending", "verified", "locked"] },
+            $or: [{ userId }, { email: { $in: emails }, purpose: "registration" }],
+        };
+        const sessions = await Session.find(filter).select("_id").session(transaction).lean();
+        const ids = sessions.map(({ _id }) => _id);
+        await Session.updateMany(
+            { _id: { $in: ids } },
+            {
+                $set: { status: "invalidated" },
+                $unset: { otpDigest: 1, challengeId: 1, previousOtpDigests: 1 },
+            },
+            { session: transaction }
+        );
+        await Credential.deleteMany(
+            { verificationSessionId: { $in: ids }, consumedAt: null },
+            { session: transaction }
+        );
+    };
+
+    const limitManagementRequests = async (action, ip, userId) => {
+        const config = configuration();
+        const address = normalizeIp(ip);
+        if (!address) throw invalid();
+        const time = date();
+        await runTransaction(async (transaction) => {
+            await incrementWindow(
+                action + "-global",
+                "all",
+                time,
+                HOUR,
+                readLoginLimits().global,
+                transaction
+            );
+            await incrementWindow(
+                action + "-ip",
+                keyFor(config, "ip", address),
+                time,
+                HOUR,
+                config.sessionsPerIp * (config.maxAttempts + config.maxResends),
+                transaction
+            );
+            if (userId) {
+                await incrementWindow(
+                    action + "-account",
+                    keyFor(config, "user", userId),
+                    time,
+                    HOUR,
+                    config.sessionsPerEmail * (config.maxResends + 1),
+                    transaction
+                );
+            }
+        });
+    };
+
+    const reserveSecurityNotice = async () => {
+        const config = configuration();
+        await runTransaction((transaction) =>
+            incrementWindow("global-send", "all", date(), DAY, config.sendBudgetPerDay, transaction)
+        );
+    };
+
     return {
         createVerificationSession,
         resend,
         verify,
         consumeRegistrationCredential,
         consumeRegistrationToken,
+        consumeRecoveryToken,
+        invalidateAccountChallenges,
+        limitManagementRequests,
+        reserveSecurityNotice,
         getChallengePurpose,
         accountContext,
     };
 };
 
-module.exports = { createOtpService, OtpError };
+module.exports = { createOtpService, OtpError, validSessionId, runTransaction };
