@@ -8,7 +8,8 @@ Code review work is often spread across project tools, file sharing and team con
 
 ## Implemented features
 
-- JWT-based registration, login and protected API access.
+- Email-first registration, one-time verification for existing users, and JWT-protected REST and Socket.IO access.
+- Password recovery and verified email changes with account-wide session revocation.
 - Teams, membership, invitations and projects that can be shared across multiple teams.
 - Source-file uploads with project-access checks and authorized file retrieval and deletion.
 - Manual code reviews, review status updates, comments and review activity.
@@ -22,8 +23,8 @@ Code review work is often spread across project tools, file sharing and team con
 - **Backend:** Node.js, Express and Mongoose.
 - **Database:** MongoDB.
 - **AI review:** Google Gemini through the Google GenAI SDK.
-- **Email diagnostics:** Nodemailer with Gmail SMTP, available as an optional manual development service.
-- **Testing:** Node.js built-in test runner, Supertest, MongoDB Memory Server and mocked Gemini responses.
+- **Email:** Nodemailer with Gmail SMTP for verification codes and account security notices when enabled.
+- **Testing:** Node.js test runner, Supertest, a temporary MongoDB replica set, mocked email and Gemini, and isolated Chrome tests.
 
 ## Architecture overview
 
@@ -44,7 +45,7 @@ The API applies authentication and resource-access checks to protected operation
 
 - Node.js and npm.
 - A MongoDB deployment reachable by the backend. Account deletion uses transactions, so the deployment must support MongoDB transactions (for example, a replica set).
-- A Gemini API key for AI review functionality.
+- A Gemini API key for AI review functionality. Authentication can run without it.
 
 ### Backend
 
@@ -52,8 +53,8 @@ In PowerShell, from the repository root:
 
 ```powershell
 cd backend
-npm install
-Copy-Item .env.example .env
+npm ci
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Edit `backend/.env` locally and set the required values. Then start the API:
@@ -64,18 +65,21 @@ npm start
 
 The backend listens on port `5000` by default. Configure these variables in `backend/.env`:
 
-| Variable                                                                | Purpose                                                                                                              |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `MONGODB_URI`                                                           | MongoDB connection URI. Use a transaction-capable deployment.                                                        |
-| `JWT_SECRET`                                                            | Secret used to sign and verify access tokens.                                                                        |
-| `GEMINI_API_KEY`                                                        | Required when using Gemini code review.                                                                              |
-| `PORT`                                                                  | Optional HTTP port; defaults to `5000`.                                                                              |
-| `CLIENT_ORIGINS`                                                        | Optional comma-separated browser origins; defaults to the local Vite URL.                                            |
-| `AI_REVIEW_MAX_FILE_SIZE_KB`                                            | Optional per-file AI review size limit; default is `50`.                                                             |
-| `AI_REVIEW_MAX_LINES`                                                   | Optional per-file AI review line limit; default is `400`.                                                            |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_APP_PASSWORD`, `SMTP_FROM` | Optional settings for the manual SMTP diagnostic only; see [Development guide](docs/DEVELOPMENT.md#smtp-diagnostic). |
+| Variable                                                                | Purpose                                                                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`                                                           | MongoDB connection URI. Use a transaction-capable deployment.                                           |
+| `JWT_SECRET`                                                            | Private random signing secret of at least 32 UTF-8 bytes.                                               |
+| `GEMINI_API_KEY`                                                        | Required when using Gemini code review.                                                                 |
+| `PORT`                                                                  | Optional HTTP port; defaults to `5000`.                                                                 |
+| `CLIENT_ORIGINS`                                                        | Optional comma-separated browser origins; defaults to the local Vite URL.                               |
+| `AI_REVIEW_MAX_FILE_SIZE_KB`                                            | Optional per-file AI review size limit; default is `50`.                                                |
+| `AI_REVIEW_MAX_LINES`                                                   | Optional per-file AI review line limit; default is `400`.                                               |
+| `EMAIL_VERIFICATION_ENABLED`                                            | Enables email-first registration and verification enforcement. Defaults to `false`.                     |
+| `ACCOUNT_MANAGEMENT_ENABLED`                                            | Enables password recovery and verified email changes. Requires email verification. Defaults to `false`. |
+| `OTP_HMAC_SECRET`                                                       | Separate random secret of at least 32 UTF-8 bytes, required for OTP.                                    |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_APP_PASSWORD`, `SMTP_FROM` | Required when email verification is enabled. The deployment uses Gmail STARTTLS on port 587.            |
 
-Never commit `backend/.env` or put real credentials in examples, issues or logs. The SMTP service is not connected to registration, login, invitations or other authentication workflows.
+Keep credentials out of commits, examples, issues and logs. For activation, database indexes, existing accounts and rollback, use the [Atlas activation guide](docs/AUTH_ATLAS_ACTIVATION.md). See [authentication security](docs/AUTH_SECURITY.md) for JWT, proxy and rate-limit settings.
 
 ### Frontend
 
@@ -83,8 +87,8 @@ Open a second PowerShell terminal at the repository root:
 
 ```powershell
 cd frontend
-npm install
-Copy-Item .env.example .env
+npm ci
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 npm run dev
 ```
 
@@ -111,7 +115,7 @@ Run only the authentication integration suite:
 npm run test:integration:auth
 ```
 
-The integration harness creates a temporary local MongoDB replica set, synthetic users and temporary upload storage. It mocks Gemini and cleans up its test data. It does not use the application's configured MongoDB URI.
+The integration harness creates a temporary local MongoDB replica set, synthetic users and temporary upload storage. It uses mocked email and Gemini and cleans up its test data. For end-to-end browser testing, see the [isolated Chrome command](docs/AUTH_EMAIL_VERIFICATION.md#automated-browser-check).
 
 Run frontend tests, lint and production build:
 
@@ -138,7 +142,7 @@ Backend and frontend currently pin the transitive `ws` package used by Engine.IO
 
 ## Project status and limitations
 
-DevCollab is under development and is not presented as deployed or production-ready. Email OTP verification and password reset are not implemented. SMTP is an optional, manually invoked development diagnostic and is not integrated into authentication. The current file storage is local to the backend, so it is not shared across separate server instances. No scalability or production performance claims are made.
+DevCollab is under development. Authentication workflows support controlled activation after database and mail validation. Users who lose access to their registered inbox need a separately approved recovery process. Uploaded files use local backend storage, and immediate socket disconnects use the configured Socket.IO adapter. See [account management](docs/ACCOUNT_MANAGEMENT.md) for delivery and recovery limitations.
 
 Project records report that `frontend/src/assets/developer-hardware.jpg` was generated for DevCollab through Lovable, but individual redistribution rights have not been independently verified. See [asset provenance](docs/ASSET_PROVENANCE.md) for the recorded origin and verification details. The repository does not currently include a project license.
 

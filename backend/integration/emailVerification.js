@@ -18,6 +18,7 @@ const Session = require("../models/OtpVerificationSession");
 const Credential = require("../models/OtpRegistrationCredential");
 const Team = require("../models/Team");
 const Project = require("../models/Project");
+const { prepareAuthenticationDatabase } = require("../server");
 
 test("email verification authentication integration", { timeout: 240000 }, async (t) => {
     const context = await createTestContext();
@@ -78,6 +79,25 @@ test("email verification authentication integration", { timeout: 240000 }, async
         await assert.rejects(verifyEmailVerificationReadiness());
         process.env.SMTP_PORT = "587";
     });
+
+    await t.test(
+        "database startup allows disabled OTP and rejects missing OTP collections when enabled",
+        async () => {
+            await Session.collection.drop();
+            try {
+                await prepareAuthenticationDatabase({ enabled: false, accountManagement: false });
+                await assert.rejects(
+                    prepareAuthenticationDatabase({ enabled: true, accountManagement: false }),
+                    { code: "OTP_DATABASE" }
+                );
+            } finally {
+                await Session.createCollection();
+                await Session.createIndexes();
+            }
+            await prepareAuthenticationDatabase({ enabled: true, accountManagement: false });
+            await prepareAuthenticationDatabase({ enabled: true, accountManagement: true });
+        }
+    );
 
     await t.test(
         "registration verifies email before creating a user and consumes once",
@@ -182,6 +202,10 @@ test("email verification authentication integration", { timeout: 240000 }, async
         });
         const started = expect(await login(email, "password1"), 202);
         await User.updateOne({ _id: user._id }, { password: await bcrypt.hash("password2", 10) });
+        time += 60_000;
+        const sentBefore = messages.length;
+        expect(await post("/verification/resend", { verificationId: started.verificationId }), 400);
+        assert.equal(messages.length, sentBefore);
         expect(await confirm(started.verificationId), 400);
         assert.equal((await User.findById(user._id)).emailVerifiedAt, null);
         await User.deleteOne({ _id: user._id });

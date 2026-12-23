@@ -11,12 +11,33 @@ const hasIndex = (indexes, key, options = {}) =>
     indexes.some(
         (index) =>
             JSON.stringify(index.key) === JSON.stringify(key) &&
+            !index.partialFilterExpression &&
+            !index.sparse &&
+            (!index.collation || index.collation.locale === "simple") &&
             Object.entries(options).every(([name, value]) => index[name] === value)
     );
 
+const verifyIndexes = async (connection, model, expected) => {
+    const name = model.collection.name;
+    let indexes;
+    try {
+        indexes = await connection.db.collection(name).listIndexes().toArray();
+    } catch (error) {
+        if (error.code !== 26) throw error;
+        throw new Error("Required authentication collection is missing: " + name);
+    }
+    if (!expected.every(([key, options]) => hasIndex(indexes, key, options))) {
+        throw new Error("Required OTP database indexes are missing or incompatible: " + name);
+    }
+};
+
+const userEmailIndex = [[{ email: 1 }, { unique: true }]];
+const verifyUserEmailIndex = (connection = mongoose.connection) =>
+    verifyIndexes(connection, User, userEmailIndex);
+
 const verifyOtpDatabaseReadiness = async (
     connection = mongoose.connection,
-    { accountManagement = false } = {}
+    { accountManagement = false, verifyUserIndex = accountManagement } = {}
 ) => {
     if (connection.readyState !== 1 || !connection.db)
         throw new Error("OTP database is unavailable.");
@@ -47,16 +68,10 @@ const verifyOtpDatabaseReadiness = async (
     ];
     if (accountManagement) {
         requirements[0][1].push([{ userId: 1, status: 1 }]);
-        requirements.push([User, [[{ email: 1 }, { unique: true }]]]);
     }
+    if (verifyUserIndex) requirements.push([User, userEmailIndex]);
     for (const [model, expected] of requirements) {
-        const indexes = await connection.db
-            .collection(model.collection.name)
-            .listIndexes()
-            .toArray();
-        if (!expected.every(([key, options]) => hasIndex(indexes, key, options))) {
-            throw new Error("Required OTP database indexes are missing.");
-        }
+        await verifyIndexes(connection, model, expected);
     }
     // A read-only transaction checks that the server can start and commit a session.
     const session = await connection.startSession();
@@ -79,9 +94,10 @@ const verifyOtpDatabaseReadiness = async (
     }
 };
 
-const verifyEmailVerificationReadiness = async () => {
+const validateEmailVerificationConfiguration = () => {
     const accountManagement = isAccountManagementEnabled();
-    if (!isEmailVerificationEnabled()) return;
+    const enabled = isEmailVerificationEnabled();
+    if (!enabled) return { enabled, accountManagement };
     if (
         typeof process.env.JWT_SECRET !== "string" ||
         Buffer.byteLength(process.env.JWT_SECRET) < 32
@@ -90,7 +106,22 @@ const verifyEmailVerificationReadiness = async () => {
     }
     readOtpConfig();
     validateEmailConfiguration();
-    await verifyOtpDatabaseReadiness(mongoose.connection, { accountManagement });
+    return { enabled, accountManagement };
 };
 
-module.exports = { verifyOtpDatabaseReadiness, verifyEmailVerificationReadiness };
+const verifyEmailVerificationReadiness = async () => {
+    const { enabled, accountManagement } = validateEmailVerificationConfiguration();
+    if (enabled) {
+        await verifyOtpDatabaseReadiness(mongoose.connection, {
+            accountManagement,
+            verifyUserIndex: true,
+        });
+    }
+};
+
+module.exports = {
+    validateEmailVerificationConfiguration,
+    verifyEmailVerificationReadiness,
+    verifyOtpDatabaseReadiness,
+    verifyUserEmailIndex,
+};

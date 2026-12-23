@@ -16,8 +16,11 @@ const OtpRegistrationCredential = require("../models/OtpRegistrationCredential")
 const { getProjectTeamIds } = require("../utils/projectTeams");
 const socketUtils = require("../utils/socket");
 const { hasOnly } = require("../utils/authInput");
+const { normalizeIp } = require("../services/otpSecurity");
+const { createLoginLimiter } = require("../services/loginRateLimit");
 const fs = require("fs/promises");
 const path = require("path");
+const limitDeletionPassword = createLoginLimiter();
 
 class AccountDeletionError extends Error {
     constructor(status, message, details = {}) {
@@ -44,20 +47,45 @@ const deleteMyAccount = async (req, res) => {
             .json({ message: "Enter your current password to confirm account deletion" });
     }
 
-    const account = await User.findById(req.user._id).select("password email");
-    if (!account || !(await bcrypt.compare(currentPassword, account.password))) {
-        return res.status(401).json({ message: "Current password is incorrect" });
-    }
-
-    const session = await mongoose.startSession();
+    let session;
     let filesToRemove = [];
     let deletedTeamCount = 0;
     let deletedProjectCount = 0;
     try {
+        const ip = normalizeIp(req.ip);
+        if (!ip) return res.status(503).json({ message: "Account deletion is unavailable." });
+        const ticket = await (req.app.locals.loginLimiter || limitDeletionPassword)({
+            ip,
+            email: req.user.email,
+        });
+        if (ticket.retryAfter) {
+            return res
+                .set("Retry-After", String(ticket.retryAfter))
+                .status(429)
+                .json({ message: "Too many password attempts. Please try again later." });
+        }
+        const account = await User.findById(req.user._id).select("email tokenVersion +password");
+        if (!account || !(await bcrypt.compare(currentPassword, account.password))) {
+            return res.status(401).json({ message: "Current password is incorrect" });
+        }
+        await ticket.releaseAccount();
+        session = await mongoose.startSession();
         await session.withTransaction(async () => {
             filesToRemove = [];
             deletedTeamCount = 0;
             deletedProjectCount = 0;
+            // Driver retries must recheck the authorization against their new snapshot.
+            const current = await User.findById(req.user._id)
+                .select("email tokenVersion +password")
+                .session(session);
+            if (
+                !current ||
+                current.password !== account.password ||
+                current.email !== account.email ||
+                current.tokenVersion !== req.user.tokenVersion
+            ) {
+                throw new AccountDeletionError(401, "Account security changed. Sign in again.");
+            }
             const userId = req.user._id.toString();
             const userTeams = await Team.find({
                 $or: [{ createdBy: req.user._id }, { members: req.user._id }],
@@ -259,10 +287,10 @@ const deleteMyAccount = async (req, res) => {
             );
             // Remove account-bound challenges and any credentials for this email.
             await OtpVerificationSession.deleteMany(
-                { $or: [{ userId: req.user._id }, { email: account.email }] },
+                { $or: [{ userId: req.user._id }, { email: current.email }] },
                 { session }
             );
-            await OtpRegistrationCredential.deleteMany({ email: account.email }, { session });
+            await OtpRegistrationCredential.deleteMany({ email: current.email }, { session });
             await User.deleteOne({ _id: req.user._id }, { session });
         });
 
@@ -309,7 +337,7 @@ const deleteMyAccount = async (req, res) => {
             .status(500)
             .json({ message: "Account deletion failed. No account data was changed." });
     } finally {
-        await session.endSession();
+        if (session) await session.endSession();
     }
 };
 

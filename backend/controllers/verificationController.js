@@ -9,6 +9,17 @@ const { invalidateAccountSessions } = require("../services/sessionVersion");
 
 const defaultService = createOtpService();
 const serviceFor = (req) => req.app.locals.otpService || defaultService;
+const requirePendingUser = async (service, { userId, email, accountContext }, transaction) => {
+    const user = await User.findOne({ _id: userId, email, emailVerifiedAt: null })
+        .select("+password")
+        .session(transaction);
+    if (!user || !matchesDigest(service.accountContext(user), accountContext)) {
+        const error = new Error("Verification context is no longer valid.");
+        error.code = "OTP_INVALID";
+        throw error;
+    }
+    return user;
+};
 const badRequest = (res) => res.status(400).json({ message: "Invalid verification request." });
 const verificationResponse = (result) => ({
     verificationRequired: true,
@@ -90,19 +101,9 @@ const confirmVerification = async (req, res) => {
             sessionId: req.body.verificationId,
             purpose,
             otp: req.body.otp,
-            onVerified: async ({ userId, email, accountContext, transaction }) => {
-                const user = await User.findOne({
-                    _id: userId,
-                    email,
-                    emailVerifiedAt: null,
-                })
-                    .select("+password")
-                    .session(transaction);
-                if (!user || !matchesDigest(service.accountContext(user), accountContext)) {
-                    const error = new Error("Verification context is no longer valid.");
-                    error.code = "OTP_INVALID";
-                    throw error;
-                }
+            onVerified: async (binding) => {
+                const { transaction } = binding;
+                const user = await requirePendingUser(service, binding, transaction);
                 user.emailVerifiedAt = new Date();
                 invalidateAccountSessions(user);
                 await user.save({ session: transaction });
@@ -134,7 +135,14 @@ const resendVerification = async (req, res) => {
         const purpose = await service.getChallengePurpose(req.body.verificationId);
         if (!["registration", "existing-user-verification"].includes(purpose))
             return badRequest(res);
-        const result = await service.resend({ sessionId: req.body.verificationId, purpose });
+        const result = await service.resend({
+            sessionId: req.body.verificationId,
+            purpose,
+            authorize:
+                purpose === "existing-user-verification"
+                    ? (binding, transaction) => requirePendingUser(service, binding, transaction)
+                    : undefined,
+        });
         return res.status(202).json(verificationResponse(result));
     } catch (error) {
         return handleError(res, error);

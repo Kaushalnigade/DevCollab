@@ -16,6 +16,11 @@ const { deleteMyAccount } = require("../controllers/accountController");
 const createResponse = () => ({
     statusCode: 200,
     body: undefined,
+    headers: {},
+    set(key, value) {
+        this.headers[key] = value;
+        return this;
+    },
     status(code) {
         this.statusCode = code;
         return this;
@@ -25,10 +30,29 @@ const createResponse = () => ({
         return this;
     },
 });
+const deletionRequest = (
+    userId,
+    currentPassword,
+    loginLimiter = async () => ({
+        releaseAccount: async () => {},
+    })
+) => ({
+    body: { currentPassword },
+    user: { _id: userId, email: "test@example.test" },
+    ip: "127.0.0.1",
+    app: { locals: { loginLimiter } },
+});
 
 const configureEmptyDeletionTransaction = (t, userId, session) => {
+    const account = { password: "stored-password-hash", email: "test@example.test" };
     t.mock.method(User, "findById", () => ({
-        select: async () => ({ password: "stored-password-hash", email: "test@example.test" }),
+        select: () =>
+            Object.assign(Promise.resolve(account), {
+                session: async (tx) => {
+                    assert.equal(tx, session);
+                    return account;
+                },
+            }),
     }));
     t.mock.method(User, "find", () => ({
         select: () => ({ session: async () => [] }),
@@ -67,13 +91,7 @@ test("disconnects user sockets only after the deletion transaction commits", asy
     });
 
     const response = createResponse();
-    await deleteMyAccount(
-        {
-            body: { currentPassword: "correct password" },
-            user: { _id: userId },
-        },
-        response
-    );
+    await deleteMyAccount(deletionRequest(userId, "correct password"), response);
 
     assert.equal(response.statusCode, 200);
     assert.deepEqual(disconnected, [String(userId)]);
@@ -92,13 +110,7 @@ test("an incorrect password does not start deletion or disconnect sockets", asyn
     const disconnect = t.mock.method(socketUtils, "disconnectUserSockets", () => {});
 
     const response = createResponse();
-    await deleteMyAccount(
-        {
-            body: { currentPassword: "incorrect password" },
-            user: { _id: userId },
-        },
-        response
-    );
+    await deleteMyAccount(deletionRequest(userId, "incorrect password"), response);
 
     assert.equal(response.statusCode, 401);
     assert.equal(startSession.mock.callCount(), 0);
@@ -125,15 +137,51 @@ test("a failed deletion transaction leaves sockets connected", async (t) => {
     t.mock.method(console, "error", () => {});
 
     const response = createResponse();
-    await deleteMyAccount(
-        {
-            body: { currentPassword: "correct password" },
-            user: { _id: userId },
-        },
-        response
-    );
+    await deleteMyAccount(deletionRequest(userId, "correct password"), response);
 
     assert.equal(response.statusCode, 500);
     assert.equal(disconnect.mock.callCount(), 0);
     assert.equal(sessionClosed, true);
+});
+
+test("a password change during deletion makes the transaction reject the original authorization", async (t) => {
+    const userId = new mongoose.Types.ObjectId();
+    const original = {
+        password: "previous synthetic hash",
+        email: "test@example.test",
+        tokenVersion: 0,
+    };
+    const changed = { ...original, password: "changed synthetic hash", tokenVersion: 1 };
+    const session = {
+        async withTransaction(callback) {
+            await callback();
+        },
+        async endSession() {},
+    };
+    t.mock.method(User, "findById", () => ({
+        select: () => Object.assign(Promise.resolve(original), { session: async () => changed }),
+    }));
+    t.mock.method(bcrypt, "compare", async () => true);
+    t.mock.method(mongoose, "startSession", async () => session);
+    const remove = t.mock.method(User, "deleteOne", () => {});
+    const disconnect = t.mock.method(socketUtils, "disconnectUserSockets", () => {});
+    const response = createResponse();
+    const req = deletionRequest(userId, "correct password");
+    req.user.tokenVersion = 0;
+    await deleteMyAccount(req, response);
+    assert.equal(response.statusCode, 401);
+    assert.equal(remove.mock.callCount(), 0);
+    assert.equal(disconnect.mock.callCount(), 0);
+});
+
+test("throttled deletion attempts return before comparing the password", async (t) => {
+    const find = t.mock.method(User, "findById", () => {});
+    const response = createResponse();
+    const req = deletionRequest(new mongoose.Types.ObjectId(), "synthetic password", async () => ({
+        retryAfter: 30,
+    }));
+    await deleteMyAccount(req, response);
+    assert.equal(response.statusCode, 429);
+    assert.equal(response.headers["Retry-After"], "30");
+    assert.equal(find.mock.callCount(), 0);
 });

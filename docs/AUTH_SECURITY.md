@@ -2,6 +2,8 @@
 
 ## Login and sessions
 
+Password checks for email changes and account deletion share the login attempt budget. Account deletion rechecks the password hash, email and authenticated token version inside the transaction, including after a transaction retry.
+
 The login endpoint shares one password-checking path in both email verification modes. The limiter first charges a global budget and a trusted-IP budget. It then reserves an account attempt before bcrypt runs. Reservations count as failures until the password succeeds. A correct password releases its own reservation and preserves the shared IP budget and earlier account failures. Unknown accounts use the same counters and a dummy bcrypt hash. Limits return HTTP 429 and Retry-After in seconds.
 
 Windows are fixed UTC intervals. Burst traffic around a boundary can use both intervals. The expiry timestamp keeps expired counters eligible for TTL cleanup. Each request computes the current window so authorization does not depend on how soon MongoDB deletes a record. The global budget caps new IP and account records per window. Heavy traffic can exhaust that budget and temporarily delay legitimate sign-ins. An ingress limiter is still appropriate for production.
