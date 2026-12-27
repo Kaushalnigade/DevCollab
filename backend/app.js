@@ -6,6 +6,7 @@ const configRoutes = require("./routes/configRoutes");
 const activityRoutes = require("./routes/activityRoutes");
 const authRoutes = require("./routes/authRoutes");
 const searchRoutes = require("./routes/searchRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
 const teamRoutes = require("./routes/teamRoutes");
 const invitationRoutes = require("./routes/invitationRoutes");
@@ -64,6 +65,7 @@ const createApp = ({ testConfig } = {}) => {
     app.use("/api/ai/history", aiHistoryRoutes);
     app.use("/api/auth", authRoutes);
     app.use("/api/search", searchRoutes);
+    app.use("/api/analytics", analyticsRoutes);
     app.use("/api/teams", teamRoutes);
     app.use("/api/activities", activityRoutes);
     app.use("/api/invitations", invitationRoutes);

@@ -35,4 +35,6 @@ const reviewActivitySchema = new mongoose.Schema(
     }
 );
 
+reviewActivitySchema.index({ review: 1, createdAt: 1 });
+
 module.exports = mongoose.model("ReviewActivity", reviewActivitySchema);

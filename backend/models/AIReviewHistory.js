@@ -68,4 +68,6 @@ const aiReviewHistorySchema = new mongoose.Schema(
     }
 );
 
+aiReviewHistorySchema.index({ review: 1, createdAt: 1 });
+
 module.exports = mongoose.model("AIReviewHistory", aiReviewHistorySchema);
