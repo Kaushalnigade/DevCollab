@@ -100,6 +100,8 @@
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.2 0.012 255);
     --primary: oklch(0.52 0.1 190);
+    --primary-hover: color-mix(in oklab, var(--primary) 88%, var(--foreground));
+    --primary-active: color-mix(in oklab, var(--primary) 80%, var(--foreground));
     --primary-foreground: oklch(0.99 0 0);
     --primary-soft: oklch(0.95 0.03 190);
     --secondary: oklch(0.955 0.004 250);
@@ -108,18 +110,18 @@
     --muted-foreground: oklch(0.5 0.014 255);
     --accent: oklch(0.95 0.005 250);
     --accent-foreground: oklch(0.2 0.012 255);
-    --destructive: oklch(0.56 0.2 25);
+    --destructive: var(--danger);
     --destructive-foreground: oklch(0.99 0 0);
     --border: oklch(0.91 0.005 250);
-    --input: oklch(0.89 0.006 250);
+    --input: oklch(0.64 0.009 250);
     --ring: oklch(0.52 0.1 190);
-    --success: oklch(0.55 0.13 155);
+    --success: oklch(0.49 0.12 155);
     --success-soft: oklch(0.95 0.04 155);
-    --warning: oklch(0.62 0.14 70);
+    --warning: oklch(0.48 0.11 70);
     --warning-soft: oklch(0.96 0.05 85);
-    --danger: oklch(0.56 0.2 25);
+    --danger: oklch(0.49 0.18 25);
     --danger-soft: oklch(0.95 0.03 25);
-    --info: oklch(0.55 0.12 245);
+    --info: oklch(0.51 0.12 245);
     --info-soft: oklch(0.95 0.025 245);
     --code-add: oklch(0.96 0.04 155);
     --code-del: oklch(0.96 0.03 25);
@@ -150,22 +152,28 @@
     --card: oklch(0.993 0.004 85);
     --card-foreground: oklch(0.22 0.01 60);
     --popover: oklch(0.993 0.004 85);
-    --primary: oklch(0.58 0.15 45);
+    --popover-foreground: var(--foreground);
+    --primary: oklch(0.52 0.15 45);
     --primary-soft: oklch(0.94 0.04 55);
     --secondary: oklch(0.945 0.01 85);
+    --secondary-foreground: var(--foreground);
     --muted: oklch(0.945 0.01 85);
     --muted-foreground: oklch(0.5 0.015 60);
     --accent: oklch(0.935 0.012 85);
+    --accent-foreground: var(--foreground);
     --border: oklch(0.88 0.012 80);
-    --input: oklch(0.86 0.014 80);
-    --ring: oklch(0.58 0.15 45);
-    --chart-1: oklch(0.58 0.15 45);
+    --input: oklch(0.62 0.024 80);
+    --ring: var(--primary);
+    --chart-1: var(--primary);
     --chart-2: oklch(0.35 0.02 60);
     --chart-3: oklch(0.65 0.1 90);
     --chart-5: oklch(0.75 0.02 70);
     --sidebar: oklch(0.955 0.01 85);
-    --sidebar-primary: oklch(0.58 0.15 45);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-ring: var(--ring);
     --sidebar-accent: oklch(0.92 0.014 85);
+    --sidebar-accent-foreground: var(--foreground);
     --sidebar-border: oklch(0.88 0.012 80);
 }
 
@@ -179,13 +187,23 @@
     --surface: oklch(0.97 0 0);
     --foreground: oklch(0.16 0 0);
     --card: oklch(1 0 0);
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
     --primary: oklch(0.2 0 0);
+    --primary-hover: oklch(0.29 0 0);
+    --primary-active: oklch(0.35 0 0);
     --primary-foreground: oklch(0.98 0 0);
     --primary-soft: oklch(0.95 0.08 140);
+    --secondary: oklch(0.95 0 0);
+    --secondary-foreground: var(--foreground);
+    --muted: oklch(0.95 0 0);
+    --accent: oklch(0.935 0 0);
+    --accent-foreground: var(--foreground);
     --muted-foreground: oklch(0.48 0 0);
     --border: oklch(0.92 0 0);
-    --input: oklch(0.9 0 0);
-    --ring: oklch(0.62 0.19 145);
+    --input: oklch(0.62 0 0);
+    --ring: oklch(0.5 0.15 145);
     --chart-1: oklch(0.65 0.2 145);
     --chart-2: oklch(0.2 0 0);
     --chart-3: oklch(0.7 0.15 80);
@@ -197,6 +215,7 @@
     --sidebar-accent: oklch(0.26 0 0);
     --sidebar-accent-foreground: oklch(0.98 0 0);
     --sidebar-border: oklch(0.26 0 0);
+    --sidebar-ring: var(--sidebar-primary);
 }
 
 @layer base {
@@ -217,6 +236,21 @@
     h3 {
         font-family: var(--font-heading);
         letter-spacing: -0.015em;
+    }
+    :where(a, button, input, select, textarea):focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+    :where(input, textarea)::placeholder {
+        color: var(--muted-foreground);
+    }
+    :where(input, select, textarea):disabled {
+        background-color: var(--muted);
+        color: var(--muted-foreground);
+        cursor: not-allowed;
+    }
+    :where(input[type="checkbox"], input[type="radio"]) {
+        accent-color: var(--primary);
     }
     code,
     pre,
@@ -241,17 +275,88 @@
     }
 }
 
-/* Public-facing brand theme remains independent of workspace directions. */
+@utility action-primary {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    &:is(:enabled, a):hover {
+        background-color: var(--primary-hover);
+    }
+    &:is(:enabled, a):active {
+        background-color: var(--primary-active);
+    }
+    &:disabled {
+        background-color: var(--muted);
+        color: var(--muted-foreground);
+        box-shadow: none;
+        cursor: not-allowed;
+    }
+}
+
+@utility action-secondary {
+    border: 1px solid var(--input);
+    background-color: var(--card);
+    color: var(--card-foreground);
+    &:is(:enabled, a):hover {
+        background-color: var(--accent);
+        color: var(--accent-foreground);
+    }
+    &:is(:enabled, a):active {
+        background-color: var(--secondary);
+        color: var(--secondary-foreground);
+    }
+    &:disabled {
+        background-color: var(--muted);
+        color: var(--muted-foreground);
+        cursor: not-allowed;
+    }
+}
+
+@utility field-surface {
+    border: 1px solid var(--input);
+    background-color: var(--card);
+    color: var(--card-foreground);
+    &::placeholder {
+        color: var(--muted-foreground);
+    }
+    &:focus {
+        border-color: var(--ring);
+    }
+    &:disabled {
+        background-color: var(--muted);
+        color: var(--muted-foreground);
+        cursor: not-allowed;
+    }
+}
+
+/* Landing page artwork and its shared authentication image panel. */
+.brand-art,
 .public-theme {
+    --ink: #111b1b;
+    --ink-foreground: #ffffff;
+    --ink-muted: #adbdba;
+    --ink-border: #314644;
+    --brand-accent: #55c5bb;
+}
+
+/* Keep the public and authentication typography while the auth colors follow the workspace. */
+.public-theme,
+.auth-shell {
     --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
     --font-heading: "Geist", ui-sans-serif, system-ui, sans-serif;
     --font-code: "Geist Mono", ui-monospace, monospace;
+    font-family: var(--font-body);
+}
+
+/* The public landing page keeps its own brand palette. */
+.public-theme {
     --background: #ffffff;
     --foreground: #29231f;
     --card: #ffffff;
     --card-foreground: #29231f;
     --surface: #f7faf9;
     --primary: #008f86;
+    --primary-hover: #007c74;
+    --primary-active: #006d66;
     --primary-foreground: #ffffff;
     --primary-soft: #e6f4f2;
     --secondary: #e6f4f2;
@@ -263,17 +368,10 @@
     --border: #e5d9cb;
     --input: #e5d9cb;
     --ring: #008f86;
-    --ink: #111b1b;
-    --ink-foreground: #ffffff;
-    --ink-muted: #adbdba;
-    --ink-border: #314644;
     --brand-accent: #33a69e;
     --preview-shadow: 0 20px 65px color-mix(in oklab, var(--ink) 25%, transparent);
-    font-family: var(--font-body);
 }
-.public-theme h1,
-.public-theme h2,
-.public-theme h3 {
+:is(.public-theme, .auth-shell) :is(h1, h2, h3) {
     letter-spacing: 0;
 }
 .public-theme .review-preview {
@@ -282,13 +380,13 @@
 .public-theme input:focus-visible {
     box-shadow: 0 0 0 3px var(--primary-soft);
 }
-.public-theme input:user-invalid {
+:is(.public-theme, .auth-shell) input:user-invalid {
     border-color: var(--danger);
 }
 @media (prefers-reduced-motion: reduce) {
-    .public-theme *,
-    .public-theme *::before,
-    .public-theme *::after {
+    :is(.public-theme, .auth-shell) *,
+    :is(.public-theme, .auth-shell) *::before,
+    :is(.public-theme, .auth-shell) *::after {
         animation: none;
         transition: none;
         scroll-behavior: auto;

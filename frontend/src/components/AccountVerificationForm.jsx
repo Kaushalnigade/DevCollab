@@ -324,7 +324,7 @@ export default function AccountVerificationForm({ currentEmail, onClose }) {
                     retrySeconds ||
                     (challenge && (otp.length !== 6 || now >= challenge.otpExpiresAt))
                 )}
-                className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-3 font-medium text-primary-foreground disabled:opacity-60"
+                className="inline-flex h-11 w-full items-center justify-center rounded-md action-primary px-3 font-medium"
             >
                 {busy
                     ? "Working…"

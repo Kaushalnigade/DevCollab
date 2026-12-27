@@ -734,7 +734,7 @@ function ReviewUploadSession({ token }) {
                                     type="button"
                                     disabled={!selected || pendingFiles.length === 0}
                                     onClick={upload}
-                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground disabled:opacity-50"
+                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md action-primary text-sm font-medium"
                                 >
                                     <UploadCloud className="size-4" />
                                     {uploadButtonText}
@@ -747,7 +747,7 @@ function ReviewUploadSession({ token }) {
                                     type="button"
                                     disabled={!canStartAiReview}
                                     onClick={runReview}
-                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md action-primary text-sm font-medium"
                                 >
                                     {phase === "reviewing" ? (
                                         <LoaderCircle className="size-4 animate-spin" />
@@ -782,7 +782,7 @@ function ReviewUploadSession({ token }) {
                             {phase === "done" && review && (
                                 <Link
                                     to={"/reviews/" + review._id}
-                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground"
+                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md action-primary text-sm font-medium"
                                 >
                                     View review results <ArrowRight className="size-4" />
                                 </Link>

@@ -28,10 +28,8 @@ const ratio = new Intl.NumberFormat(undefined, { style: "percent", maximumFracti
 const displayDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
 const fmtDate = (date) => displayDate.format(new Date(date + "T00:00:00Z"));
 const panelClass = "rounded-xl border border-border bg-card";
-const inputClass =
-    "block h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm";
-const buttonClass =
-    "rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:brightness-105";
+const inputClass = "field-surface block h-10 w-full min-w-0 rounded-md px-3 text-sm";
+const buttonClass = "action-primary rounded-md px-4 py-2 text-sm font-medium";
 
 function Metric({ label, value, suffix, hint, icon: Icon, tone }) {
     return (
@@ -378,7 +376,7 @@ function AnalyticsWorkspace({ token }) {
                         Apply filters
                     </button>
                     <button
-                        className="rounded-md border border-border px-4 py-2 text-sm hover:bg-accent"
+                        className="action-secondary rounded-md px-4 py-2 text-sm"
                         type="button"
                         onClick={reset}
                     >
@@ -395,7 +393,7 @@ function AnalyticsWorkspace({ token }) {
                 </p>
             )}
             {current?.error && (
-                <div role="alert" className={panelClass + " space-y-3 p-5"}>
+                <div role="alert" className={panelClass + " space-y-3 p-5 text-danger"}>
                     <p>{current.error}</p>
                     <button
                         className={buttonClass}

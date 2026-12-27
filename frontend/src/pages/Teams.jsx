@@ -1,5 +1,6 @@
-import api from "../services/api";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import api, { WORKSPACE_READ_TIMEOUT } from "../services/api";
+import { useAuth } from "../hooks/useAuth";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
     ArrowUpRight,
@@ -14,11 +15,12 @@ import {
     X,
 } from "lucide-react";
 
+const EMPTY_TEAMS = [];
 const AVATAR_COLORS = [
-    "bg-[#DDF3EF] text-[#006963]",
-    "bg-[#E8E8FA] text-[#5145A5]",
-    "bg-[#FCE8D9] text-[#9A4D17]",
-    "bg-[#E2EDF9] text-[#285B91]",
+    "bg-primary-soft text-primary",
+    "bg-secondary text-secondary-foreground",
+    "bg-warning-soft text-warning",
+    "bg-info-soft text-info",
 ];
 
 function getInitials(member) {
@@ -91,16 +93,16 @@ function TeamCard({ team }) {
     return (
         <Link
             to={`/teams/${team._id}`}
-            className="group flex min-w-0 flex-col rounded-2xl border border-[#E5D9CB] bg-white p-5 transition-all duration-200 ease-out hover:-translate-y-1 hover:border-[#99D3CD] hover:shadow-lg hover:shadow-[#007F79]/5 sm:p-6"
+            className="group flex min-w-0 flex-col rounded-2xl border border-border bg-card p-5 transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/35 hover:shadow-lg hover:shadow-foreground/5 sm:p-6"
         >
             {/* Team heading */}
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h3 className="truncate text-lg font-bold tracking-tight text-[#29231F] transition-colors group-hover:text-[#007F79]">
+                    <h3 className="truncate text-lg font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
                         {team.name}
                     </h3>
 
-                    <p className="mt-1 truncate text-sm text-[#756B62]">
+                    <p className="mt-1 truncate text-sm text-muted-foreground">
                         {lead ? `Lead · ${lead}` : "Team workspace"}
                     </p>
                 </div>
@@ -110,17 +112,17 @@ function TeamCard({ team }) {
                         <span
                             className={`rounded-full px-3 py-1 text-xs font-semibold ${
                                 role === "Owner"
-                                    ? "bg-[#DDF3EF] text-[#006963]"
+                                    ? "bg-primary-soft text-primary"
                                     : role === "Admin"
-                                      ? "bg-[#EEEEF1] text-[#4B5563]"
-                                      : "bg-[#F3F4F6] text-[#4B5563]"
+                                      ? "bg-secondary text-secondary-foreground"
+                                      : "bg-muted text-muted-foreground"
                             }`}
                         >
                             {role}
                         </span>
                     )}
 
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg text-[#756B62] transition-colors group-hover:bg-[#E6F4F2] group-hover:text-[#007F79]">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors group-hover:bg-primary-soft group-hover:text-primary">
                         <ArrowUpRight size={17} aria-hidden="true" />
                     </span>
                 </div>
@@ -140,7 +142,7 @@ function TeamCard({ team }) {
                                         `${getMemberName(member)}-${index}`
                                     }
                                     title={getMemberName(member) || "Team member"}
-                                    className={`relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-[11px] font-bold ring-1 ring-black/5 ${
+                                    className={`relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-card text-[11px] font-bold ring-1 ring-foreground/5 ${
                                         AVATAR_COLORS[index % AVATAR_COLORS.length]
                                     } ${index > 0 ? "-ml-2" : ""}`}
                                     style={{ zIndex: visibleMembers.length - index }}
@@ -151,42 +153,42 @@ function TeamCard({ team }) {
                         </div>
 
                         {remainingMembers > 0 && (
-                            <span className="ml-3 text-xs font-medium text-[#756B62]">
+                            <span className="ml-3 text-xs font-medium text-muted-foreground">
                                 +{remainingMembers} more
                             </span>
                         )}
                     </>
                 ) : (
-                    <div className="flex items-center gap-2 text-sm text-[#756B62]">
-                        <UsersRound size={17} className="text-[#008F86]" aria-hidden="true" />
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <UsersRound size={17} className="text-primary" aria-hidden="true" />
                         <span>Team members</span>
                     </div>
                 )}
             </div>
 
             {/* Divider */}
-            <div className="my-5 border-t border-[#E5D9CB]" />
+            <div className="my-5 border-t border-border" />
 
             {/* Team statistics */}
             <div className="mt-auto grid grid-cols-2 gap-4">
                 <div>
-                    <div className="flex items-center gap-2 text-xs text-[#756B62]">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <Users size={14} aria-hidden="true" />
                         Members
                     </div>
 
-                    <p className="mt-1 text-lg font-bold text-[#29231F]">
+                    <p className="mt-1 text-lg font-bold text-foreground">
                         {Array.isArray(team.members) ? team.members.length : "—"}
                     </p>
                 </div>
 
                 <div>
-                    <div className="flex items-center gap-2 text-xs text-[#756B62]">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <FolderKanban size={14} aria-hidden="true" />
                         Projects
                     </div>
 
-                    <p className="mt-1 text-lg font-bold text-[#29231F]">
+                    <p className="mt-1 text-lg font-bold text-foreground">
                         {projects === null ? "—" : projects}
                     </p>
                 </div>
@@ -196,39 +198,45 @@ function TeamCard({ team }) {
 }
 
 function Teams() {
-    const [teams, setTeams] = useState([]);
+    const { token } = useAuth();
+    const [reload, setReload] = useState(0);
+    const [teamResult, setTeamResult] = useState(null);
+    const current =
+        teamResult?.token === token && teamResult?.reload === reload ? teamResult : null;
+    const teams = current?.items ?? EMPTY_TEAMS;
+    const loading = Boolean(token) && !current;
+    const loadError = current?.error;
+    const refreshTeams = () => setReload((value) => value + 1);
     const [teamName, setTeamName] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
-    const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [creating, setCreating] = useState(false);
     const [message, setMessage] = useState("");
 
-    const fetchTeams = useCallback(async () => {
-        try {
-            setError("");
-
-            const response = await api.get("/teams");
-
-            const data = response.data;
-
-            setTeams(Array.isArray(data) ? data : data.teams || []);
-        } catch (error) {
-            console.error("Failed to fetch teams:", error);
-
-            setError(error.response?.data?.message || "Failed to fetch teams.");
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
     useEffect(() => {
-        const timer = setTimeout(() => {
-            fetchTeams();
-        }, 0);
-
-        return () => clearTimeout(timer);
-    }, [fetchTeams]);
+        if (!token) return;
+        const controller = new AbortController();
+        api.get("/teams", { signal: controller.signal, timeout: WORKSPACE_READ_TIMEOUT })
+            .then(({ data }) => {
+                if (!controller.signal.aborted) {
+                    setTeamResult({
+                        token,
+                        reload,
+                        items: Array.isArray(data) ? data : data?.teams || [],
+                    });
+                }
+            })
+            .catch((requestError) => {
+                if (!controller.signal.aborted) {
+                    setTeamResult({
+                        token,
+                        reload,
+                        error: requestError.response?.data?.message || "Failed to load teams.",
+                    });
+                }
+            });
+        return () => controller.abort();
+    }, [reload, token]);
 
     const handleCreateTeam = async (event) => {
         event.preventDefault();
@@ -251,7 +259,7 @@ function Teams() {
             setTeamName("");
             setMessage("Team created successfully!");
 
-            await fetchTeams();
+            refreshTeams();
         } catch (error) {
             console.error("Failed to create team:", error);
 
@@ -270,42 +278,45 @@ function Teams() {
     }, [teams, searchTerm]);
 
     return (
-        <div className="min-h-full bg-[var(--color-page)] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="min-h-full bg-background px-4 py-6 sm:px-6 lg:px-8">
             {/* Page heading */}
             <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                 <div>
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#007F79]">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">
                         <UsersRound size={15} aria-hidden="true" />
                         Workspace
                     </div>
 
-                    <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#29231F]">Teams</h1>
+                    <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+                        Teams
+                    </h1>
 
-                    <p className="mt-2 text-sm text-[#756B62] sm:text-base">
+                    <p className="mt-2 text-sm text-muted-foreground sm:text-base">
                         Manage your teams, members, and collaboration workspaces.
                     </p>
                 </div>
 
-                <div className="flex h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-[#E5D9CB] bg-white px-4 text-sm text-[#756B62]">
-                    <Users size={17} className="text-[#007F79]" aria-hidden="true" />
+                <div className="flex h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-border bg-card px-4 text-sm text-muted-foreground">
+                    <Users size={17} className="text-primary" aria-hidden="true" />
 
                     <span>
-                        {teams.length} {teams.length === 1 ? "team" : "teams"}
+                        {loading || loadError ? "—" : teams.length}{" "}
+                        {teams.length === 1 ? "team" : "teams"}
                     </span>
                 </div>
             </section>
 
             {/* Create team */}
-            <section className="mt-7 rounded-2xl border border-[#E5D9CB] bg-white p-4 shadow-sm sm:p-5">
+            <section className="mt-7 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
                 <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F2] text-[#007F79]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
                         <Plus size={21} aria-hidden="true" />
                     </div>
 
                     <div>
-                        <h2 className="font-bold text-[#29231F]">Create a team</h2>
+                        <h2 className="font-bold text-foreground">Create a team</h2>
 
-                        <p className="mt-0.5 text-xs text-[#756B62] sm:text-sm">
+                        <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                             Create a workspace for your next collaboration.
                         </p>
                     </div>
@@ -315,7 +326,7 @@ function Teams() {
                     <div className="relative min-w-0 flex-1">
                         <Code2
                             size={18}
-                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#756B62]"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                             aria-hidden="true"
                         />
 
@@ -326,14 +337,14 @@ function Teams() {
                             onChange={(event) => setTeamName(event.target.value)}
                             maxLength={100}
                             aria-label="Team name"
-                            className="h-11 w-full rounded-xl border border-[#E5D9CB] bg-white pl-11 pr-4 text-sm text-[#29231F] outline-none transition placeholder:text-[#A39A91] focus:border-[#008F86] focus:ring-4 focus:ring-[#008F86]/10"
+                            className="h-11 w-full rounded-xl field-surface pl-11 pr-4 text-sm outline-none transition focus:ring-2 focus:ring-ring"
                         />
                     </div>
 
                     <button
                         type="submit"
                         disabled={creating || !teamName.trim()}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#007F79] px-5 text-sm font-bold text-white shadow-md transition-all duration-200 hover:bg-[#005F5A] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl action-primary px-5 text-sm font-bold shadow-md transition-all duration-200 enabled:hover:shadow-lg disabled:cursor-not-allowed"
                     >
                         {creating ? (
                             <>
@@ -352,7 +363,7 @@ function Teams() {
                 {message && (
                     <div
                         role="status"
-                        className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-700"
+                        className="mt-4 flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2.5 text-sm font-medium text-success"
                     >
                         <Check size={17} aria-hidden="true" />
                         {message}
@@ -362,14 +373,14 @@ function Teams() {
                 {error && (
                     <div
                         role="alert"
-                        className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700"
+                        className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-danger"
                     >
                         <span>{error}</span>
 
                         <button
                             type="button"
                             onClick={() => setError("")}
-                            className="shrink-0 rounded-lg p-1 transition hover:bg-rose-100"
+                            className="shrink-0 rounded-lg p-1 transition hover:bg-danger/10"
                             aria-label="Dismiss error"
                         >
                             <X size={16} />
@@ -382,9 +393,9 @@ function Teams() {
             <section className="mt-9">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
-                        <h2 className="text-xl font-bold text-[#29231F]">Your teams</h2>
+                        <h2 className="text-xl font-bold text-foreground">Your teams</h2>
 
-                        <p className="mt-1 text-sm text-[#756B62]">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Your collaboration workspaces in one place.
                         </p>
                     </div>
@@ -392,7 +403,7 @@ function Teams() {
                     <div className="relative w-full sm:max-w-xs">
                         <Search
                             size={18}
-                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#756B62]"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                             aria-hidden="true"
                         />
 
@@ -402,41 +413,47 @@ function Teams() {
                             onChange={(event) => setSearchTerm(event.target.value)}
                             placeholder="Search teams..."
                             aria-label="Search teams"
-                            className="h-11 w-full rounded-xl border border-[#E5D9CB] bg-white pl-10 pr-4 text-sm text-[#29231F] outline-none transition placeholder:text-[#A39A91] focus:border-[#008F86] focus:ring-4 focus:ring-[#008F86]/10"
+                            className="h-11 w-full rounded-xl field-surface pl-10 pr-4 text-sm outline-none transition focus:ring-2 focus:ring-ring"
                         />
                     </div>
                 </div>
 
                 {/* Loading state */}
                 {loading ? (
-                    <div className="mt-6 flex min-h-48 flex-col items-center justify-center rounded-2xl border border-[#E5D9CB] bg-white">
+                    <div
+                        role="status"
+                        className="mt-6 flex min-h-48 flex-col items-center justify-center rounded-2xl border border-border bg-card"
+                    >
                         <LoaderCircle
                             size={28}
-                            className="animate-spin text-[#007F79]"
+                            className="animate-spin text-primary"
                             aria-hidden="true"
                         />
 
-                        <p className="mt-3 text-sm text-[#756B62]">Loading your teams...</p>
+                        <p className="mt-3 text-sm text-muted-foreground">Loading your teams...</p>
                     </div>
-                ) : error && teams.length === 0 ? (
-                    <div className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
-                        <p className="font-semibold text-rose-800">Unable to load your teams</p>
+                ) : loadError ? (
+                    <div
+                        role="alert"
+                        className="mt-6 rounded-2xl border border-danger/30 bg-danger-soft p-6 text-center text-danger"
+                    >
+                        <p className="font-semibold text-danger">Unable to load your teams</p>
 
-                        <p className="mt-2 text-sm text-rose-700">
-                            Check your connection and try again.
+                        <p className="mt-2 text-sm text-danger">
+                            {loadError} Check your connection and try again.
                         </p>
 
                         <button
                             type="button"
-                            onClick={fetchTeams}
-                            className="mt-4 rounded-xl bg-[#007F79] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#006963]"
+                            onClick={refreshTeams}
+                            className="mt-4 rounded-xl action-primary px-4 py-2 text-sm font-semibold transition"
                         >
                             Try again
                         </button>
                     </div>
                 ) : filteredTeams.length === 0 ? (
-                    <div className="mt-6 flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8CFC4] bg-white px-5 text-center">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4F2] text-[#007F79]">
+                    <div className="mt-6 flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-input bg-card px-5 text-center">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
                             {searchTerm ? (
                                 <Search size={25} aria-hidden="true" />
                             ) : (
@@ -444,11 +461,11 @@ function Teams() {
                             )}
                         </div>
 
-                        <h3 className="mt-4 font-bold text-[#29231F]">
+                        <h3 className="mt-4 font-bold text-foreground">
                             {searchTerm ? "No matching teams" : "No teams yet"}
                         </h3>
 
-                        <p className="mt-2 max-w-sm text-sm text-[#756B62]">
+                        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
                             {searchTerm
                                 ? "Try another search term."
                                 : "Create your first team to start collaborating with your teammates."}
@@ -458,7 +475,7 @@ function Teams() {
                             <button
                                 type="button"
                                 onClick={() => setSearchTerm("")}
-                                className="mt-4 text-sm font-semibold text-[#007F79] hover:underline"
+                                className="mt-4 text-sm font-semibold text-primary hover:underline"
                             >
                                 Clear search
                             </button>

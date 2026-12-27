@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import api from "../services/api";
+import ConfirmationDialog from "../components/ConfirmationDialog";
+import { useConfirmation } from "../hooks/useConfirmation";
 import ReviewsNav from "../components/ReviewsNav";
 import { useAuth } from "../hooks/useAuth";
 
@@ -9,6 +11,7 @@ const tabs = ["all", "Open", "Changes Requested", "Approved"];
 const EMPTY_ARRAY = [];
 
 export default function Reviews() {
+    const { confirmation, confirm, resolveConfirmation } = useConfirmation();
     const { token } = useAuth();
     const [snapshot, setSnapshot] = useState(null);
     const activeSnapshot = snapshot?.token === token ? snapshot : null;
@@ -67,8 +70,9 @@ export default function Reviews() {
 
     const deleteReview = async (review, project) => {
         if (String(project?.createdBy?._id || project?.createdBy) !== userId) return;
-        const confirmed = window.confirm(
-            `Delete “${review.title}”? Its comments and AI review history will also be removed. Uploaded project files will remain.`
+        const confirmed = await confirm(
+            `Delete “${review.title}”? Its comments and AI review history will also be removed. Uploaded project files will remain.`,
+            "Delete review"
         );
         if (!confirmed) return;
         setDeletingId(review._id);
@@ -94,6 +98,7 @@ export default function Reviews() {
 
     return (
         <div>
+            <ConfirmationDialog request={confirmation} onResolve={resolveConfirmation} />
             <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold">Code reviews</h1>
@@ -103,7 +108,7 @@ export default function Reviews() {
                 </div>
                 <Link
                     to="/reviews/upload"
-                    className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
+                    className="inline-flex h-9 items-center gap-2 rounded-md action-primary px-3 text-sm font-medium"
                 >
                     <Plus className="size-4" />
                     New review

@@ -13,6 +13,8 @@ import {
     Trash2,
 } from "lucide-react";
 import api from "../services/api";
+import ConfirmationDialog from "../components/ConfirmationDialog";
+import { useConfirmation } from "../hooks/useConfirmation";
 import { connectAuthenticatedSocket } from "../services/authSocket";
 import { useAuth } from "../hooks/useAuth";
 
@@ -26,6 +28,7 @@ const severityTone = {
 const dateLabel = (value) => (value ? new Date(value).toLocaleString() : "");
 
 export default function ReviewDetails() {
+    const { confirmation, confirm, resolveConfirmation } = useConfirmation();
     const { reviewId } = useParams();
     const { token } = useAuth();
     const navigate = useNavigate();
@@ -191,7 +194,7 @@ export default function ReviewDetails() {
         }
     };
     const deleteComment = async (id) => {
-        if (!window.confirm("Delete this comment?")) return;
+        if (!(await confirm("Delete this comment?", "Delete comment"))) return;
         setActionError("");
         try {
             await api.delete(`/comments/${id}`);
@@ -203,9 +206,10 @@ export default function ReviewDetails() {
     const deleteReview = async () => {
         if (
             !canDeleteReview ||
-            !window.confirm(
-                "Delete this review? Its comments and AI review history will also be removed. Uploaded project files will remain."
-            )
+            !(await confirm(
+                "Delete this review? Its comments and AI review history will also be removed. Uploaded project files will remain.",
+                "Delete review"
+            ))
         )
             return;
         setDeletingReview(true);
@@ -244,7 +248,7 @@ export default function ReviewDetails() {
                     </button>
                     <Link
                         to="/reviews"
-                        className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+                        className="inline-flex items-center gap-2 rounded-md action-primary px-3 py-2 text-sm"
                     >
                         <ArrowLeft className="size-4" />
                         All reviews
@@ -255,6 +259,7 @@ export default function ReviewDetails() {
 
     return (
         <div className="mx-auto max-w-6xl space-y-6">
+            <ConfirmationDialog request={confirmation} onResolve={resolveConfirmation} />
             <Link
                 to="/reviews"
                 className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -336,7 +341,7 @@ export default function ReviewDetails() {
                         </p>
                         <Link
                             to="/reviews/upload"
-                            className="mt-3 inline-flex rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+                            className="mt-3 inline-flex rounded-md action-primary px-3 py-2 text-sm"
                         >
                             Upload a file
                         </Link>
@@ -452,7 +457,7 @@ export default function ReviewDetails() {
                         <div className="flex justify-end">
                             <button
                                 disabled={submitting || !comment.trim()}
-                                className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                                className="inline-flex items-center gap-2 rounded-md action-primary px-3 py-2 text-sm font-medium"
                             >
                                 {submitting ? (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -491,7 +496,7 @@ export default function ReviewDetails() {
                                             <div className="flex gap-2">
                                                 <button
                                                     onClick={() => saveComment(item._id)}
-                                                    className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground"
+                                                    className="rounded-md action-primary px-3 py-1.5 text-xs"
                                                 >
                                                     Save
                                                 </button>

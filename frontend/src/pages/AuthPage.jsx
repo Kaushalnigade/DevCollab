@@ -116,8 +116,8 @@ export default function AuthPage({ mode }) {
         );
 
     return (
-        <div className="public-theme grid min-h-[calc(100vh-4rem)] bg-background text-foreground lg:grid-cols-[minmax(400px,27%)_minmax(0,1fr)]">
-            <aside className="relative hidden overflow-hidden bg-ink text-ink-foreground lg:order-2 lg:flex lg:flex-col">
+        <div className="grid min-h-[calc(100vh-4rem)] bg-background text-foreground lg:grid-cols-[minmax(400px,27%)_minmax(0,1fr)]">
+            <aside className="brand-art relative hidden overflow-hidden bg-ink text-ink-foreground lg:order-2 lg:flex lg:flex-col">
                 <img
                     src={hardware}
                     alt="Developer keyboard and circuit board"
@@ -365,7 +365,7 @@ export default function AuthPage({ mode }) {
                                         (checkingCode &&
                                             (otp.length !== 6 || step.verificationBlocked))
                                     }
-                                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-base font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md action-primary text-base font-medium"
                                 >
                                     {!register && !checkingCode && loginRetrySeconds > 0
                                         ? "Try again in " + loginRetrySeconds + "s"

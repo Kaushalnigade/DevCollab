@@ -160,7 +160,7 @@ export default function Dashboard() {
                 <p>{error}</p>
                 <button
                     onClick={refresh}
-                    className="mt-3 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+                    className="mt-3 rounded-md action-primary px-3 py-2 text-sm"
                 >
                     Retry
                 </button>
@@ -183,7 +183,7 @@ export default function Dashboard() {
                     </Link>
                     <Link
                         to="/reviews/upload"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md action-primary px-3 text-sm font-medium"
                     >
                         <span>New review</span>
                         <ArrowRight className="size-4" />

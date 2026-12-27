@@ -177,7 +177,7 @@ export default function Profile() {
                             setEditing(true);
                             setNotice("");
                         }}
-                        className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm"
+                        className="inline-flex h-9 items-center gap-2 rounded-md action-secondary px-3 text-sm"
                     >
                         <Pencil className="size-4" />
                         Edit profile
@@ -267,14 +267,14 @@ export default function Profile() {
                                     setEditing(false);
                                     setActionError("");
                                 }}
-                                className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm"
+                                className="inline-flex h-9 items-center gap-2 rounded-md action-secondary px-3 text-sm"
                             >
                                 <X className="size-4" />
                                 Cancel
                             </button>
                             <button
                                 disabled={saving || capability.enabled === undefined}
-                                className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50"
+                                className="inline-flex h-9 items-center gap-2 rounded-md action-primary px-3 text-sm"
                             >
                                 {saving ? (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -329,7 +329,7 @@ export default function Profile() {
                             <button
                                 type="button"
                                 onClick={() => setChangingEmail(true)}
-                                className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm"
+                                className="inline-flex h-9 items-center gap-2 rounded-md action-secondary px-3 text-sm"
                             >
                                 <Mail className="size-4" /> Change email
                             </button>

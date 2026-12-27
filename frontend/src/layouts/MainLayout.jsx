@@ -50,15 +50,43 @@ const navigation = [
 ];
 const directions = ["graphite", "paper", "signal"];
 
+function ThemeSwitcher({ direction, onChange, className }) {
+    return (
+        <div
+            role="group"
+            aria-label="Visual direction"
+            className={"items-center rounded-md border border-border bg-surface p-0.5 " + className}
+        >
+            {directions.map((item) => (
+                <button
+                    key={item}
+                    type="button"
+                    aria-pressed={direction === item}
+                    onClick={() => onChange(item)}
+                    className={
+                        "flex-1 rounded px-2 py-1 text-xs font-medium capitalize " +
+                        (direction === item
+                            ? "bg-card text-foreground shadow-sm"
+                            : "text-muted-foreground hover:bg-accent hover:text-foreground")
+                    }
+                >
+                    {item}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 function MainLayout() {
     const location = useLocation();
     const navigate = useNavigate();
     const { isAuthenticated, logout, token } = useAuth();
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
-    const [direction, setDirection] = useState(
-        () => localStorage.getItem("dc-direction") || "graphite"
-    );
+    const [direction, setDirection] = useState(() => {
+        const preferred = localStorage.getItem("dc-direction");
+        return directions.includes(preferred) ? preferred : "graphite";
+    });
     const [profileState, setProfileState] = useState({ token: null, user: null });
     const user = profileState.token === token ? profileState.user : null;
     const [unreadState, setUnreadState] = useState({ token: null, count: 0 });
@@ -199,7 +227,12 @@ function MainLayout() {
 
     if (!isAuthenticated) {
         return (
-            <div className="public-theme min-h-screen bg-background text-foreground">
+            <div
+                className={
+                    (location.pathname === "/" ? "public-theme " : "auth-shell ") +
+                    "min-h-screen bg-background text-foreground"
+                }
+            >
                 <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-xl">
                     <nav
                         className="mx-auto flex h-20 max-w-[1380px] items-center justify-between gap-5 px-5 sm:px-8"
@@ -242,7 +275,7 @@ function MainLayout() {
                             </Link>
                             <Link
                                 to="/register"
-                                className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-105 sm:px-5 sm:text-base"
+                                className="inline-flex h-11 items-center gap-2 rounded-md action-primary px-4 text-sm font-semibold shadow-sm transition sm:px-5 sm:text-base"
                             >
                                 Get started <ArrowRight className="size-4" />
                             </Link>
@@ -281,7 +314,7 @@ function MainLayout() {
     return (
         <div className="min-h-screen w-full bg-background text-foreground">
             <aside
-                className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 md:flex ${collapsed ? "w-16" : "w-64"}`}
+                className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-sidebar-border bg-sidebar [--ring:var(--sidebar-ring)] transition-[width] duration-200 md:flex ${collapsed ? "w-16" : "w-64"}`}
             >
                 <div
                     className={`flex h-16 items-center gap-3 px-4 ${collapsed ? "justify-center px-0" : ""}`}
@@ -301,7 +334,7 @@ function MainLayout() {
                     <Link
                         to="/reviews/upload"
                         title={collapsed ? "New review" : undefined}
-                        className="flex h-11 items-center justify-center gap-2 rounded-md bg-sidebar-primary text-sm font-medium text-sidebar-primary-foreground hover:opacity-90"
+                        className="flex h-11 items-center justify-center gap-2 rounded-md bg-sidebar-primary text-sm font-medium text-sidebar-primary-foreground hover:brightness-90 active:brightness-80"
                     >
                         <Plus className="size-4" />
                         {!collapsed && "New review"}
@@ -342,14 +375,24 @@ function MainLayout() {
                         onClick={() => setMobileOpen(false)}
                         aria-label="Close menu"
                     />
-                    <aside className="absolute inset-y-0 left-0 flex w-64 flex-col bg-sidebar">
+                    <aside className="absolute inset-y-0 left-0 flex w-64 flex-col bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)]">
                         <div className="flex h-14 items-center justify-between px-4">
                             <span className="font-semibold">DevCollab</span>
                             <button onClick={() => setMobileOpen(false)} aria-label="Close menu">
                                 <X className="size-4" />
                             </button>
                         </div>
-                        <nav className="flex flex-col gap-0.5 px-2">{navItems(true)}</nav>
+                        <nav
+                            className="flex flex-col gap-0.5 px-2"
+                            aria-label="Workspace navigation"
+                        >
+                            {navItems(true)}
+                        </nav>
+                        <ThemeSwitcher
+                            direction={direction}
+                            onChange={setDirection}
+                            className="mx-2 mt-3 flex"
+                        />
                         <div className="mt-auto border-t border-sidebar-border p-2">
                             <button
                                 onClick={handleLogout}
@@ -448,22 +491,11 @@ function MainLayout() {
                         )}
                     </div>
                     <div className="ml-auto flex items-center gap-2">
-                        <div
-                            className="hidden items-center rounded-md border border-border bg-surface p-0.5 sm:flex"
-                            aria-label="Visual direction"
-                        >
-                            {directions.map((item) => (
-                                <button
-                                    key={item}
-                                    type="button"
-                                    aria-pressed={direction === item}
-                                    onClick={() => setDirection(item)}
-                                    className={`rounded px-2 py-1 text-xs font-medium capitalize ${direction === item ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-                                >
-                                    {item}
-                                </button>
-                            ))}
-                        </div>
+                        <ThemeSwitcher
+                            direction={direction}
+                            onChange={setDirection}
+                            className="hidden sm:flex"
+                        />
                         <Link
                             to="/notifications"
                             aria-label={
@@ -475,7 +507,7 @@ function MainLayout() {
                         >
                             <Bell className="size-4" />
                             {unreadCount > 0 && (
-                                <span className="absolute -right-0.5 -top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">
+                                <span className="absolute -right-0.5 -top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-semibold text-destructive-foreground">
                                     {unreadCount > 99 ? "99+" : unreadCount}
                                 </span>
                             )}

@@ -1,20 +1,34 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import api from "../services/api";
+import api, { WORKSPACE_READ_TIMEOUT } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { Check, Clock, LoaderCircle, Mail, Send, Users, UserRound, X } from "lucide-react";
+
+const EMPTY_ITEMS = [];
+const statusTones = {
+    pending: "bg-warning-soft text-warning",
+    accepted: "bg-success-soft text-success",
+    rejected: "bg-danger-soft text-danger",
+};
 
 function Invitations() {
     const [searchParams] = useSearchParams();
     const targetInvitationId = searchParams.get("invitationId");
     const { token } = useAuth();
-    const [invitationState, setInvitationState] = useState({ token: null, items: [] });
-    const invitations = useMemo(
-        () => (invitationState.token === token ? invitationState.items : []),
-        [invitationState, token]
-    );
-    const [teamState, setTeamState] = useState({ token: null, items: [] });
-    const teams = teamState.token === token ? teamState.items : [];
+    const [reload, setReload] = useState(0);
+    const [invitationState, setInvitationState] = useState(null);
+    const [teamState, setTeamState] = useState(null);
+    const currentInvitations =
+        invitationState?.token === token && invitationState?.reload === reload
+            ? invitationState
+            : null;
+    const currentTeams =
+        teamState?.token === token && teamState?.reload === reload ? teamState : null;
+    const invitations = currentInvitations?.items ?? EMPTY_ITEMS;
+    const teams = currentTeams?.items ?? EMPTY_ITEMS;
+    const loading = Boolean(token) && !currentInvitations;
+    const teamsLoading = Boolean(token) && !currentTeams;
+    const reloadLists = () => setReload((value) => value + 1);
     const targetKey = token && targetInvitationId ? `${token}:${targetInvitationId}` : "";
     const [targetState, setTargetState] = useState({
         key: "",
@@ -26,22 +40,14 @@ function Invitations() {
     const targetInvitation = activeTarget?.invitation || null;
     const targetInvitationLoading = Boolean(targetKey) && (!activeTarget || activeTarget.loading);
     const targetInvitationError = activeTarget?.error || "";
-    const [loadingState, setLoadingState] = useState({ token: null, loading: true });
-    const [teamsLoadingState, setTeamsLoadingState] = useState({ token: null, loading: true });
-    const loading = loadingState.token !== token || loadingState.loading;
-    const teamsLoading = teamsLoadingState.token !== token || teamsLoadingState.loading;
     const [email, setEmail] = useState("");
     const [teamId, setTeamId] = useState("");
+    const selectedTeamId = teams.some((team) => team._id === teamId) ? teamId : "";
     const [sending, setSending] = useState(false);
     const [processingId, setProcessingId] = useState("");
 
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
-
-    const fetchInvitations = useCallback(async (signal) => {
-        const response = await api.get("/invitations/pending", signal ? { signal } : undefined);
-        return Array.isArray(response.data) ? response.data : [];
-    }, []);
 
     useEffect(() => {
         if (
@@ -62,7 +68,10 @@ function Invitations() {
         if (!targetKey) return undefined;
 
         const controller = new AbortController();
-        api.get(`/invitations/${targetInvitationId}`, { signal: controller.signal })
+        api.get(`/invitations/${targetInvitationId}`, {
+            signal: controller.signal,
+            timeout: WORKSPACE_READ_TIMEOUT,
+        })
             .then((response) => {
                 if (!controller.signal.aborted)
                     setTargetState({
@@ -87,56 +96,45 @@ function Invitations() {
         return () => controller.abort();
     }, [targetInvitationId, targetKey]);
 
-    const fetchTeams = useCallback(async (signal) => {
-        const response = await api.get("/teams", signal ? { signal } : undefined);
-        const data = response.data;
-        return Array.isArray(data) ? data : data.teams || [];
-    }, []);
-
     useEffect(() => {
+        if (!token) return;
         const controller = new AbortController();
-        fetchInvitations(controller.signal)
-            .then((items) => {
-                if (controller.signal.aborted) return;
-                setInvitationState({ token, items });
-                setLoadingState({ token, loading: false });
-            })
-            .catch((requestError) => {
-                if (controller.signal.aborted) return;
-                console.error("Failed to fetch invitations:", requestError);
-                setError(requestError.response?.data?.message || "Failed to load invitations.");
-                setLoadingState({ token, loading: false });
-            });
-        return () => controller.abort();
-    }, [fetchInvitations, token]);
+        const options = { signal: controller.signal, timeout: WORKSPACE_READ_TIMEOUT };
+        const readList = (url, setState, label) =>
+            api
+                .get(url, options)
+                .then(({ data }) => {
+                    if (!controller.signal.aborted) {
+                        setState({
+                            token,
+                            reload,
+                            items: Array.isArray(data) ? data : data?.teams || [],
+                        });
+                    }
+                })
+                .catch((requestError) => {
+                    if (!controller.signal.aborted) {
+                        setState({
+                            token,
+                            reload,
+                            error:
+                                requestError.response?.data?.message ||
+                                "Failed to load " + label + ".",
+                        });
+                    }
+                });
 
-    useEffect(() => {
-        const controller = new AbortController();
-        fetchTeams(controller.signal)
-            .then((items) => {
-                if (!controller.signal.aborted) {
-                    setTeamState({ token, items });
-                    setTeamsLoadingState({ token, loading: false });
-                }
-            })
-            .catch((requestError) => {
-                if (controller.signal.aborted) return;
-                console.error("Failed to fetch teams:", requestError);
-                setError(
-                    requestError.response?.data?.message ||
-                        "Failed to load teams. Please refresh the page."
-                );
-                setTeamsLoadingState({ token, loading: false });
-            });
+        readList("/invitations/pending", setInvitationState, "invitations");
+        readList("/teams", setTeamState, "teams");
         return () => controller.abort();
-    }, [fetchTeams, token]);
+    }, [reload, token]);
 
     const handleSendInvitation = async (event) => {
         event.preventDefault();
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        if (!teamId) {
+        if (!selectedTeamId) {
             setError("Please select a team.");
             setSuccess("");
             return;
@@ -154,7 +152,7 @@ function Invitations() {
             setSuccess("");
 
             const response = await api.post("/invitations", {
-                teamId,
+                teamId: selectedTeamId,
                 email: normalizedEmail,
             });
 
@@ -181,7 +179,7 @@ function Invitations() {
             const response = await api.patch(`/invitations/${invitationId}/${action}`);
 
             setInvitationState((current) =>
-                current.token === token
+                current?.token === token && current.items
                     ? {
                           ...current,
                           items: current.items.filter(
@@ -225,27 +223,29 @@ function Invitations() {
     };
 
     return (
-        <div className="min-h-full bg-[var(--color-page)] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="min-h-full bg-background px-4 py-6 sm:px-6 lg:px-8">
             {/* Page heading */}
             <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#007F79]">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">
                         <Users size={15} aria-hidden="true" />
                         Workspace
                     </div>
 
-                    <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#29231F]">
+                    <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
                         Invitations
                     </h1>
 
-                    <p className="mt-2 text-sm text-[#756B62] sm:text-base">
+                    <p className="mt-2 text-sm text-muted-foreground sm:text-base">
                         Invite teammates and manage your team invitations.
                     </p>
                 </div>
 
-                <div className="flex h-11 items-center gap-2 self-start rounded-xl border border-[#E5D9CB] bg-white px-4 text-sm text-[#756B62]">
-                    <Users size={17} className="text-[#007F79]" />
-                    <span>{invitations.length} pending</span>
+                <div className="flex h-11 items-center gap-2 self-start rounded-xl border border-border bg-card px-4 text-sm text-muted-foreground">
+                    <Users size={17} className="text-primary" />
+                    <span>
+                        {loading || currentInvitations?.error ? "—" : invitations.length} pending
+                    </span>
                 </div>
             </section>
 
@@ -253,7 +253,7 @@ function Invitations() {
             {success && (
                 <div
                     role="status"
-                    className="mt-6 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+                    className="mt-6 flex items-start gap-2 rounded-xl border border-success/30 bg-success-soft px-4 py-3 text-sm font-medium text-success"
                 >
                     <Check size={18} className="mt-0.5 shrink-0" />
                     <span>{success}</span>
@@ -261,7 +261,7 @@ function Invitations() {
                     <button
                         type="button"
                         onClick={() => setSuccess("")}
-                        className="ml-auto rounded-lg p-1 hover:bg-emerald-100"
+                        className="ml-auto rounded-lg p-1 hover:bg-success/10"
                         aria-label="Dismiss success message"
                     >
                         <X size={16} />
@@ -272,7 +272,7 @@ function Invitations() {
             {error && (
                 <div
                     role="alert"
-                    className="mt-6 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+                    className="mt-6 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
                 >
                     <X size={18} className="mt-0.5 shrink-0" />
                     <span>{error}</span>
@@ -280,7 +280,7 @@ function Invitations() {
                     <button
                         type="button"
                         onClick={() => setError("")}
-                        className="ml-auto rounded-lg p-1 hover:bg-rose-100"
+                        className="ml-auto rounded-lg p-1 hover:bg-danger/10"
                         aria-label="Dismiss error message"
                     >
                         <X size={16} />
@@ -289,16 +289,16 @@ function Invitations() {
             )}
 
             {/* Send invitation */}
-            <section className="mt-7 rounded-2xl border border-[#E5D9CB] bg-white p-4 shadow-sm sm:p-5">
+            <section className="mt-7 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
                 <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F2] text-[#007F79]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
                         <Mail size={21} aria-hidden="true" />
                     </div>
 
                     <div>
-                        <h2 className="font-bold text-[#29231F]">Send an invitation</h2>
+                        <h2 className="font-bold text-foreground">Send an invitation</h2>
 
-                        <p className="mt-0.5 text-sm text-[#756B62]">
+                        <p className="mt-0.5 text-sm text-muted-foreground">
                             Invite an existing DevCollab user to join your team.
                         </p>
                     </div>
@@ -311,17 +311,17 @@ function Invitations() {
                     <div>
                         <label
                             htmlFor="invitation-team"
-                            className="mb-2 block text-sm font-semibold text-[#29231F]"
+                            className="mb-2 block text-sm font-semibold text-foreground"
                         >
                             Select team
                         </label>
 
                         <select
                             id="invitation-team"
-                            value={teamId}
+                            value={selectedTeamId}
                             onChange={(event) => setTeamId(event.target.value)}
                             disabled={teamsLoading || teams.length === 0 || sending}
-                            className="h-11 w-full rounded-xl border border-[#E5D9CB] bg-white px-3 text-sm text-[#29231F] outline-none transition focus:border-[#007F79] focus:ring-4 focus:ring-[#007F79]/10 disabled:cursor-not-allowed disabled:bg-gray-50"
+                            className="h-11 w-full rounded-xl field-surface px-3 text-sm outline-none transition focus:ring-2 focus:ring-ring"
                         >
                             <option value="">
                                 {teamsLoading
@@ -342,7 +342,7 @@ function Invitations() {
                     <div>
                         <label
                             htmlFor="invitation-email"
-                            className="mb-2 block text-sm font-semibold text-[#29231F]"
+                            className="mb-2 block text-sm font-semibold text-foreground"
                         >
                             Recipient email
                         </label>
@@ -356,15 +356,15 @@ function Invitations() {
                             onChange={(event) => setEmail(event.target.value)}
                             disabled={sending}
                             required
-                            className="h-11 w-full rounded-xl border border-[#E5D9CB] bg-white px-4 text-sm text-[#29231F] outline-none transition placeholder:text-[#A39A91] focus:border-[#007F79] focus:ring-4 focus:ring-[#007F79]/10 disabled:bg-gray-50"
+                            className="h-11 w-full rounded-xl field-surface px-4 text-sm outline-none transition focus:ring-2 focus:ring-ring"
                         />
                     </div>
 
                     <div className="flex items-end">
                         <button
                             type="submit"
-                            disabled={sending || teamsLoading || !teamId || !email.trim()}
-                            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#007F79] px-5 text-sm font-bold text-white shadow-md transition-all duration-200 hover:bg-[#005F5A] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
+                            disabled={sending || teamsLoading || !selectedTeamId || !email.trim()}
+                            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl action-primary px-5 text-sm font-bold shadow-md transition-all duration-200 enabled:hover:shadow-lg disabled:cursor-not-allowed md:w-auto"
                         >
                             {sending ? (
                                 <>
@@ -385,7 +385,22 @@ function Invitations() {
                     </div>
                 </form>
 
-                <p className="mt-3 text-xs leading-5 text-[#756B62]">
+                {currentTeams?.error && (
+                    <div
+                        role="alert"
+                        className="mt-3 flex flex-wrap items-center gap-3 text-sm text-danger"
+                    >
+                        <p>{currentTeams.error}</p>
+                        <button
+                            type="button"
+                            className="action-secondary rounded-md px-2 py-1 text-xs"
+                            onClick={reloadLists}
+                        >
+                            Retry loading teams
+                        </button>
+                    </div>
+                )}
+                <p className="mt-3 text-xs leading-5 text-muted-foreground">
                     The recipient must already have a DevCollab account. Your backend currently
                     allows only the team creator to send invitations.
                 </p>
@@ -394,43 +409,48 @@ function Invitations() {
             {/* Pending invitations */}
             <section className="mt-9">
                 <div className="mb-4">
-                    <h2 className="text-xl font-bold text-[#29231F]">Pending invitations</h2>
+                    <h2 className="text-xl font-bold text-foreground">Pending invitations</h2>
 
-                    <p className="mt-1 text-sm text-[#756B62]">Teams that want you on board.</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Teams that want you on board.
+                    </p>
                 </div>
 
                 {targetInvitationId &&
                     !invitations.some((item) => item._id === targetInvitationId) && (
                         <div
-                            className="mb-5 rounded-2xl border border-[#B7E4DE] bg-white p-5 shadow-sm"
+                            className="mb-5 rounded-2xl border border-primary/35 bg-card p-5 shadow-sm"
                             aria-live="polite"
                         >
                             {targetInvitationLoading ? (
-                                <div className="flex items-center gap-3 text-sm text-[#756B62]">
-                                    <LoaderCircle
-                                        size={18}
-                                        className="animate-spin text-[#007F79]"
-                                    />
+                                <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                                    <LoaderCircle size={18} className="animate-spin text-primary" />
                                     Loading linked invitation...
                                 </div>
                             ) : targetInvitation ? (
                                 <>
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
-                                            <p className="text-xs font-bold uppercase tracking-wide text-[#007F79]">
+                                            <p className="text-xs font-bold uppercase tracking-wide text-primary">
                                                 Linked invitation
                                             </p>
-                                            <h3 className="mt-1 text-lg font-bold text-[#29231F]">
+                                            <h3 className="mt-1 text-lg font-bold text-foreground">
                                                 {targetInvitation.team?.name || "Team invitation"}
                                             </h3>
                                         </div>
-                                        <span className="rounded-full bg-[#E6F4F2] px-3 py-1 text-xs font-bold capitalize text-[#00534F]">
+                                        <span
+                                            className={
+                                                "rounded-full px-3 py-1 text-xs font-bold capitalize " +
+                                                (statusTones[targetInvitation.status] ??
+                                                    "bg-muted text-muted-foreground")
+                                            }
+                                        >
                                             {targetInvitation.status || "unknown"}
                                         </span>
                                     </div>
-                                    <div className="mt-4 grid gap-3 text-sm text-[#756B62] sm:grid-cols-2">
+                                    <div className="mt-4 grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
                                         <p>
-                                            <span className="font-semibold text-[#29231F]">
+                                            <span className="font-semibold text-foreground">
                                                 From:
                                             </span>{" "}
                                             {targetInvitation.sender?.name ||
@@ -438,7 +458,7 @@ function Invitations() {
                                                 "Unknown"}
                                         </p>
                                         <p>
-                                            <span className="font-semibold text-[#29231F]">
+                                            <span className="font-semibold text-foreground">
                                                 To:
                                             </span>{" "}
                                             {targetInvitation.receiver?.name ||
@@ -446,7 +466,7 @@ function Invitations() {
                                                 "Unknown"}
                                         </p>
                                         <p>
-                                            <span className="font-semibold text-[#29231F]">
+                                            <span className="font-semibold text-foreground">
                                                 Created:
                                             </span>{" "}
                                             {formatDate(targetInvitation.createdAt)}
@@ -454,7 +474,7 @@ function Invitations() {
                                     </div>
                                 </>
                             ) : (
-                                <p role="status" className="text-sm text-[#756B62]">
+                                <p role="status" className="text-sm text-muted-foreground">
                                     {targetInvitationError ||
                                         "The linked invitation is unavailable."}
                                 </p>
@@ -463,37 +483,54 @@ function Invitations() {
                     )}
 
                 {loading ? (
-                    <div className="flex min-h-44 flex-col items-center justify-center rounded-2xl border border-[#E5D9CB] bg-white">
+                    <div
+                        role="status"
+                        className="flex min-h-44 flex-col items-center justify-center rounded-2xl border border-border bg-card"
+                    >
                         <LoaderCircle
                             size={28}
-                            className="animate-spin text-[#007F79]"
+                            className="animate-spin text-primary"
                             aria-hidden="true"
                         />
-                        <p className="mt-3 text-sm text-[#756B62]">Loading invitations...</p>
+                        <p className="mt-3 text-sm text-muted-foreground">Loading invitations...</p>
+                    </div>
+                ) : currentInvitations?.error ? (
+                    <div
+                        role="alert"
+                        className="rounded-2xl border border-danger/30 bg-danger-soft p-5 text-sm text-danger"
+                    >
+                        <p>{currentInvitations.error}</p>
+                        <button
+                            type="button"
+                            className="action-secondary mt-3 rounded-md px-3 py-2"
+                            onClick={reloadLists}
+                        >
+                            Retry loading invitations
+                        </button>
                     </div>
                 ) : invitations.length === 0 ? (
-                    <div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8CFC4] bg-white px-5 text-center">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4F2] text-[#007F79]">
+                    <div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-input bg-card px-5 text-center">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
                             <Mail size={25} aria-hidden="true" />
                         </div>
 
-                        <h3 className="mt-4 font-bold text-[#29231F]">No pending invitations</h3>
+                        <h3 className="mt-4 font-bold text-foreground">No pending invitations</h3>
 
-                        <p className="mt-2 max-w-sm text-sm text-[#756B62]">
+                        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
                             When someone invites you to a team, the invitation will appear here.
                         </p>
                     </div>
                 ) : (
-                    <div className="overflow-hidden rounded-2xl border border-[#E5D9CB] bg-white shadow-sm">
-                        <div className="flex items-center justify-between border-b border-[#E5D9CB] px-4 py-4 sm:px-5">
-                            <h3 className="font-bold text-[#29231F]">Received invitations</h3>
+                    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+                        <div className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-5">
+                            <h3 className="font-bold text-foreground">Received invitations</h3>
 
-                            <span className="rounded-full bg-[#E6F4F2] px-3 py-1 text-xs font-bold text-[#00534F]">
+                            <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary">
                                 {invitations.length} pending
                             </span>
                         </div>
 
-                        <div className="divide-y divide-[#E5D9CB]">
+                        <div className="divide-y divide-border">
                             {invitations.map((invitation) => {
                                 const busy = processingId === invitation._id;
                                 const senderName =
@@ -508,10 +545,10 @@ function Invitations() {
                                         key={invitation._id}
                                         id={`invitation-${invitation._id}`}
                                         tabIndex={-1}
-                                        className={`flex scroll-mt-24 flex-col justify-between gap-4 px-4 py-5 outline-none transition-colors hover:bg-[#FCFBF9] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007F79] sm:flex-row sm:items-center sm:px-5 ${targetInvitationId === invitation._id ? "bg-[#E6F4F2]" : ""}`}
+                                        className={`flex scroll-mt-24 flex-col justify-between gap-4 px-4 py-5 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:flex-row sm:items-center sm:px-5 ${targetInvitationId === invitation._id ? "bg-primary-soft" : ""}`}
                                     >
                                         <div className="flex min-w-0 items-start gap-3">
-                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#B7E4DE] bg-[#E6F4F2] text-sm font-bold text-[#00534F]">
+                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/35 bg-primary-soft text-sm font-bold text-primary">
                                                 {senderName
                                                     .split(/\s+/)
                                                     .map((part) => part[0])
@@ -521,25 +558,25 @@ function Invitations() {
                                             </div>
 
                                             <div className="min-w-0">
-                                                <h3 className="break-words font-bold text-[#29231F]">
+                                                <h3 className="break-words font-bold text-foreground">
                                                     {teamName}
                                                 </h3>
 
-                                                <p className="mt-1 text-sm text-[#756B62]">
+                                                <p className="mt-1 text-sm text-muted-foreground">
                                                     Invited by{" "}
-                                                    <span className="font-semibold text-[#29231F]">
+                                                    <span className="font-semibold text-foreground">
                                                         {senderName}
                                                     </span>
                                                 </p>
 
                                                 {invitation.sender?.email && (
-                                                    <p className="mt-0.5 break-all text-xs text-[#756B62]">
+                                                    <p className="mt-0.5 break-all text-xs text-muted-foreground">
                                                         {invitation.sender.email}
                                                     </p>
                                                 )}
 
-                                                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#756B62]">
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 font-medium text-[#4B5563]">
+                                                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium text-muted-foreground">
                                                         <UserRound size={13} aria-hidden="true" />
                                                         Team member
                                                     </span>
@@ -559,7 +596,7 @@ function Invitations() {
                                                 onClick={() =>
                                                     handleInvitationAction(invitation._id, "reject")
                                                 }
-                                                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-[#E5D9CB] bg-white px-4 text-sm font-semibold text-[#29231F] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+                                                className="inline-flex h-10 flex-1 items-center justify-center gap-2 action-secondary rounded-xl px-4 text-sm font-semibold transition enabled:hover:border-danger/30 enabled:hover:bg-danger-soft enabled:hover:text-danger sm:flex-none"
                                             >
                                                 {busy ? (
                                                     <LoaderCircle
@@ -578,7 +615,7 @@ function Invitations() {
                                                 onClick={() =>
                                                     handleInvitationAction(invitation._id, "accept")
                                                 }
-                                                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-[#007F79] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#005F5A] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+                                                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl action-primary px-4 text-sm font-bold shadow-sm transition disabled:cursor-not-allowed sm:flex-none"
                                             >
                                                 {busy ? (
                                                     <LoaderCircle

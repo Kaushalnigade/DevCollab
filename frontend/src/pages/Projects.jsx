@@ -13,6 +13,8 @@ import {
     X,
 } from "lucide-react";
 import api from "../services/api";
+import ConfirmationDialog from "../components/ConfirmationDialog";
+import { useConfirmation } from "../hooks/useConfirmation";
 import { useAuth } from "../hooks/useAuth";
 
 const emptyForm = { name: "", description: "", teamIds: [] };
@@ -34,6 +36,7 @@ const teamsForProject = (project) =>
 const teamId = (team) => String(team?._id || team || "");
 
 export default function Projects() {
+    const { confirmation, confirm, resolveConfirmation } = useConfirmation();
     const { token } = useAuth();
     const requestVersion = useRef(0);
     const [snapshot, setSnapshot] = useState(null);
@@ -178,8 +181,9 @@ export default function Projects() {
     };
 
     const removeProject = async (project) => {
-        const confirmed = window.confirm(
-            `Delete “${project.name}”? Only an empty project can be deleted.`
+        const confirmed = await confirm(
+            `Delete “${project.name}”? Only an empty project can be deleted.`,
+            "Delete project"
         );
         if (!confirmed) return;
         setActionError("");
@@ -210,6 +214,7 @@ export default function Projects() {
 
     return (
         <div className="space-y-6">
+            <ConfirmationDialog request={confirmation} onResolve={resolveConfirmation} />
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p className="text-xs font-medium uppercase tracking-wider text-primary">
@@ -224,7 +229,7 @@ export default function Projects() {
                     type="button"
                     onClick={openCreate}
                     disabled={teams.length === 0}
-                    className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-10 items-center gap-2 rounded-md action-primary px-4 text-sm font-medium"
                 >
                     <Plus className="size-4" /> New project
                 </button>
@@ -355,7 +360,7 @@ export default function Projects() {
                                     !form.name.trim() ||
                                     (!editingId && !form.teamIds.length)
                                 }
-                                className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                                className="inline-flex h-9 items-center gap-2 rounded-md action-primary px-3 text-sm font-medium"
                             >
                                 {saving && <LoaderCircle className="size-4 animate-spin" />}
                                 {editingId ? "Save changes" : "Create project"}
@@ -496,14 +501,14 @@ export default function Projects() {
                             <button
                                 type="button"
                                 onClick={openCreate}
-                                className="mt-4 inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
+                                className="mt-4 inline-flex h-9 items-center gap-2 rounded-md action-primary px-3 text-sm font-medium"
                             >
                                 <Plus className="size-4" /> New project
                             </button>
                         ) : (
                             <Link
                                 to="/teams"
-                                className="mt-4 inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
+                                className="mt-4 inline-flex h-9 items-center gap-2 rounded-md action-primary px-3 text-sm font-medium"
                             >
                                 Go to teams <ArrowRight className="size-4" />
                             </Link>

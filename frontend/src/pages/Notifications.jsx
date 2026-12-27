@@ -208,14 +208,14 @@ export default function Notifications({ mode = "recent" }) {
                     {isHistory ? (
                         <Link
                             to="/notifications"
-                            className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-accent"
+                            className="inline-flex h-9 items-center gap-2 rounded-md action-secondary px-3 text-sm font-medium"
                         >
                             Recent notifications
                         </Link>
                     ) : (
                         <Link
                             to="/notifications/history"
-                            className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-accent"
+                            className="inline-flex h-9 items-center gap-2 rounded-md action-secondary px-3 text-sm font-medium"
                         >
                             View notification history <ArrowUpRight className="size-4" />
                         </Link>
@@ -223,7 +223,7 @@ export default function Notifications({ mode = "recent" }) {
                     <button
                         onClick={markAll}
                         disabled={!meta.unreadCount}
-                        className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-accent disabled:opacity-50"
+                        className="inline-flex h-9 items-center gap-2 rounded-md action-secondary px-3 text-sm font-medium"
                     >
                         <CheckCheck className="size-4" />
                         Mark all as read

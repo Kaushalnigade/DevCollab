@@ -2,9 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, LoaderCircle, Mail, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import api from "../services/api";
+import ConfirmationDialog from "../components/ConfirmationDialog";
+import { useConfirmation } from "../hooks/useConfirmation";
 import { useAuth } from "../hooks/useAuth";
 
 export default function TeamDetails() {
+    const { confirmation, confirm, resolveConfirmation } = useConfirmation();
     const { teamId } = useParams();
     const { token } = useAuth();
     const teamKey = `${token || ""}:${teamId}`;
@@ -65,7 +68,13 @@ export default function TeamDetails() {
     };
 
     const handleRemoveMember = async (member) => {
-        if (!window.confirm(`Remove ${member.name || member.email} from this team?`)) return;
+        if (
+            !(await confirm(
+                `Remove ${member.name || member.email} from this team?`,
+                "Remove member"
+            ))
+        )
+            return;
         setRemovingId(member._id);
         setActionError("");
         setMessage("");
@@ -124,6 +133,7 @@ export default function TeamDetails() {
 
     return (
         <div className="mx-auto max-w-5xl space-y-6">
+            <ConfirmationDialog request={confirmation} onResolve={resolveConfirmation} />
             <Link
                 to="/teams"
                 className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -274,7 +284,7 @@ export default function TeamDetails() {
                             </div>
                             <button
                                 disabled={saving || !memberEmail.trim()}
-                                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md action-primary px-3 text-sm font-medium"
                             >
                                 {saving ? (
                                     <LoaderCircle className="size-4 animate-spin" />

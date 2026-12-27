@@ -87,6 +87,8 @@ export async function openTestBrowser(t, profile) {
         });
     return {
         visit: (url) => call("Page.navigate", { url }),
+        reload: () => call("Page.reload"),
+        movePointer: (x, y) => call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }),
         typeText: (value) => call("Input.insertText", { text: value }),
         viewport: (width, height) =>
             call("Emulation.setDeviceMetricsOverride", {

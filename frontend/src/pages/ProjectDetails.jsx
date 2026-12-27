@@ -14,6 +14,8 @@ import {
     Users,
 } from "lucide-react";
 import api from "../services/api";
+import ConfirmationDialog from "../components/ConfirmationDialog";
+import { useConfirmation } from "../hooks/useConfirmation";
 import { useAuth } from "../hooks/useAuth";
 
 const dateLabel = (value) => (value ? new Date(value).toLocaleString() : "");
@@ -38,6 +40,7 @@ const teamsForProject = (project) =>
 const teamId = (team) => String(team?._id || team || "");
 
 export default function ProjectDetails() {
+    const { confirmation, confirm, resolveConfirmation } = useConfirmation();
     const { projectId } = useParams();
     const { token } = useAuth();
     const navigate = useNavigate();
@@ -132,8 +135,9 @@ export default function ProjectDetails() {
     const removeTeam = async (team) => {
         const id = teamId(team);
         if (assignedTeams.length <= 1 || !memberTeamIds.has(id)) return;
-        const confirmed = window.confirm(
-            `Remove ${team.name || "this team"} from ${project.name}? Its members will lose access to this project's reviews and files unless they belong to another assigned team.`
+        const confirmed = await confirm(
+            `Remove ${team.name || "this team"} from ${project.name}? Its members will lose access to this project's reviews and files unless they belong to another assigned team.`,
+            "Remove team"
         );
         if (!confirmed) return;
         setAssignmentSaving(true);
@@ -171,6 +175,7 @@ export default function ProjectDetails() {
 
     return (
         <div className="space-y-6">
+            <ConfirmationDialog request={confirmation} onResolve={resolveConfirmation} />
             <Link
                 to="/projects"
                 className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -204,7 +209,7 @@ export default function ProjectDetails() {
                 </div>
                 <Link
                     to="/reviews/upload"
-                    className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+                    className="inline-flex h-10 items-center gap-2 rounded-md action-primary px-4 text-sm font-medium"
                 >
                     <UploadCloud className="size-4" /> New review
                 </Link>
@@ -245,7 +250,7 @@ export default function ProjectDetails() {
                         <button
                             type="submit"
                             disabled={assignmentSaving || !selectedTeamId}
-                            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                            className="inline-flex h-10 items-center justify-center gap-2 rounded-md action-primary px-4 text-sm font-medium"
                         >
                             {assignmentSaving ? (
                                 <LoaderCircle className="size-4 animate-spin" />
