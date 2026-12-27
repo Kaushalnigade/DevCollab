@@ -8,7 +8,6 @@ import {
     Code2,
     FolderKanban,
     GitPullRequest,
-    LogOut,
     LayoutDashboard,
     Mail,
     Menu,
@@ -80,7 +79,7 @@ function ThemeSwitcher({ direction, onChange, className }) {
 function MainLayout() {
     const location = useLocation();
     const navigate = useNavigate();
-    const { isAuthenticated, logout, token } = useAuth();
+    const { isAuthenticated, token } = useAuth();
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [direction, setDirection] = useState(() => {
@@ -219,11 +218,6 @@ function MainLayout() {
             close();
         };
     }, [isAuthenticated, token]);
-    const handleLogout = () => {
-        setMobileOpen(false);
-        logout();
-        navigate("/login");
-    };
 
     if (!isAuthenticated) {
         return (
@@ -345,14 +339,6 @@ function MainLayout() {
                 </nav>
                 <div className="mt-auto space-y-1 border-t border-sidebar-border p-2">
                     <button
-                        onClick={handleLogout}
-                        title={collapsed ? "Log out" : undefined}
-                        className={`flex h-11 w-full items-center gap-3 rounded-md px-2.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent/60 ${collapsed ? "justify-center px-0" : ""}`}
-                    >
-                        <LogOut className="size-4 shrink-0" />
-                        {!collapsed && <span>Log out</span>}
-                    </button>
-                    <button
                         onClick={() => setCollapsed((value) => !value)}
                         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                         className={`flex h-11 w-full items-center gap-2 rounded-md px-2.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent/60 ${collapsed ? "justify-center px-0" : ""}`}
@@ -393,15 +379,6 @@ function MainLayout() {
                             onChange={setDirection}
                             className="mx-2 mt-3 flex"
                         />
-                        <div className="mt-auto border-t border-sidebar-border p-2">
-                            <button
-                                onClick={handleLogout}
-                                className="flex h-11 w-full items-center gap-3 rounded-md px-2.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent/60"
-                            >
-                                <LogOut className="size-4" />
-                                Log out
-                            </button>
-                        </div>
                     </aside>
                 </div>
             )}

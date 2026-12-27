@@ -274,14 +274,23 @@ test(
                     );
                 }
                 await switchTheme("paper");
+                const beforeReload = await browser.evaluate(() => performance.timeOrigin);
                 await browser.reload();
-                await see("Received invitations");
-                assert.equal(
-                    await browser.evaluate(() =>
-                        document.querySelector('button[aria-pressed="true"]').textContent.trim()
-                    ),
-                    "paper"
+                await eventually(
+                    () =>
+                        browser
+                            .evaluate(
+                                (previousDocument) =>
+                                    performance.timeOrigin !== previousDocument &&
+                                    document
+                                        .querySelector('button[aria-pressed="true"]')
+                                        ?.textContent.trim() === "paper",
+                                beforeReload
+                            )
+                            .catch(() => false),
+                    "The selected theme did not persist in the refreshed page"
                 );
+                await see("Received invitations");
 
                 await browser.viewport(390, 844);
                 await eventually(
@@ -362,9 +371,60 @@ test(
                 await click("Retry loading invitations");
                 await see("Received invitations");
 
-                await browser.evaluate(() => sessionStorage.removeItem("token"));
-                await visit("/login");
+                await browser.viewport(1280, 900);
+                await visit("/profile");
+                await see("My profile");
+                const noSidebarLogout = () =>
+                    browser.evaluate(() =>
+                        [...document.querySelectorAll("aside button")].every(
+                            (button) =>
+                                !/^log\s*out$/i.test(button.textContent.trim()) &&
+                                !/^log\s*out$/i.test(
+                                    button.getAttribute("aria-label") || button.title
+                                )
+                        )
+                    );
+                assert.ok(await noSidebarLogout());
+                await click("Collapse sidebar");
+                assert.ok(await noSidebarLogout());
+                await click("Expand sidebar");
+                assert.ok(
+                    await browser.evaluate(() => {
+                        const section = document.querySelector(
+                            'section[aria-labelledby="profile-logout-title"]'
+                        );
+                        return (
+                            section.previousElementSibling
+                                .querySelector("h2")
+                                .textContent.trim() === "Delete account"
+                        );
+                    })
+                );
+
+                const logoutButton = 'section[aria-labelledby="profile-logout-title"] button';
+                for (const direction of ["graphite", "paper", "signal"]) {
+                    await switchTheme(direction);
+                    const colors = await surface(logoutButton);
+                    assert.equal(colors.background, colors.primary);
+                    assert.ok((await contrast(logoutButton, "color", "backgroundColor")) >= 4.5);
+                }
+
+                await browser.viewport(390, 844);
+                await eventually(
+                    () => browser.evaluate(() => innerWidth === 390),
+                    "Profile mobile viewport did not apply"
+                );
+                await click("Open menu");
+                assert.ok(await noSidebarLogout());
+                await click("Close menu");
+                await eventually(
+                    () =>
+                        browser.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+                    "Profile logout section overflows at phone width"
+                );
+                await click("Logout");
                 await see("Welcome back");
+                assert.equal(await browser.evaluate(() => sessionStorage.getItem("token")), null);
                 assert.equal(
                     await browser.evaluate(() => document.documentElement.dataset.direction),
                     "signal"

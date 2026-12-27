@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
     ArrowLeft,
     BadgeCheck,
     GraduationCap,
     LoaderCircle,
+    LogOut,
     Mail,
     Save,
     UserRound,
@@ -28,7 +29,8 @@ const toForm = (user) => ({
 });
 
 export default function Profile() {
-    const { token } = useAuth();
+    const { token, logout } = useAuth();
+    const navigate = useNavigate();
     const capability = useAuthCapability();
     const emailLocked = capability.enabled !== false;
     const [profileState, setProfileState] = useState({
@@ -127,21 +129,53 @@ export default function Profile() {
             setSaving(false);
         }
     };
+    const logoutSection = (
+        <section
+            aria-labelledby="profile-logout-title"
+            className="card-surface flex flex-wrap items-center justify-between gap-4 p-5"
+        >
+            <div>
+                <h2 id="profile-logout-title" className="font-semibold">
+                    Logout
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    Sign out of DevCollab on this device.
+                </p>
+            </div>
+            <button
+                type="button"
+                onClick={() => {
+                    logout();
+                    navigate("/login", { replace: true });
+                }}
+                className="action-primary inline-flex h-10 w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-medium sm:w-auto"
+            >
+                <LogOut className="size-4" aria-hidden="true" />
+                Logout
+            </button>
+        </section>
+    );
     if (loading)
         return (
-            <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-muted-foreground">
-                <LoaderCircle className="size-4 animate-spin" />
-                Loading profile…
+            <div className="mx-auto max-w-3xl space-y-6">
+                <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-muted-foreground">
+                    <LoaderCircle className="size-4 animate-spin" />
+                    Loading profile…
+                </div>
+                {logoutSection}
             </div>
         );
     if (!user)
         return (
-            <section className="card-surface mx-auto max-w-2xl p-6">
-                <h1 className="text-xl font-semibold">Profile unavailable</h1>
-                <p role="alert" className="mt-2 text-sm text-danger">
-                    {error || "Profile not found."}
-                </p>
-            </section>
+            <div className="mx-auto max-w-2xl space-y-6">
+                <section className="card-surface p-6">
+                    <h1 className="text-xl font-semibold">Profile unavailable</h1>
+                    <p role="alert" className="mt-2 text-sm text-danger">
+                        {error || "Profile not found."}
+                    </p>
+                </section>
+                {logoutSection}
+            </div>
         );
     const fields = [
         ["Email", "email", Mail],
@@ -372,6 +406,7 @@ export default function Profile() {
                     Delete account
                 </button>
             </section>
+            {logoutSection}
         </div>
     );
 }

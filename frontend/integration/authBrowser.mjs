@@ -145,9 +145,35 @@ test("browser authentication against an isolated backend", { timeout: 120000 }, 
                         })
                     );
                 }, value);
-            const logout = async () => {
-                await click("Log out");
+            const openProfile = async () => {
+                await evaluate(() => {
+                    if (location.pathname !== "/profile") {
+                        document.querySelector('header a[href="/profile"]').click();
+                    }
+                });
+                await see("My profile");
+            };
+            const logout = async (userId) => {
+                await openProfile();
+                await eventually(
+                    () => backend.connectedClientsFor(userId) > 0,
+                    "Socket was not connected before logout"
+                );
+                await evaluate(() => localStorage.setItem("token", "legacy-browser-fixture"));
+                await click("Logout");
                 await see("Welcome back");
+                assert.ok(
+                    await evaluate(
+                        () =>
+                            location.pathname === "/login" &&
+                            sessionStorage.getItem("token") === null &&
+                            localStorage.getItem("token") === null
+                    )
+                );
+                await eventually(
+                    () => backend.connectedClientsFor(userId) === 0,
+                    "Logout did not disconnect the socket"
+                );
             };
             const login = async (address) => {
                 await see("Welcome back");
@@ -192,8 +218,7 @@ test("browser authentication against an isolated backend", { timeout: 120000 }, 
             );
             await login(legacyEmail);
             await dashboard();
-            await see("Log out");
-            await logout();
+            await logout(legacy._id);
 
             process.env.EMAIL_VERIFICATION_ENABLED = "true";
             capabilityOverride = true;
@@ -274,7 +299,7 @@ test("browser authentication against an isolated backend", { timeout: 120000 }, 
 
             await login(email);
             await dashboard();
-            await visit("/profile");
+            await openProfile();
             await see("Email verified");
             await click("Edit profile");
             assert.equal(
@@ -291,8 +316,9 @@ test("browser authentication against an isolated backend", { timeout: 120000 }, 
             });
             await click("Save profile");
             await see("Profile saved");
-            assert.ok(await User.exists({ email, name: "Updated browser user" }));
-            await logout();
+            const updatedUser = await User.exists({ email, name: "Updated browser user" });
+            assert.ok(updatedUser);
+            await logout(updatedUser._id);
 
             await login(legacyEmail);
             await see("Verify your email");
