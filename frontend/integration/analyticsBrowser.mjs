@@ -9,7 +9,9 @@ import {
     createProject,
     createReview,
     createTeam,
+    expectStatus,
     registerAndLogin,
+    withAuth,
 } from "../../backend/integration/support/fixtures.js";
 import { startSocketTestServer } from "../../backend/integration/support/socketServer.js";
 import { eventually, openTestBrowser } from "./chrome.mjs";
@@ -31,7 +33,27 @@ test(
         const team = await createTeam(context.app, owner, "Browser team");
         const emptyTeam = await createTeam(context.app, owner, "Team without reviews");
         const project = await createProject(context.app, owner, team._id, "Browser project");
-        await createReview(context.app, owner, project._id, team._id);
+        const review = await createReview(context.app, owner, project._id, team._id);
+        const api = withAuth(context.app, owner.token);
+        expectStatus(
+            await api.patch("/api/reviews/" + review._id + "/status").send({ status: "Approved" }),
+            200,
+            "approve review"
+        );
+        const file = expectStatus(
+            await api
+                .post("/api/files/upload")
+                .field("projectId", project._id)
+                .field("teamId", team._id)
+                .attach("file", Buffer.from("const result = true;"), "analytics.js"),
+            201,
+            "Analytics code fixture"
+        ).file;
+        expectStatus(
+            await api.post("/api/ai/files/" + file._id + "/reviews/" + review._id),
+            200,
+            "save AI findings with measured code size"
+        );
 
         let rejecting = false;
         const vite = await createServer({
@@ -93,7 +115,7 @@ test(
             const reviewCount = () =>
                 browser.evaluate(() => {
                     const heading = [...document.querySelectorAll("h2")].find(
-                        (item) => item.textContent === "Code reviews"
+                        (item) => item.textContent === "Completed reviews"
                     );
                     return heading?.closest("section")?.querySelector("p")?.textContent;
                 });
@@ -102,8 +124,16 @@ test(
             await see("Welcome back");
             await browser.evaluate((token) => sessionStorage.setItem("token", token), owner.token);
             await browser.visit(origin + "/analytics");
-            await see("Review status");
+            await see("Quality Score vs. Issues");
             assert.equal(await reviewCount(), "1");
+            await see("Quality score uses 1 of 1 analyzed");
+            await see("Findings by Severity");
+            await see("Findings by Category");
+            assert.ok(
+                await browser.evaluate(() =>
+                    Boolean(document.querySelector("figure svg path[d^='M']"))
+                )
+            );
             assert.ok(
                 await browser.evaluate(() =>
                     [...document.querySelectorAll("form select option")].some(
@@ -148,20 +178,20 @@ test(
             assert.deepEqual(overflow, { main: 0, filter: 0, outside: [] });
 
             await browser.evaluate((id) => {
-                const teamSelect = document.querySelector("form select");
+                const teamSelect = document.querySelectorAll("main form select")[1];
                 teamSelect.value = id;
                 teamSelect.dispatchEvent(new Event("change", { bubbles: true }));
             }, emptyTeam._id);
             assert.equal(
                 await browser.evaluate(
-                    () => document.querySelectorAll("form select")[1].options.length
+                    () => document.querySelectorAll("main form select")[2].options.length
                 ),
                 1
             );
             await click("Apply filters");
-            await see("No reviews created in this period.");
+            await see("No recorded review completions in this period.");
             assert.equal(await reviewCount(), "0");
-            await see("No AI findings in this period.");
+            await see("No saved AI analyses in this period.");
 
             rejecting = true;
             await click("Reset");
@@ -169,7 +199,26 @@ test(
             assert.equal(await reviewCount(), undefined);
             rejecting = false;
             await click("Retry");
-            await see("Review status");
+            await see("Quality Score vs. Issues");
+            assert.equal(await reviewCount(), "1");
+            await browser.evaluate(() => {
+                const period = document.querySelector("main form select");
+                period.value = "custom";
+                period.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+            assert.equal(
+                await browser.evaluate(
+                    () => document.querySelectorAll('main form input[type="date"]').length
+                ),
+                2
+            );
+            await browser.evaluate(() => {
+                const period = document.querySelector("main form select");
+                period.value = "7";
+                period.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+            await click("Apply filters");
+            await see("Quality Score vs. Issues");
             assert.equal(await reviewCount(), "1");
 
             await browser.viewport(1280, 900);

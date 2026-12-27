@@ -209,6 +209,11 @@ const reviewFileWithAI = async (req, res, dependencies = {}) => {
                 review: review._id,
                 file: file._id,
                 reviewedBy: req.user._id,
+                source: {
+                    name: file.originalName,
+                    contentHash: crypto.createHash("sha256").update(code).digest("hex"),
+                    lineCount: sourceLineCount,
+                },
                 aiReview,
             });
 

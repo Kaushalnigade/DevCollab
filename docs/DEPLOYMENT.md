@@ -118,7 +118,7 @@ Run only against the intended database with an authorized operator. Confirm thes
 | `reviewactivities`  | `{ review: 1, createdAt: 1 }`           |
 | `aireviewhistories` | `{ review: 1, createdAt: 1 }`           |
 
-Use a representative, access-approved project and short UTC date range to review a read-only `explain("executionStats")`. Compare the winning plan, keys and documents examined, and returned rows. Also time `GET /api/analytics` for representative users and date ranges, including event lookups and broad scopes. The isolated test verifies index availability and the plan using a hint. It establishes neither an Atlas latency baseline nor production capacity. Project and team totals reflect current access. Review totals and approval rate use reviews created in the selected period. Activity uses event dates and AI findings use saved run dates.
+Use a representative, access-approved project and short UTC date range to review a read-only `explain("executionStats")`. Compare the winning plan, keys and documents examined, and returned rows. Also time `GET /api/analytics` for representative users and date ranges, including event lookups and broad scopes. The isolated test verifies index availability and the plan using a hint. It establishes neither an Atlas latency baseline nor production capacity. Project and team totals reflect current access. See the [Analytics metrics guide](ANALYTICS.md) for completion dates, AI run deduplication and the quality heuristic.
 
 ## Backup and rollback
 

@@ -20,6 +20,19 @@ const aiReviewHistorySchema = new mongoose.Schema(
             required: true,
         },
 
+        // Optional snapshot for analytics. Older runs retain their original records.
+        source: {
+            type: new mongoose.Schema(
+                {
+                    name: String,
+                    contentHash: String,
+                    lineCount: { type: Number, min: 0 },
+                },
+                { _id: false }
+            ),
+            select: false,
+        },
+
         aiReview: {
             summary: {
                 type: String,

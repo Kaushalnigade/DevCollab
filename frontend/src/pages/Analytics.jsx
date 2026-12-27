@@ -1,33 +1,52 @@
 import { useEffect, useState } from "react";
-import { BarChart3, CheckCircle2, Folder, GitPullRequest, Users } from "lucide-react";
+import {
+    Activity,
+    CheckCircle2,
+    CircleAlert,
+    GitPullRequest,
+    Percent,
+    Sparkles,
+} from "lucide-react";
+import {
+    CompletedReviewsChart,
+    CountBars,
+    QualityChart,
+    SeverityChart,
+} from "../components/AnalyticsCharts";
 import { useAuth } from "../hooks/useAuth";
 import api from "../services/api";
 import {
     analyticsDateError,
-    bucketActivity,
+    analyticsPeriods,
     defaultAnalyticsFilters,
+    presetDates,
     projectsForTeam,
 } from "../utils/analytics";
 
 const number = new Intl.NumberFormat();
-const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
-const dateLabel = (value) => day.format(new Date(value + "T00:00:00Z"));
-const percentage = new Intl.NumberFormat(undefined, {
-    style: "percent",
-    maximumFractionDigits: 1,
-});
+const ratio = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
+const displayDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
+const fmtDate = (date) => displayDate.format(new Date(date + "T00:00:00Z"));
 const panelClass = "rounded-xl border border-border bg-card";
-const inputClass = "h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm";
-const primaryButton = "rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground";
+const inputClass =
+    "block h-10 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm";
+const buttonClass =
+    "rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:brightness-105";
 
-function Metric({ label, value, icon: Icon }) {
+function Metric({ label, value, suffix, hint, icon: Icon, tone }) {
     return (
-        <section className={panelClass + " p-4 sm:p-5"}>
-            <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-                <h2>{label}</h2>
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <section className={panelClass + " min-w-0 p-4"}>
+            <div className="flex min-h-10 items-start justify-between gap-2">
+                <h2 className="text-sm leading-5 text-muted-foreground">{label}</h2>
+                <Icon className={"size-4 shrink-0 " + tone} aria-hidden="true" />
             </div>
-            <p className="mt-3 text-2xl font-semibold tabular-nums sm:text-3xl">{value}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums sm:text-3xl">
+                {value}
+                {suffix && (
+                    <span className="ml-1 text-xs font-normal text-muted-foreground">{suffix}</span>
+                )}
+            </p>
+            {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
         </section>
     );
 }
@@ -42,115 +61,153 @@ function Panel({ title, description, children }) {
     );
 }
 
-function Breakdown({ rows, empty }) {
-    const maximum = Math.max(0, ...rows.map(({ count }) => count));
-    if (!maximum) return <p className="text-sm text-muted-foreground">{empty}</p>;
-    return (
-        <ul className="space-y-3">
-            {rows.map(({ label, count, id }) => (
-                <li key={id ?? label}>
-                    <div className="mb-1 flex justify-between gap-3 text-sm">
-                        <span className="min-w-0 break-words">{label}</span>
-                        <span className="tabular-nums">{number.format(count)}</span>
-                    </div>
-                    <div aria-hidden="true" className="h-2 rounded-full bg-muted">
-                        <div
-                            className="h-full rounded-full bg-primary"
-                            style={{ width: (count / maximum) * 100 + "%" }}
-                        />
-                    </div>
-                </li>
-            ))}
-        </ul>
+function Results({ data }) {
+    const { totals, outcomes, findings, contributors, filters } = data;
+    const { from, to } = filters;
+    const categoryRows = findings.categories.filter(
+        ({ label, count }) => count || !["Bugs", "Other"].includes(label)
     );
-}
+    const contributorPeak = Math.max(0, ...contributors.map(({ count }) => count));
 
-function ReviewActivity({ activity, from, to }) {
-    const buckets = bucketActivity(activity, from, to);
-    const maximum = Math.max(0, ...buckets.map(({ count }) => count));
-    if (!maximum) {
-        return <p className="text-sm text-muted-foreground">No review activity in this period.</p>;
-    }
     return (
         <>
-            <ul className="flex h-40 items-end gap-1 border-b border-border px-1">
-                {buckets.map((bucket) => {
-                    const range =
-                        dateLabel(bucket.from) +
-                        (bucket.from === bucket.to ? "" : " – " + dateLabel(bucket.to));
-                    const label = range + ": " + number.format(bucket.count);
-                    return (
-                        <li
-                            key={bucket.from}
-                            className="flex h-full min-w-0 flex-1 items-end"
-                            title={label}
-                        >
-                            <span className="sr-only">{label}</span>
-                            <div
-                                aria-hidden="true"
-                                className="w-full rounded-t bg-primary"
-                                style={{ height: (bucket.count / maximum) * 100 + "%" }}
-                            />
-                        </li>
-                    );
-                })}
-            </ul>
-            <div className="mt-2 flex justify-between gap-2 text-xs text-muted-foreground">
-                <span>{dateLabel(from)}</span>
-                <span>{dateLabel(to)}</span>
-            </div>
-        </>
-    );
-}
-
-function AnalyticsResults({ data }) {
-    const { totals, approvalRate, statuses, activity, findings, contributors, filters } = data;
-    return (
-        <>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
-                <Metric label="Projects" value={number.format(totals.projects)} icon={Folder} />
-                <Metric label="Teams" value={number.format(totals.teams)} icon={Users} />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                 <Metric
-                    label="Code reviews"
-                    value={number.format(totals.reviews)}
+                    label="Code quality score"
+                    value={findings.score === null ? "—" : number.format(findings.score)}
+                    suffix={findings.score === null ? null : "/ 100"}
+                    hint="AI heuristic"
+                    icon={Activity}
+                    tone="text-primary"
+                />
+                <Metric
+                    label="Completed reviews"
+                    value={number.format(outcomes.completed)}
                     icon={GitPullRequest}
+                    tone="text-primary"
+                />
+                <Metric
+                    label="Approved reviews"
+                    value={number.format(outcomes.approved)}
+                    icon={CheckCircle2}
+                    tone="text-success"
+                />
+                <Metric
+                    label="Changes requested"
+                    value={number.format(outcomes.changesRequested)}
+                    icon={CircleAlert}
+                    tone="text-warning"
                 />
                 <Metric
                     label="Approval rate"
-                    value={approvalRate === null ? "—" : percentage.format(approvalRate / 100)}
-                    icon={CheckCircle2}
+                    value={
+                        outcomes.approvalRate === null
+                            ? "—"
+                            : ratio.format(outcomes.approvalRate / 100)
+                    }
+                    icon={Percent}
+                    tone="text-success"
+                />
+                <Metric
+                    label="AI-detected findings"
+                    value={number.format(findings.count)}
+                    icon={Sparkles}
+                    tone="text-primary"
                 />
             </div>
+
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <Panel
+                    title="Quality Score vs. Issues"
+                    description="Severity-weighted quality and saved AI findings over time."
+                >
+                    <QualityChart findings={findings} from={from} to={to} />
+                    {findings.scoredSamples > 0 && (
+                        <p className="mt-3 text-xs text-muted-foreground">
+                            Quality score uses {number.format(findings.scoredSamples)} of{" "}
+                            {number.format(findings.analyzedSamples)} analyzed files or versions
+                            with a recorded line count.
+                        </p>
+                    )}
+                    <details className="mt-3 text-xs text-muted-foreground">
+                        <summary className="cursor-pointer font-medium text-primary">
+                            How quality is scored
+                        </summary>
+                        <p className="mt-2">
+                            Start at 100. Subtract weighted findings per 100 analyzed lines, using a
+                            100-line minimum. Critical weighs 12, high 7, medium 3 and low 1.
+                            Informational and unclassified findings carry no penalty. A period
+                            without measured code has no score.
+                        </p>
+                    </details>
+                </Panel>
+                <Panel
+                    title="Reviews Completed"
+                    description="Weekly approved and changes-requested outcomes."
+                >
+                    <CompletedReviewsChart outcomes={outcomes} from={from} to={to} />
+                </Panel>
+            </div>
+
             <div className="grid gap-4 lg:grid-cols-2">
                 <Panel
-                    title="Review activity"
-                    description="Review creation, status changes, comments and AI reviews recorded in the selected period."
+                    title="Findings by Severity"
+                    description="Share of saved AI findings by reported severity."
                 >
-                    <ReviewActivity activity={activity} from={filters.from} to={filters.to} />
+                    <SeverityChart rows={findings.severities} total={findings.count} />
                 </Panel>
                 <Panel
-                    title="Review status"
-                    description="Current status of reviews created in this period. Approval rate is the approved share of those reviews."
+                    title="Findings by Category"
+                    description="Counts and proportions across the selected scope."
                 >
-                    <Breakdown rows={statuses} empty="No reviews created in this period." />
+                    {findings.count ? (
+                        <CountBars rows={categoryRows} total={findings.count} />
+                    ) : (
+                        <p className="grid min-h-36 place-items-center rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+                            No AI findings for this selection.
+                        </p>
+                    )}
                 </Panel>
-                <Panel
-                    title="AI findings by category"
-                    description="Issues recorded in saved AI review runs during this period."
-                >
-                    <Breakdown rows={findings.categories} empty="No AI findings in this period." />
-                </Panel>
-                <Panel title="AI findings by severity">
-                    <Breakdown rows={findings.severities} empty="No AI findings in this period." />
-                </Panel>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
                 <Panel
                     title="Contributor activity"
-                    description="Up to 10 contributors ranked by recorded review events."
+                    description="Up to 10 contributors, ranked by recorded review activity."
                 >
-                    <Breakdown
-                        rows={contributors.map((person) => ({ ...person, label: person.name }))}
-                        empty="No contributor activity in this period."
-                    />
+                    {contributorPeak ? (
+                        <CountBars
+                            rows={contributors.map(({ name, ...person }) => ({
+                                label: name,
+                                ...person,
+                            }))}
+                            total={contributorPeak}
+                            showShare={false}
+                        />
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            No contributor activity in this period.
+                        </p>
+                    )}
+                </Panel>
+                <Panel
+                    title="Workspace overview"
+                    description="Accessible projects and teams, with open reviews tracked separately."
+                >
+                    <dl className="grid grid-cols-3 gap-3">
+                        {[
+                            ["Projects", totals.projects],
+                            ["Teams", totals.teams],
+                            ["Open reviews", outcomes.open],
+                        ].map(([label, value]) => (
+                            <div key={label} className="min-w-0">
+                                <dt className="text-sm text-muted-foreground">{label}</dt>
+                                <dd className="mt-1 text-xl font-semibold tabular-nums">
+                                    {number.format(value)}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
                 </Panel>
             </div>
         </>
@@ -165,22 +222,28 @@ function AnalyticsWorkspace({ token }) {
     const current = result?.query === query ? result : null;
     const options = result?.options;
     const projects = projectsForTeam(options?.projects ?? [], draft.teamId);
-    const hasFilters = Boolean(draft.projectId || draft.teamId);
-    const dateHint = "Dates use UTC and apply to reviews, activity and AI findings.";
 
     useEffect(() => {
         if (!token) return;
         const controller = new AbortController();
-        const params = Object.fromEntries(
-            Object.entries(query.filters).filter(([, value]) => value)
-        );
+        const { projectId, teamId, from, to } = query.filters;
+        const params = { from, to, ...(projectId && { projectId }), ...(teamId && { teamId }) };
         api.get("/analytics", {
             params,
             headers: { Authorization: "Bearer " + token },
             signal: controller.signal,
         })
             .then(({ data }) => {
-                if (!controller.signal.aborted) setResult({ query, data, options: data.filters });
+                if (controller.signal.aborted) return;
+                if (!data?.outcomes || !data.findings?.trend) {
+                    setResult((previous) => ({
+                        query,
+                        options: previous?.options,
+                        error: "The Analytics API returned an older response. Reload the updated backend and try again.",
+                    }));
+                    return;
+                }
+                setResult({ query, data, options: data.filters });
             })
             .catch((error) => {
                 if (!controller.signal.aborted) {
@@ -213,16 +276,35 @@ function AnalyticsWorkspace({ token }) {
     return (
         <div className="space-y-5 sm:space-y-6">
             <header>
-                <div className="flex items-center gap-2">
-                    <BarChart3 className="size-6 text-primary" aria-hidden="true" />
-                    <h1 className="text-2xl font-semibold sm:text-3xl">Analytics</h1>
-                </div>
+                <h1 className="text-2xl font-semibold sm:text-3xl">Analytics</h1>
                 <p className="mt-2 text-sm text-muted-foreground">
-                    Track review activity and AI findings for the teams and projects you can access.
+                    Track code quality, review outcomes and AI findings across your workspace.
                 </p>
             </header>
-            <form onSubmit={apply} className={panelClass + " space-y-3 p-4 sm:p-5"}>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <form onSubmit={apply} className={panelClass + " space-y-3 p-4"}>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <label className="min-w-0 space-y-1 text-sm font-medium">
+                        <span>Date range</span>
+                        <select
+                            className={inputClass}
+                            value={draft.period}
+                            onChange={(event) => {
+                                const period = event.target.value;
+                                setFilterError("");
+                                setDraft({
+                                    ...draft,
+                                    period,
+                                    ...(period !== "custom" && presetDates(period)),
+                                });
+                            }}
+                        >
+                            {analyticsPeriods.map(({ value, label }) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                     <label className="min-w-0 space-y-1 text-sm font-medium">
                         <span>Team</span>
                         <select
@@ -231,11 +313,13 @@ function AnalyticsWorkspace({ token }) {
                             disabled={!options}
                             onChange={(event) => {
                                 const teamId = event.target.value;
-                                const projects = projectsForTeam(options.projects, teamId);
+                                const scopedProjects = projectsForTeam(options.projects, teamId);
                                 setDraft({
                                     ...draft,
                                     teamId,
-                                    projectId: projects.some(({ _id }) => _id === draft.projectId)
+                                    projectId: scopedProjects.some(
+                                        ({ _id }) => _id === draft.projectId
+                                    )
                                         ? draft.projectId
                                         : "",
                                 });
@@ -267,34 +351,22 @@ function AnalyticsWorkspace({ token }) {
                             ))}
                         </select>
                     </label>
-                    <label className="min-w-0 space-y-1 text-sm font-medium">
-                        <span>From</span>
-                        <input
-                            className={inputClass}
-                            type="date"
-                            aria-describedby="analytics-date-hint"
-                            required
-                            value={draft.from}
-                            onChange={(event) => {
-                                setDraft({ ...draft, from: event.target.value });
-                                setFilterError("");
-                            }}
-                        />
-                    </label>
-                    <label className="min-w-0 space-y-1 text-sm font-medium">
-                        <span>To</span>
-                        <input
-                            className={inputClass}
-                            type="date"
-                            aria-describedby="analytics-date-hint"
-                            required
-                            value={draft.to}
-                            onChange={(event) => {
-                                setDraft({ ...draft, to: event.target.value });
-                                setFilterError("");
-                            }}
-                        />
-                    </label>
+                    {draft.period === "custom" &&
+                        ["from", "to"].map((field) => (
+                            <label key={field} className="min-w-0 space-y-1 text-sm font-medium">
+                                <span>{field === "from" ? "From" : "To"}</span>
+                                <input
+                                    className={inputClass}
+                                    type="date"
+                                    required
+                                    value={draft[field]}
+                                    onChange={(event) => {
+                                        setDraft({ ...draft, [field]: event.target.value });
+                                        setFilterError("");
+                                    }}
+                                />
+                            </label>
+                        ))}
                 </div>
                 {filterError && (
                     <p role="alert" className="text-sm text-danger">
@@ -302,18 +374,18 @@ function AnalyticsWorkspace({ token }) {
                     </p>
                 )}
                 <div className="flex flex-wrap items-center gap-3">
-                    <button className={primaryButton} type="submit">
+                    <button className={buttonClass} type="submit">
                         Apply filters
                     </button>
                     <button
-                        className="rounded-md border border-border px-4 py-2 text-sm"
+                        className="rounded-md border border-border px-4 py-2 text-sm hover:bg-accent"
                         type="button"
                         onClick={reset}
                     >
                         Reset
                     </button>
-                    <p id="analytics-date-hint" className="text-sm text-muted-foreground">
-                        {dateHint}
+                    <p className="text-xs text-muted-foreground" aria-live="polite">
+                        {fmtDate(query.filters.from)} – {fmtDate(query.filters.to)} · UTC
                     </p>
                 </div>
             </form>
@@ -326,7 +398,7 @@ function AnalyticsWorkspace({ token }) {
                 <div role="alert" className={panelClass + " space-y-3 p-5"}>
                     <p>{current.error}</p>
                     <button
-                        className={primaryButton}
+                        className={buttonClass}
                         type="button"
                         onClick={() => setQuery({ ...query })}
                     >
@@ -334,16 +406,7 @@ function AnalyticsWorkspace({ token }) {
                     </button>
                 </div>
             )}
-            {current?.data && (
-                <>
-                    {!options.projects.length && !hasFilters && (
-                        <p className={panelClass + " p-5 text-sm text-muted-foreground"}>
-                            No accessible projects yet.
-                        </p>
-                    )}
-                    <AnalyticsResults data={current.data} />
-                </>
-            )}
+            {current?.data && <Results data={current.data} />}
         </div>
     );
 }
