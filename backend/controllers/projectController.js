@@ -1,6 +1,9 @@
 const mongoose = require("mongoose");
 const Project = require("../models/Project");
 const Team = require("../models/Team");
+const File = require("../models/File");
+const Review = require("../models/Review");
+const Activity = require("../models/Activity");
 const { isTeamMember, isProjectMember } = require("../utils/projectAccess");
 const { getProjectTeamIds, normalizeTeamIds, projectHasTeam } = require("../utils/projectTeams");
 
@@ -260,17 +263,40 @@ const updateProject = async (req, res) => {
 
 const deleteProject = async (req, res) => {
     try {
-        const project = await Project.findById(req.params.id);
+        const { id } = req.params;
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).json({ message: "Invalid project ID" });
+        }
+        const project = await Project.findById(id);
         if (!project) return res.status(404).json({ message: "Project not found" });
-        if (!(await isProjectMember(project, req.user._id))) {
+        if (
+            project.createdBy?.toString() !== req.user._id.toString() ||
+            !(await isProjectMember(project, req.user._id))
+        ) {
             return res
                 .status(403)
-                .json({ message: "You are not authorized to delete this project" });
+                .json({ message: "Only the project owner can delete this project" });
         }
-        await Project.findByIdAndDelete(project._id);
+        const related = { project: project._id };
+        const dependents = await Promise.all([
+            File.exists(related),
+            Review.exists(related),
+            Activity.exists(related),
+        ]);
+        if (dependents.some(Boolean)) {
+            return res
+                .status(409)
+                .json({ message: "This project still contains files, reviews, or activity." });
+        }
+        const deleted = await Project.deleteOne({ _id: project._id, createdBy: req.user._id });
+        if (!deleted.deletedCount) {
+            return res
+                .status(409)
+                .json({ message: "The project changed before it could be deleted." });
+        }
         return res.status(200).json({ message: "Project deleted successfully" });
-    } catch (error) {
-        return res.status(500).json({ message: error.message });
+    } catch {
+        return res.status(500).json({ message: "Could not delete project" });
     }
 };
 

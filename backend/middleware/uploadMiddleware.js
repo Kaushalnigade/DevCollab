@@ -3,7 +3,7 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 
-const defaultUploadDirectory = path.join(__dirname, "..", "uploads");
+const { getUploadDirectory } = require("../config/uploadStorage");
 const allowedExtensions = new Set([
     ".js",
     ".jsx",
@@ -30,7 +30,7 @@ const allowedExtensions = new Set([
     ".md",
 ]);
 
-const createUploadMiddleware = ({ uploadDirectory = defaultUploadDirectory } = {}) => {
+const createUploadMiddleware = ({ uploadDirectory = getUploadDirectory() } = {}) => {
     if (!path.isAbsolute(uploadDirectory)) {
         throw new TypeError("Upload directory must be an absolute path");
     }
@@ -48,7 +48,7 @@ const createUploadMiddleware = ({ uploadDirectory = defaultUploadDirectory } = {
 
     return multer({
         storage,
-        limits: { fileSize: 1024 * 1024 },
+        limits: { fileSize: 1024 * 1024, files: 1, fields: 3, fieldSize: 1024 },
         fileFilter: (_req, file, callback) => {
             if (!allowedExtensions.has(path.extname(file.originalname).toLowerCase())) {
                 return callback(new Error("Unsupported source file type"));

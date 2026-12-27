@@ -16,7 +16,6 @@ import {
 import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 
-const trend = [72, 74, 73, 77, 80, 79, 83, 86];
 const EMPTY_ARRAY = [];
 const statusTone = {
     Open: "bg-info-soft text-info",
@@ -313,39 +312,16 @@ export default function Dashboard() {
                 <div className="card-surface lg:col-span-2">
                     <header className="flex items-center justify-between border-b border-border px-4 py-3">
                         <div>
-                            <h2 className="text-sm font-semibold">Code quality</h2>
-                            <p className="text-xs text-muted-foreground">
-                                Sample trend until analytics is connected
-                            </p>
+                            <h2 className="text-sm font-semibold">Workspace analytics</h2>
                         </div>
                         <Link to="/analytics" className="text-xs text-primary">
                             Details <ArrowUpRight className="inline size-3" />
                         </Link>
                     </header>
-                    <div className="h-48 p-4">
-                        <svg
-                            viewBox="0 0 640 150"
-                            role="img"
-                            aria-label="Sample code quality trend"
-                            className="h-full w-full"
-                        >
-                            <polyline
-                                points={trend
-                                    .map(
-                                        (value, index) => `${index * 90},${140 - (value - 65) * 5}`
-                                    )
-                                    .join(" ")}
-                                fill="none"
-                                stroke="var(--primary)"
-                                strokeWidth="3"
-                            />
-                            <path
-                                d={`M0 150 ${trend.map((value, index) => `L${index * 90} ${140 - (value - 65) * 5}`).join(" ")} L630 150 Z`}
-                                fill="var(--primary-soft)"
-                                opacity=".7"
-                            />
-                        </svg>
-                    </div>
+                    <p className="p-4 text-sm text-muted-foreground">
+                        View review activity, approval rates and AI findings for your projects and
+                        teams.
+                    </p>
                 </div>
                 <div className="card-surface">
                     <header className="border-b border-border px-4 py-3">
@@ -355,7 +331,7 @@ export default function Dashboard() {
                         {[
                             { to: "/reviews/upload", label: "Start review", icon: GitPullRequest },
                             { to: "/teams", label: "Invite teammate", icon: Users },
-                            { to: "/teams", label: "Add project", icon: CheckCircle2 },
+                            { to: "/projects", label: "Add project", icon: CheckCircle2 },
                             { to: "/analytics", label: "AI summary", icon: Sparkles },
                         ].map(({ to, label, icon: Icon }) => (
                             <Link

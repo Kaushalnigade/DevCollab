@@ -29,7 +29,10 @@ const resolveSourcePath = (fileUrl) => {
 };
 
 const getSourceFileSizeBytes = (fileUrl) => {
-    return fs.statSync(resolveSourcePath(fileUrl)).size;
+    const entry = fs.lstatSync(resolveSourcePath(fileUrl));
+    if (!entry.isFile())
+        throw Object.assign(new Error("Stored file not found"), { code: "ENOENT" });
+    return entry.size;
 };
 
 const readSourceCode = (fileUrl) => {

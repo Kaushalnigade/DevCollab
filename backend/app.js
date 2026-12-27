@@ -1,4 +1,6 @@
 const express = require("express");
+const mongoose = require("mongoose");
+const { getUploadDirectory } = require("./config/uploadStorage");
 const cors = require("cors");
 
 const aiHistoryRoutes = require("./routes/aiHistoryRoutes");
@@ -33,6 +35,7 @@ const createApp = ({ testConfig } = {}) => {
     }
 
     const app = express();
+    app.locals.uploadDirectory = testConfig?.uploadDirectory ?? getUploadDirectory();
     const security = readSecurityConfig();
     const allowedOrigins = testConfig?.allowedOrigins || security.origins;
     app.disable("x-powered-by");
@@ -75,7 +78,7 @@ const createApp = ({ testConfig } = {}) => {
         "/api/files",
         createFileRouter({
             uploadMiddleware: createUploadMiddleware({
-                uploadDirectory: testConfig?.uploadDirectory,
+                uploadDirectory: app.locals.uploadDirectory,
             }),
         })
     );
@@ -92,6 +95,19 @@ const createApp = ({ testConfig } = {}) => {
     app.use("/api/comments", commentRoutes);
     app.use("/api/notifications", notificationRoutes);
     app.use("/api/reviews", reviewActivityRoutes);
+
+    app.get("/healthz", async (_req, res) => {
+        res.set("Cache-Control", "no-store");
+        try {
+            if (mongoose.connection.readyState !== 1) {
+                return res.status(503).json({ status: "unavailable" });
+            }
+            await mongoose.connection.db.command({ ping: 1 }, { timeoutMS: 2000 });
+            return res.json({ status: "ok" });
+        } catch {
+            return res.status(503).json({ status: "unavailable" });
+        }
+    });
 
     app.get("/", (_req, res) => {
         res.send("DevCollab Backend Running");
@@ -110,6 +126,16 @@ const createApp = ({ testConfig } = {}) => {
         }
         if (error.code === "LIMIT_FILE_SIZE") {
             return res.status(413).json({ message: "Each source file must be 1 MB or smaller" });
+        }
+        if (
+            [
+                "LIMIT_FIELD_COUNT",
+                "LIMIT_FIELD_VALUE",
+                "LIMIT_FILE_COUNT",
+                "LIMIT_UNEXPECTED_FILE",
+            ].includes(error.code)
+        ) {
+            return res.status(400).json({ message: "Invalid file upload form." });
         }
         if (error.message === "Unsupported source file type") {
             return res.status(400).json({ message: error.message });

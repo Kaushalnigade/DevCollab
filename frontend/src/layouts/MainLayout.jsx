@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
     ArrowRight,
@@ -24,6 +24,20 @@ import PageTransition from "../components/PageTransition";
 import { useAuth } from "../hooks/useAuth";
 import api from "../services/api";
 import { connectAuthenticatedSocket } from "../services/authSocket";
+
+function RouteContent() {
+    return (
+        <Suspense
+            fallback={
+                <p role="status" className="p-4 text-sm text-muted-foreground">
+                    Loading page…
+                </p>
+            }
+        >
+            <Outlet />
+        </Suspense>
+    );
+}
 
 const navigation = [
     { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
@@ -238,7 +252,7 @@ function MainLayout() {
                 <main>
                     <AnimatePresence mode="wait" initial={false}>
                         <PageTransition key={location.pathname}>
-                            <Outlet />
+                            <RouteContent />
                         </PageTransition>
                     </AnimatePresence>
                 </main>
@@ -479,7 +493,7 @@ function MainLayout() {
                 <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 md:px-6 lg:px-8">
                     <AnimatePresence mode="wait" initial={false}>
                         <PageTransition key={location.pathname}>
-                            <Outlet />
+                            <RouteContent />
                         </PageTransition>
                     </AnimatePresence>
                 </main>

@@ -1,24 +1,31 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
+import { lazy } from "react";
 import MainLayout from "./layouts/MainLayout";
 import Home from "./pages/Home";
-import Login from "./pages/Login";
-import AuthPage from "./pages/AuthPage";
-import Register from "./pages/Register";
-import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Teams from "./pages/Teams";
-import Projects from "./pages/Projects";
-import ProjectDetails from "./pages/ProjectDetails";
-import TeamDetails from "./pages/TeamDetails";
-import Invitations from "./pages/Invitations";
-import Notifications, { NotificationHistory } from "./pages/Notifications";
-import ReviewDetails from "./pages/ReviewDetails";
-import Analytics from "./pages/Analytics";
-import Reviews from "./pages/Reviews";
-import ReviewUpload from "./pages/ReviewUpload";
-import ReviewHistory from "./pages/ReviewHistory";
-import Profile from "./pages/Profile";
+
+const Login = lazy(() => import("./pages/Login"));
+const AuthPage = lazy(() => import("./pages/AuthPage"));
+const Register = lazy(() => import("./pages/Register"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Teams = lazy(() => import("./pages/Teams"));
+const Projects = lazy(() => import("./pages/Projects"));
+const ProjectDetails = lazy(() => import("./pages/ProjectDetails"));
+const TeamDetails = lazy(() => import("./pages/TeamDetails"));
+const Invitations = lazy(() => import("./pages/Invitations"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const ReviewDetails = lazy(() => import("./pages/ReviewDetails"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+const Reviews = lazy(() => import("./pages/Reviews"));
+const ReviewUpload = lazy(() => import("./pages/ReviewUpload"));
+const ReviewHistory = lazy(() => import("./pages/ReviewHistory"));
+const Profile = lazy(() => import("./pages/Profile"));
+const NotificationHistory = lazy(() =>
+    import("./pages/Notifications").then(({ NotificationHistory }) => ({
+        default: NotificationHistory,
+    }))
+);
 
 function App() {
     return (

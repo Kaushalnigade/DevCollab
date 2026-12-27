@@ -1,4 +1,5 @@
 const http = require("node:http");
+const { isIP } = require("node:net");
 const path = require("node:path");
 if (require.main === module) {
     require("dotenv").config({ path: path.join(__dirname, ".env"), quiet: true });
@@ -7,6 +8,7 @@ if (require.main === module) {
 const mongoose = require("mongoose");
 const { Server } = require("socket.io");
 const connectDB = require("./config/db");
+const { getUploadDirectory } = require("./config/uploadStorage");
 const { createApp } = require("./app");
 const setupSocket = require("./socket/socket");
 const { setIO } = require("./utils/socket");
@@ -23,7 +25,8 @@ const User = require("./models/User");
 
 const startupMessages = {
     AUTH_CONFIG: "Check JWT settings and login rate limits.",
-    HTTP_CONFIG: "Check PORT, CLIENT_ORIGINS and HTTP security settings.",
+    HTTP_CONFIG: "Check HOST, PORT, CLIENT_ORIGINS and HTTP security settings.",
+    STORAGE_CONFIG: "Check that the persistent upload directory exists and is writable.",
     EMAIL_CONFIG: "Check authentication flags, OTP settings and SMTP configuration.",
     DB_CONFIG: "Set MONGODB_URI to the intended MongoDB database.",
     DB_CONNECT: "Check MongoDB DNS, network access and database authentication.",
@@ -47,17 +50,22 @@ async function readStartupConfiguration() {
         readJwtSettings();
         readLoginLimits();
     });
-    const { port, security } = await startupStage("HTTP_CONFIG", () => ({
-        port: integer(process.env, "PORT", 5000, 1, 65535),
-        security: readSecurityConfig(),
-    }));
+    const { port, host, security } = await startupStage("HTTP_CONFIG", () => {
+        const host = process.env.HOST || undefined;
+        if (host && !isIP(host)) throw new Error("Invalid HOST");
+        return {
+            port: integer(process.env, "PORT", 5000, 1, 65535),
+            host,
+            security: readSecurityConfig(),
+        };
+    });
     const email = await startupStage("EMAIL_CONFIG", validateEmailVerificationConfiguration);
     await startupStage("DB_CONFIG", () => {
         if (!/^mongodb(?:\+srv)?:\/\//i.test(process.env.MONGODB_URI || "")) {
             throw new Error("Missing MongoDB connection URI.");
         }
     });
-    return { port, security, email };
+    return { port, host, security, email };
 }
 
 async function prepareAuthenticationDatabase({ enabled, accountManagement }) {
@@ -77,7 +85,8 @@ async function prepareAuthenticationDatabase({ enabled, accountManagement }) {
 }
 
 async function startBackend() {
-    const { port, security, email } = await readStartupConfiguration();
+    const { port, host, security, email } = await readStartupConfiguration();
+    await startupStage("STORAGE_CONFIG", getUploadDirectory);
     await startupStage("DB_CONNECT", connectDB);
     await prepareAuthenticationDatabase(email);
 
@@ -89,7 +98,7 @@ async function startBackend() {
         () =>
             new Promise((resolve, reject) => {
                 server.once("error", reject);
-                server.listen(port, () => {
+                server.listen(port, host, () => {
                     server.removeListener("error", reject);
                     resolve();
                 });

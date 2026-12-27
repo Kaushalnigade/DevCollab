@@ -171,6 +171,47 @@ test(
             await click("Retry");
             await see("Review status");
             assert.equal(await reviewCount(), "1");
+
+            await browser.viewport(1280, 900);
+            await browser.visit(origin + "/dashboard");
+            await see("Workspace analytics");
+            await browser.evaluate(() => {
+                document
+                    .querySelector('input[aria-label="Search reviews, files, teams, and people"]')
+                    .focus();
+            });
+            await browser.typeText("Browser project");
+            await eventually(
+                () =>
+                    browser.evaluate(() =>
+                        [...document.querySelectorAll("header li button")].some((button) =>
+                            button.textContent.includes("Browser project")
+                        )
+                    ),
+                "The workspace search did not find the authorized project"
+            );
+            await browser.evaluate(() =>
+                [...document.querySelectorAll("header li button")]
+                    .find((button) => button.textContent.includes("Browser project"))
+                    .click()
+            );
+            await eventually(
+                () =>
+                    browser.evaluate((id) => location.pathname === "/projects/" + id, project._id),
+                "The workspace search did not open the project details"
+            );
+            await see("Browser project");
+
+            await browser.visit(origin + "/projects");
+            await eventually(
+                () =>
+                    browser.evaluate(() =>
+                        Boolean(
+                            document.querySelector('button[aria-label="Delete Browser project"]')
+                        )
+                    ),
+                "The project owner could not see the delete control"
+            );
         });
     }
 );

@@ -39,6 +39,7 @@ export default function Projects() {
     const [snapshot, setSnapshot] = useState(null);
     const currentSnapshot = snapshot?.token === token ? snapshot : null;
     const projects = currentSnapshot?.projects || EMPTY_ARRAY;
+    const currentUserId = currentSnapshot?.userId;
     const teams = currentSnapshot?.teams || EMPTY_ARRAY;
     const [loadState, setLoadState] = useState({ token: null, loading: true, error: "" });
     const loading = Boolean(token) && (loadState.token !== token || loadState.loading);
@@ -54,13 +55,15 @@ export default function Projects() {
 
     const fetchProjects = useCallback(async (signal) => {
         const requestConfig = signal ? { signal } : undefined;
-        const [projectResponse, teamResponse] = await Promise.all([
+        const [projectResponse, teamResponse, profileResponse] = await Promise.all([
             api.get("/projects", requestConfig),
             api.get("/teams", requestConfig),
+            api.get("/auth/me", requestConfig),
         ]);
         return {
             projects: projectResponse.data || [],
             teams: teamResponse.data || [],
+            userId: profileResponse.data?._id,
         };
     }, []);
 
@@ -176,7 +179,7 @@ export default function Projects() {
 
     const removeProject = async (project) => {
         const confirmed = window.confirm(
-            `Delete “${project.name}”? The project record will be removed; related reviews and uploaded files are retained.`
+            `Delete “${project.name}”? Only an empty project can be deleted.`
         );
         if (!confirmed) return;
         setActionError("");
@@ -190,7 +193,7 @@ export default function Projects() {
                       }
                     : current
             );
-            setNotice("Project deleted. Its reviews and files were retained.");
+            setNotice("Project deleted.");
         } catch (err) {
             setActionError(err.response?.data?.message || "Could not delete this project.");
         }
@@ -434,15 +437,19 @@ export default function Projects() {
                                         >
                                             <Pencil className="size-4" />
                                         </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => removeProject(project)}
-                                            aria-label={`Delete ${project.name}`}
-                                            title="Delete project"
-                                            className="rounded-md p-2 text-muted-foreground hover:bg-danger-soft hover:text-danger"
-                                        >
-                                            <Trash2 className="size-4" />
-                                        </button>
+                                        {currentUserId &&
+                                            String(project.createdBy?._id ?? project.createdBy) ===
+                                                currentUserId && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeProject(project)}
+                                                    aria-label={`Delete ${project.name}`}
+                                                    title="Delete project"
+                                                    className="rounded-md p-2 text-muted-foreground hover:bg-danger-soft hover:text-danger"
+                                                >
+                                                    <Trash2 className="size-4" />
+                                                </button>
+                                            )}
                                     </div>
                                 </div>
                                 <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground">

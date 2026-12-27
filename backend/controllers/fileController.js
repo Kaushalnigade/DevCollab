@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const fs = require("fs");
+const { resolveStoredUpload } = require("../config/uploadStorage");
 const File = require("../models/File");
 const Project = require("../models/Project");
 const { emitToProject } = require("../utils/socket");
@@ -17,6 +18,7 @@ const discardTemporaryUpload = async (req) => {
 
 // UPLOAD FILE
 const uploadFile = async (req, res) => {
+    let saved = false;
     try {
         const { projectId, teamId } = req.body;
         if (!mongoose.Types.ObjectId.isValid(projectId)) {
@@ -83,6 +85,7 @@ const uploadFile = async (req, res) => {
             fileSize: req.file.size,
             fileUrl: req.file.path,
         });
+        saved = true;
 
         // Send real-time file upload event
         const populatedFile = await File.findById(file._id)
@@ -96,16 +99,18 @@ const uploadFile = async (req, res) => {
             message: "File uploaded successfully",
             file: populatedFile,
         });
-    } catch (error) {
-        res.status(500).json({
-            message: error.message,
-        });
+    } catch {
+        if (!saved) await discardTemporaryUpload(req);
+        return res.status(500).json({ message: "Could not upload file" });
     }
 };
 
 const getProjectFiles = async (req, res) => {
     try {
         const { projectId } = req.params;
+        if (!mongoose.isObjectIdOrHexString(projectId)) {
+            return res.status(400).json({ message: "Invalid project ID" });
+        }
 
         // Check project exists
         const project = await Project.findById(projectId);
@@ -135,16 +140,18 @@ const getProjectFiles = async (req, res) => {
             totalFiles: files.length,
             files,
         });
-    } catch (error) {
-        res.status(500).json({
-            message: error.message,
-        });
+    } catch {
+        return res.status(500).json({ message: "Could not list project files" });
     }
 };
 
-const downloadFile = async (req, res) => {
+const downloadFile = async (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
     try {
         const { fileId } = req.params;
+        if (!mongoose.isObjectIdOrHexString(fileId)) {
+            return res.status(400).json({ message: "Invalid file ID" });
+        }
 
         const file = await File.findById(fileId);
 
@@ -160,17 +167,30 @@ const downloadFile = async (req, res) => {
             return res.status(403).json({ message: "You are not a member of this project" });
         }
 
-        res.download(file.fileUrl, file.originalName);
-    } catch (error) {
-        res.status(500).json({
-            message: error.message,
+        const source = resolveStoredUpload(file, req.app.locals.uploadDirectory);
+        const entry = await fs.promises.lstat(source);
+        if (!entry.isFile()) return res.status(404).json({ message: "Stored file not found" });
+        return res.download(source, file.originalName, { cacheControl: false }, (error) => {
+            if (!error) return;
+            if (!res.headersSent && error.status === 404) {
+                return res.status(404).json({ message: "Stored file not found" });
+            }
+            return next(error);
         });
+    } catch (error) {
+        if (error.code === "ENOENT") {
+            return res.status(404).json({ message: "Stored file not found" });
+        }
+        return res.status(500).json({ message: "Could not download file" });
     }
 };
 
 const deleteFile = async (req, res) => {
     try {
         const { fileId } = req.params;
+        if (!mongoose.isObjectIdOrHexString(fileId)) {
+            return res.status(400).json({ message: "Invalid file ID" });
+        }
 
         const file = await File.findById(fileId);
 
@@ -187,7 +207,7 @@ const deleteFile = async (req, res) => {
         }
 
         try {
-            await fs.promises.unlink(file.fileUrl);
+            await fs.promises.unlink(resolveStoredUpload(file, req.app.locals.uploadDirectory));
         } catch (error) {
             if (error.code !== "ENOENT") throw error;
         }
@@ -197,10 +217,8 @@ const deleteFile = async (req, res) => {
         res.status(200).json({
             message: "File deleted successfully",
         });
-    } catch (error) {
-        res.status(500).json({
-            message: error.message,
-        });
+    } catch {
+        return res.status(500).json({ message: "Could not delete file" });
     }
 };
 

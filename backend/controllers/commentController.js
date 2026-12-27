@@ -1,3 +1,4 @@
+const { isObjectIdOrHexString } = require("mongoose");
 const Comment = require("../models/Comment");
 const Review = require("../models/Review");
 const ReviewActivity = require("../models/ReviewActivity");
@@ -6,9 +7,19 @@ const { isProjectMember } = require("../utils/projectAccess");
 const { emitToReview } = require("../utils/socket");
 const { notifyProjectMembers } = require("../utils/notifications");
 
+const validContent = (content) => {
+    if (typeof content !== "string") return false;
+    const length = content.trim().length;
+    return length >= 1 && length <= 5000;
+};
+const invalidContent = { message: "Comment content must contain 1 to 5000 characters." };
+
 const createComment = async (req, res) => {
     try {
-        const { content, reviewId } = req.body;
+        const { content, reviewId } = req.body || {};
+        if (!validContent(content)) return res.status(400).json(invalidContent);
+        if (!isObjectIdOrHexString(reviewId))
+            return res.status(400).json({ message: "Invalid review ID" });
 
         const review = await Review.findById(reviewId);
 
@@ -61,6 +72,8 @@ const createComment = async (req, res) => {
 const getCommentsByReview = async (req, res) => {
     try {
         const { reviewId } = req.params;
+        if (!isObjectIdOrHexString(reviewId))
+            return res.status(400).json({ message: "Invalid review ID" });
 
         const review = await Review.findById(reviewId);
 
@@ -92,13 +105,10 @@ const getCommentsByReview = async (req, res) => {
 
 const updateComment = async (req, res) => {
     try {
-        const { content } = req.body;
-
-        if (typeof content !== "string" || !content.trim()) {
-            return res.status(400).json({
-                message: "Comment content is required",
-            });
-        }
+        const { content } = req.body || {};
+        if (!validContent(content)) return res.status(400).json(invalidContent);
+        if (!isObjectIdOrHexString(req.params.id))
+            return res.status(400).json({ message: "Invalid comment ID" });
 
         const comment = await Comment.findById(req.params.id);
 
@@ -141,6 +151,8 @@ const updateComment = async (req, res) => {
 
 const deleteComment = async (req, res) => {
     try {
+        if (!isObjectIdOrHexString(req.params.id))
+            return res.status(400).json({ message: "Invalid comment ID" });
         const comment = await Comment.findById(req.params.id);
 
         if (!comment) {

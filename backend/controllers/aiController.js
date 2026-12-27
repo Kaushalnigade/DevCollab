@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const File = require("../models/File");
+const { resolveStoredUpload } = require("../config/uploadStorage");
 const Review = require("../models/Review");
 const AIReviewHistory = require("../models/AIReviewHistory");
 const ReviewActivity = require("../models/ReviewActivity");
@@ -152,7 +153,8 @@ const reviewFileWithAI = async (req, res, dependencies = {}) => {
         }
 
         const limits = getAiReviewLimits();
-        const sourceFileSizeBytes = aiReviewService.getSourceFileSizeBytes(file.fileUrl);
+        const sourcePath = resolveStoredUpload(file, req.app?.locals.uploadDirectory);
+        const sourceFileSizeBytes = aiReviewService.getSourceFileSizeBytes(sourcePath);
 
         if (sourceFileSizeBytes > limits.maxFileSizeBytes) {
             return res.status(413).json({
@@ -165,7 +167,7 @@ const reviewFileWithAI = async (req, res, dependencies = {}) => {
             });
         }
 
-        const code = aiReviewService.readSourceCode(file.fileUrl);
+        const code = aiReviewService.readSourceCode(sourcePath);
         const sourceLineCount = countSourceLines(code);
 
         if (sourceLineCount > limits.maxLines) {
@@ -247,7 +249,9 @@ const reviewFileWithAI = async (req, res, dependencies = {}) => {
             await releaseAiReviewLock(file._id, lockToken);
         }
     } catch (error) {
-        console.error("AI Review Error:", error);
+        if (error.code === "ENOENT") {
+            return res.status(404).json({ message: "Stored file not found" });
+        }
 
         const providerStatus = getProviderStatus(error);
         const providerMessage = getProviderErrorMessage(providerStatus);
@@ -256,9 +260,8 @@ const reviewFileWithAI = async (req, res, dependencies = {}) => {
             return res.status(providerStatus).json({ message: providerMessage });
         }
 
-        return res.status(500).json({
-            message: error.message,
-        });
+        console.error("AI review request failed.");
+        return res.status(500).json({ message: "Unable to complete AI review." });
     }
 };
 

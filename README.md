@@ -13,6 +13,7 @@ Code review work is often spread across project tools, file sharing and team con
 - Teams, membership, invitations and projects that can be shared across multiple teams.
 - Source-file uploads with project-access checks and authorized file retrieval and deletion.
 - Manual code reviews, review status updates, comments and review activity.
+- Permission-scoped Analytics with review trends, AI findings, contributor activity and date, team and project filters.
 - Gemini-powered code analysis, configurable per-file AI review limits and saved AI review history.
 - Persistent notifications and real-time collaboration events through Socket.IO.
 - Workspace search and profile management.
@@ -44,7 +45,7 @@ The API applies authentication and resource-access checks to protected operation
 ### Prerequisites
 
 - Node.js and npm.
-- A MongoDB deployment reachable by the backend. Account deletion uses transactions, so the deployment must support MongoDB transactions (for example, a replica set).
+- A MongoDB deployment reachable by the backend. Account deletion and verified account changes require transaction support, such as a replica set.
 - A Gemini API key for AI review functionality. Authentication can run without it.
 
 ### Backend
@@ -94,6 +95,10 @@ npm run dev
 
 The local frontend defaults to the API at `http://localhost:5000/api` and Socket.IO at `http://localhost:5000`. `VITE_API_URL` and `VITE_SOCKET_URL` in `frontend/.env` can override those addresses.
 
+## Deployment
+
+Use the [production deployment guide](docs/DEPLOYMENT.md) for HTTPS, Atlas permissions and verified rollback. Production requires an existing, writable persistent `UPLOAD_DIRECTORY`. Bind the backend to `HOST=127.0.0.1` behind the local reverse proxy. Use `GET /healthz` to check backend connectivity to MongoDB.
+
 ## Tests and code quality
 
 Run backend unit tests:
@@ -142,7 +147,7 @@ Backend and frontend currently pin the transitive `ws` package used by Engine.IO
 
 ## Project status and limitations
 
-DevCollab is under development. Authentication workflows support controlled activation after database and mail validation. Users who lose access to their registered inbox need a separately approved recovery process. Uploaded files use local backend storage, and immediate socket disconnects use the configured Socket.IO adapter. See [account management](docs/ACCOUNT_MANAGEMENT.md) for delivery and recovery limitations.
+The core workspace is implemented. Before public deployment, verify live password recovery and email change with controlled inboxes, host-level upload persistence, SMTP and Gemini connectivity, and Atlas query performance. Users who lose access to their registered inbox need a separately approved recovery process. Run one backend process with persistent storage. See [account management](docs/ACCOUNT_MANAGEMENT.md) for delivery and recovery limitations.
 
 Project records report that `frontend/src/assets/developer-hardware.jpg` was generated for DevCollab through Lovable, but individual redistribution rights have not been independently verified. See [asset provenance](docs/ASSET_PROVENANCE.md) for the recorded origin and verification details. The repository does not currently include a project license.
 

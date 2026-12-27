@@ -19,7 +19,7 @@ const { hasOnly } = require("../utils/authInput");
 const { normalizeIp } = require("../services/otpSecurity");
 const { createLoginLimiter } = require("../services/loginRateLimit");
 const fs = require("fs/promises");
-const path = require("path");
+const { resolveStoredUpload } = require("../config/uploadStorage");
 const limitDeletionPassword = createLoginLimiter();
 
 class AccountDeletionError extends Error {
@@ -210,9 +210,9 @@ const deleteMyAccount = async (req, res) => {
                     .session(session);
                 const reviewIds = reviews.map((review) => review._id);
                 const projectFiles = await File.find({ project: { $in: deletingProjectObjectIds } })
-                    .select("fileUrl")
+                    .select("fileName fileUrl")
                     .session(session);
-                filesToRemove = projectFiles.map((file) => file.fileUrl).filter(Boolean);
+                filesToRemove = projectFiles;
 
                 if (reviewIds.length) {
                     const reviewIdPattern = reviewIds.map((id) => id.toString()).join("|");
@@ -297,16 +297,12 @@ const deleteMyAccount = async (req, res) => {
         // The transaction has committed, so this account cannot be restored by an abort.
         socketUtils.disconnectUserSockets(req.user._id);
 
-        const uploadsDirectory = path.resolve(__dirname, "../uploads");
-        const uploadsPrefix = `${uploadsDirectory}${path.sep}`.toLowerCase();
-        const fileCleanupFailures = [];
-        for (const fileUrl of new Set(filesToRemove)) {
-            const absolutePath = path.resolve(fileUrl);
-            if (!absolutePath.toLowerCase().startsWith(uploadsPrefix)) continue;
+        let fileCleanupFailed = false;
+        for (const file of filesToRemove) {
             try {
-                await fs.unlink(absolutePath);
+                await fs.unlink(resolveStoredUpload(file, req.app?.locals.uploadDirectory));
             } catch (error) {
-                if (error.code !== "ENOENT") fileCleanupFailures.push(path.basename(absolutePath));
+                if (error.code !== "ENOENT") fileCleanupFailed = true;
             }
         }
 
@@ -315,7 +311,7 @@ const deleteMyAccount = async (req, res) => {
                 "Account deleted successfully. Ownership was transferred where members remain, and empty teams or projects were deleted.",
             deletedTeams: deletedTeamCount,
             deletedProjects: deletedProjectCount,
-            ...(fileCleanupFailures.length
+            ...(fileCleanupFailed
                 ? { fileCleanupWarning: "Some stored files could not be removed from disk." }
                 : {}),
         });
