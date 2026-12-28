@@ -18,3 +18,7 @@ The Lovable project record does not identify an external stock-photography sourc
 Lovable's [Terms of Service](https://lovable.dev/terms) state that, as between Lovable and the user, the user owns Customer Data, including applications and AI output, subject to third-party rights. The terms also do not guarantee that AI output is free of third-party rights. Lovable's [image-generation documentation](https://docs.lovable.dev/features/create-images) describes generating images for use in an app.
 
 C2PA signature validation has not been independently performed. This record does not claim absolute copyright clearance or public-domain status. Individual redistribution rights remain unconfirmed.
+
+## Deployment artwork
+
+The private demo uses the original abstract background at [deploy/demo-background.jpg](../deploy/demo-background.jpg). It was drawn from solid colors, a gradient and lines without using an external image or the Lovable asset as input. The [release build](../deploy/build-demo.sh) substitutes it only in a temporary source archive and checks the built directory for the original image. The local source asset and its recorded hash are preserved. Use this release build for hosted deployments while the original asset's individual redistribution rights remain unverified.

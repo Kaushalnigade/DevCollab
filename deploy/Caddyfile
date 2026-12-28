@@ -1,0 +1,26 @@
+{$DEVCOLLAB_SITE:demo.invalid} {
+    tls {
+        issuer acme {
+            disable_tlsalpn_challenge
+        }
+    }
+
+    route {
+        @outside not remote_ip {$DEVCOLLAB_REVIEWERS:192.0.2.1/32}
+        respond @outside "Private demo" 403
+
+        @backend path /api /api/* /socket.io /socket.io/* /healthz
+        handle @backend {
+            reverse_proxy 127.0.0.1:5000
+        }
+
+        handle {
+            root * /srv/devcollab-web/current
+            route {
+                try_files {path} /index.html
+                header /index.html Cache-Control "no-cache"
+                file_server
+            }
+        }
+    }
+}

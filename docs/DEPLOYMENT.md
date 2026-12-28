@@ -1,116 +1,198 @@
-# Production deployment
+# Private deployment and production checklist
 
-## Hosting layout
+Run one Ubuntu 24.04 LTS VPS with Node.js 24 LTS, Caddy and a persistent upload volume. Use one backend process under systemd because Socket.IO rooms and pending email delivery are process-local. Caddy serves Vite and proxies REST and Socket.IO on one HTTPS origin. Keep the initial demo invite-only and use synthetic data. [Node releases](https://nodejs.org/en/about/previous-releases) · [Caddy WebSocket proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
 
-Run one small Linux VPS with a stable public egress IP, Caddy, Node.js 24 LTS and a persistent disk. Caddy serves the Vite build and proxies the API and Socket.IO on the same HTTPS origin. Run one backend process under systemd. Keep the application database in a transaction-capable Atlas deployment. Check HTTPS, Atlas connectivity and outbound Gmail STARTTLS on TCP 587 from the selected host before opening the site. This layout keeps the API port private and avoids a second hosting service. [Node.js releases](https://nodejs.org/en/about/previous-releases) · [Caddy HTTPS](https://caddyserver.com/docs/quick-starts/https) · [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+## 1. Hosting and budget
 
-Use a private persistent filesystem for uploaded source files, separate from the release directory and the public web root. A mounted data volume makes disk availability independently checkable. A persistent VPS root disk can also work if the upload directory survives release replacement and the service configuration is adjusted accordingly. Keep one backend replica because Socket.IO room state and pending email delivery are process-local. This setup has no separate object store or high-availability failover.
+| Component          | Recommended setup and expected cost                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OCI VPS and volume | `VM.Standard.A1.Flex` in the tenancy home region, 1 OCPU and 6 GB RAM, 50 GB boot and 50 GB data. Eligible compute and volumes can cost $0/month. The current Always Free totals are 1,500 OCPU-hours, 9,000 GB-hours and 200 GB combined block storage. Check capacity, IPv4 pricing and the console estimate before provisioning. Oracle may reclaim idle instances. [OCI Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) |
+| Alternative VPS    | If OCI has no capacity, price an available Hetzner shared plan with at least 4 GB RAM, a primary IPv4 address and a data volume. Use $10–15/month as a planning allowance and verify the actual quote, taxes and region. Hetzner permits TCP 587. [Hetzner pricing](https://www.hetzner.com/cloud/) · [SMTP policy](https://docs.hetzner.com/cloud/servers/faq/)                                                                                                                       |
+| Database           | A separate Atlas Free project and replica set costs $0/month where available. The 512 MB tier is suitable for a small demo. [Atlas pricing](https://www.mongodb.com/pricing) · [Atlas Free limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/)                                                                                                                                                                                                              |
+| DNS and HTTPS      | Use a subdomain you control and Caddy’s ACME certificate. An existing domain adds no registration charge. Budget registrar fees separately if a domain is needed. [Caddy HTTPS](https://caddyserver.com/docs/automatic-https)                                                                                                                                                                                                                                                          |
+| Email and AI       | Use an eligible existing Gmail mailbox with a dedicated App Password. The Gemini Developer API lists a free tier for the existing `gemini-3.6-flash` model, subject to region, project and quota. Review the actual key’s tier and obtain approval before enabling billing. Submit synthetic source only. [Gmail SMTP](https://developers.google.com/workspace/gmail/imap/imap-smtp) · [Gemini model and pricing](https://aistudio.google.com/docs/models/gemini-3.6-flash)            |
 
-## 1. Prepare the target
+OCI documents a new-tenancy outbound restriction on TCP 25. DevCollab uses authenticated TCP 587. Verify the VM’s egress and the demo key before relying on email or AI. [OCI SMTP restriction](https://docs.oracle.com/en-us/iaas/releasenotes/changes/f7e95770-9844-43db-916c-6ccbaf2cfe24/)
 
-1. Reserve the public hostname, stable server IP and persistent storage. Allow inbound 80 and 443 to Caddy, restrict SSH to your administration network, and keep Node on loopback.
-2. Mount the upload volume at `/srv/devcollab-data` and create `/srv/devcollab-data/uploads` with owner-only read and write access for a dedicated, unprivileged `devcollab` service user. Create a separate public build directory at `/srv/devcollab-web`.
-3. In Atlas, give a dedicated runtime user `readWrite` on the application database only. Restrict it to the target cluster and allowlist the VPS egress IP. The runtime needs index creation and inspection for startup. A narrower custom role must allow the same operations and transactions. Keep backup and administration accounts separate. Use the existing [Atlas readiness checklist](AUTH_ATLAS_ACTIVATION.md) for the nine authentication indexes and transaction verification. [Atlas database users](https://www.mongodb.com/docs/atlas/security-add-mongodb-users/) · [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/)
-4. Confirm the environment's Gmail mailbox and Gemini project are intended for this application. Use an app password for SMTP and a scoped Gemini API key. Review provider limits and set budget alerts where available. Only submit source code you are authorized to share with the AI provider.
+## 2. Host, firewall and persistent uploads
 
-## 2. Configure secrets and build
+After hosting approval, provision Ubuntu on an Arm or x86-64 VM with a stable egress IP, SSH keys, and a freshly attached data volume. Set the cloud firewall and subnet rules to allow TCP 22 from the administration IP and TCP 443 from approved reviewers’ IPs. Allow TCP 80 publicly for the ACME HTTP challenge and HTTPS redirect. Keep port 5000 closed. Point the hostname’s A record directly at the VM. Add IPv6 only when its access restrictions are in place. The hostname may appear in public certificate transparency logs.
 
-Use an owner-readable systemd environment file at `/etc/devcollab/backend.env` with mode `0600`, or inject these values from the host secret manager. Start from [the backend environment example](../backend/.env.example). Replace `https://devcollab.example.com` with the actual origin. Keep the application database name in the Atlas URI, use independent random JWT and OTP HMAC secrets, and keep them stable across releases. Rotating the JWT secret revokes sessions and rotating the HMAC secret invalidates outstanding challenges. Configure the exact production origin and trust only the loopback proxy.
+Keep your SSH connection open while configuring the host firewall. Inspect any rules installed by the Ubuntu cloud image and verify another SSH session before closing the first. Substitute your actual IPv4 CIDRs.
 
-```dotenv
-NODE_ENV=production
-HOST=127.0.0.1
-PORT=5000
-CLIENT_ORIGINS=https://devcollab.example.com
-TRUSTED_PROXY_IPS=127.0.0.1
-HTTPS_HSTS_ENABLED=true
-UPLOAD_DIRECTORY=/srv/devcollab-data/uploads
-EMAIL_VERIFICATION_ENABLED=true
-ACCOUNT_MANAGEMENT_ENABLED=true
-JWT_ISSUER=devcollab
-JWT_AUDIENCE=devcollab-web
-JWT_ACCEPT_LEGACY=false
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
+```bash
+sudo apt update
+sudo apt install -y ca-certificates curl openssl caddy ufw age
+sudo nft list ruleset
+ADMIN_CIDR=192.0.2.10/32
+REVIEWER_CIDR=192.0.2.20/32
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow from "$ADMIN_CIDR" to any port 22 proto tcp
+sudo ufw allow from "$ADMIN_CIDR" to any port 443 proto tcp
+sudo ufw allow from "$REVIEWER_CIDR" to any port 443 proto tcp
+sudo ufw allow 80/tcp
+sudo ufw enable
+sudo ufw status numbered
 ```
 
-Set `MONGODB_URI`, `JWT_SECRET`, `OTP_HMAC_SECRET`, `SMTP_USER`, `SMTP_APP_PASSWORD`, `SMTP_FROM` and `GEMINI_API_KEY` privately. `GEMINI_API_KEY` is needed for real AI reviews. The backend starts without it. See the environment example for AI limits, OTP expiry and throttles, request size limits and Socket.IO budgets. On a host with a private build login, build from the repository root using the committed lockfiles.
+Select the exact current Node 24 LTS patch from the [official archive](https://nodejs.org/dist/latest-v24.x/). Verify the package against the official checksums and [release signatures](https://github.com/nodejs/node#verifying-binaries). The unit expects `/usr/local/bin/node`.
 
-```sh
-npm --prefix backend ci --omit=dev
-npm --prefix frontend ci
-VITE_API_URL=/api VITE_SOCKET_URL= npm --prefix frontend run build
+```bash
+NODE_VERSION=v24.x.y
+case "$(uname -m)" in aarch64) node_arch=arm64 ;; x86_64) node_arch=x64 ;; *) exit 1 ;; esac
+archive="node-$NODE_VERSION-linux-$node_arch.tar.xz"
+cd "$(mktemp -d)"
+curl -fsSLO "https://nodejs.org/dist/$NODE_VERSION/$archive"
+curl -fsSLO "https://nodejs.org/dist/$NODE_VERSION/SHASUMS256.txt"
+grep -F "  $archive" SHASUMS256.txt | sha256sum -c - &&
+    sudo tar -xJf "$archive" -C /opt &&
+    sudo ln -sfn "/opt/node-$NODE_VERSION-linux-$node_arch/bin/node" /usr/local/bin/node &&
+    sudo ln -sfn "/opt/node-$NODE_VERSION-linux-$node_arch/bin/npm" /usr/local/bin/npm
+node --version
+npm --version
 ```
 
-Publish the contents of `frontend/dist` under the public build directory. Keep the previous release's hashed `assets/` files during the rollout so clients with a previously loaded page can still fetch lazy-loaded routes. Serve `index.html` without long-lived caching. Keep the previous verified build and backend checkout for rollback. Vite uses the public build-time URL settings and the browser derives the Socket.IO origin when `VITE_SOCKET_URL` is empty. For split hosting use `VITE_API_URL=https://api.example.com/api`, `VITE_SOCKET_URL=https://api.example.com`, and set `CLIENT_ORIGINS` to the frontend's exact HTTPS origin.
+Use `lsblk -f` to identify the new data volume by volume ID, size and filesystem. On the confirmed new blank volume, use `sudo mkfs.ext4 /dev/disk/by-id/<confirmed-data-volume-id>` and obtain its UUID with `sudo blkid /dev/disk/by-id/<confirmed-data-volume-id>`. Add `UUID=<data-volume-uuid> /srv/devcollab-data ext4 defaults,nodev,nosuid,noexec 0 2` to `/etc/fstab` using that volume’s UUID. Verify the mount before creating the private directory.
 
-## 3. Route traffic and start the backend
+```bash
+sudo adduser --system --group --no-create-home devcollab
+sudo install -d -m 0755 /srv/devcollab-data /srv/devcollab-web/releases /opt/devcollab/releases
+sudo mount /srv/devcollab-data &&
+    findmnt --mountpoint /srv/devcollab-data &&
+    sudo install -d -m 0700 -o devcollab -g devcollab /srv/devcollab-data/uploads
+sudo -u devcollab test -w /srv/devcollab-data/uploads
+```
 
-Use the following Caddy site as a template.
+The backend unit checks that the volume is mounted. Keep uploaded files outside the web root and the deployment directories. Monitor disk space and service health.
 
-```caddyfile
-devcollab.example.com {
-    @backend path /api /api/* /socket.io /socket.io/* /healthz
-    handle @backend {
-        reverse_proxy 127.0.0.1:5000
+## 3. Isolated Atlas and provider setup
+
+1. Create a **new Atlas project and cluster** for the demo. Allowlist the VPS’s fixed IPv4 egress as a `/32`. Add the operator’s IP temporarily if required. Record the new SRV hostname separately so it can be pinned in the service configuration.
+2. Create `devcollab_demo_app` with `readWrite` scoped to `devcollab_demo` and restrict it to the demo cluster. The service needs CRUD, collection and index operations and transactions. Create a separate, scoped operator for provisioning and a scoped `read` user for backup. [Atlas database users](https://www.mongodb.com/docs/atlas/security-add-mongodb-users/) · [Atlas IP access lists](https://www.mongodb.com/docs/atlas/security/ip-access-list/)
+3. Open a private `mongosh` session to the approved demo hostname. Enter the password at the prompt. Require an empty user collection and a writable replica set with sessions before creating anything.
+
+    ```bash
+    DEMO_ATLAS_HOST=your-demo-cluster.mongodb.net
+    mongosh "mongodb+srv://$DEMO_ATLAS_HOST/devcollab_demo?authSource=admin" \
+        --username devcollab_demo_operator --password
+    ```
+
+    ```javascript
+    if (db.getName() !== "devcollab_demo") throw Error("Wrong database");
+    const hello = db.hello();
+    if (!hello.setName || !hello.isWritablePrimary || !hello.logicalSessionTimeoutMinutes) {
+        throw Error("Writable replica set with sessions required");
     }
+    if (db.users.countDocuments() !== 0) throw Error("Expected zero demo users");
+    ```
 
-    handle {
-        root * /srv/devcollab-web/current
-        route {
-            try_files {path} /index.html
-            header /index.html Cache-Control "no-cache"
-            file_server
-        }
-    }
-}
+4. Substitute `devcollab_demo` in [the nine-index provisioning and transaction procedure](AUTH_ATLAS_ACTIVATION.md#provision-and-verify-the-indexes). Verify the indexes and read-only transaction again as the demo runtime user. Keep all original development accounts, data, uploads and backups out of this deployment.
+
+From the VPS, verify DNS and remote TLS before supplying credentials. These probes use neither quota nor SMTP authentication.
+
+```bash
+timeout 15 openssl s_client -brief -verify_return_error -starttls smtp \
+    -connect smtp.gmail.com:587 -servername smtp.gmail.com -verify_hostname smtp.gmail.com </dev/null
+timeout 15 openssl s_client -brief -verify_return_error \
+    -connect generativelanguage.googleapis.com:443 -servername generativelanguage.googleapis.com \
+    -verify_hostname generativelanguage.googleapis.com </dev/null
 ```
 
-Use the distribution's packaged Caddy service and validate the configuration with `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`. Review proxy access-log settings and avoid logging authorization headers, request bodies, sensitive query strings or upload contents. Keep DNS, certificate issuance and firewall checks in the deployment checklist. [Caddy SPA routing](https://caddyserver.com/docs/caddyfile/patterns#single-page-apps-spas)
+## 4. Build and start an approved release
 
-Example systemd service with Node installed at `/usr/bin/node` and the current release linked at `/opt/devcollab/current`. Verify these paths before installation. The mount-point condition is for the dedicated volume layout above.
+Include the deployment templates in the reviewed Git release before archiving. From that trusted repository root in Bash or Git Bash, export only the reviewed source. Transfer the archive over SSH.
+
+```bash
+release=$(git rev-parse --short=12 HEAD)
+git archive --output="devcollab-$release.tar.gz" HEAD backend frontend deploy
+scp "devcollab-$release.tar.gz" "ubuntu@demo.example.com:"
+```
+
+On the VM, set `release` to the ID in the filename and build in a fresh directory. Run these commands as the SSH user. Each release ID is used once.
+
+```bash
+set -e
+release=REPLACE_WITH_RELEASE_ID
+stage=$(mktemp -d)
+tar -xzf "$HOME/devcollab-$release.tar.gz" -C "$stage"
+cd "$stage"
+node --test deploy/check-demo-config.test.cjs
+bash deploy/build-demo.sh
+backend_release="/opt/devcollab/releases/$release"
+web_release="/srv/devcollab-web/releases/$release"
+sudo mkdir "$backend_release" "$web_release"
+sudo install -d "$backend_release/backend" "$backend_release/deploy"
+sudo cp -a backend/. "$backend_release/backend/"
+sudo install -m 0644 deploy/check-demo-config.cjs "$backend_release/deploy/"
+sudo cp -a frontend/dist/. "$web_release/"
+sudo chown -R root:root "$backend_release" "$web_release"
+sudo chmod -R a+rX,go-w "$backend_release" "$web_release"
+```
+
+The build uses `VITE_API_URL=/api` and the browser’s own origin for Socket.IO. It substitutes [the demo artwork](ASSET_PROVENANCE.md#deployment-artwork) in staged source only. Publish only its `frontend/dist`. If live clients may still need lazy-loaded routes, install `rsync` and carry forward the previous approved demo build’s hashed assets with `sudo rsync -a --ignore-existing /srv/devcollab-web/current/assets/ "$web_release/assets/"`. Keep `index.html` revalidated.
+
+For first install, create the root-only backend environment from [the template](../deploy/backend.env.example). Set the exact HTTPS origin, the independently checked demo Atlas hostname and a `mongodb+srv` URI with the percent-encoded password. Include only `authSource=admin`, `retryWrites=true` and `w=majority` if URI options are needed. Generate independent random 32-byte or longer JWT and OTP HMAC secrets in private. Keep them stable across releases. Supply the demo SMTP and Gemini credentials privately. Both flags may start enabled on the empty demo after auth readiness. Keep the existing local flags and credentials independent.
+
+```bash
+sudo install -d -m 0700 /etc/devcollab
+sudo install -m 0600 deploy/backend.env.example /etc/devcollab/backend.env
+sudoedit /etc/devcollab/backend.env
+sudo install -m 0644 deploy/devcollab.service /etc/systemd/system/devcollab.service
+sudo install -m 0644 deploy/Caddyfile /etc/caddy/Caddyfile
+sudo install -d /etc/systemd/system/caddy.service.d
+sudoedit /etc/systemd/system/caddy.service.d/devcollab.conf
+sudoedit /etc/devcollab/caddy.env
+```
+
+Set the systemd drop-in to load the Caddy environment. Populate the actual hostname and all reviewer CIDRs, separated by spaces. The Caddy access check uses the direct TCP peer. Leave sensitive routes out of any access logs.
 
 ```ini
-[Unit]
-Description=DevCollab backend
-After=network-online.target
-Wants=network-online.target
-RequiresMountsFor=/srv/devcollab-data/uploads
-ConditionPathIsMountPoint=/srv/devcollab-data
-
 [Service]
-Type=simple
-User=devcollab
-Group=devcollab
-WorkingDirectory=/opt/devcollab/current/backend
-EnvironmentFile=/etc/devcollab/backend.env
-ExecStart=/usr/bin/node server.js
-Restart=on-failure
-RestartSec=5
-UMask=0077
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths=/srv/devcollab-data/uploads
-
-[Install]
-WantedBy=multi-user.target
+EnvironmentFile=/etc/devcollab/caddy.env
 ```
 
-Before cutover, verify `curl -fsS http://127.0.0.1:5000/healthz`. This returns HTTP 200 with `{"status":"ok"}` when the backend can reach MongoDB, and HTTP 503 with a generic response otherwise. Startup stops on invalid configuration or failed database readiness. Use the service journal's startup stage to diagnose issues. Add monitoring for failed health checks, disk usage, Gmail delays, and Gemini errors or quota saturation.
+```dotenv
+DEVCOLLAB_SITE=demo.example.com
+DEVCOLLAB_REVIEWERS="192.0.2.10/32 192.0.2.20/32"
+```
 
-## 4. Verify before releasing
+For updates, preserve the secrets and allowlist. Record the old link targets first, then pause writes before cutover. Use these commands to switch releases and verify startup. Caddy configuration validation runs with the same environment as the service.
 
-1. Pause writes and keep the previous instance offline during any upload or database migration. If reusing the database, copy the existing upload directory into the private target volume by stored basename, preserving bytes. Verify a count and checksum manifest privately. Resolve missing or conflicting basenames before going live. Existing stored Windows paths are resolved by generated file name. This release does not rewrite stored MongoDB file paths.
-2. After provisioning, check the Atlas authentication indexes and the Analytics indexes below. Review existing orphaned file or review references by count only. Do not delete or relink old data as part of deployment. Keep delete operations away from concurrent writes to the same project or team during maintenance. Dependency checks do not serialize every child write against parent deletion.
-3. Check HTTPS, `/healthz`, both flags from `/api/config/auth`, authenticated Socket.IO, and an unrelated HTTPS origin rejection. Reload a deep link such as `/analytics` to verify the SPA fallback. Verify disposable uploads and downloads after a backend restart and review disk ownership.
-4. Perform the [remaining live account-management checks](ACCOUNT_MANAGEMENT.md#manual-validation-checklist) with an already verified test account and controlled inboxes. Verify both notices, session revocation and unchanged workspace access. Test one approved, nonsensitive Gemini review, its saved history, notifications and Analytics. Record skipped or deferred checks before opening access. Confirm intended existing users can open their registered inboxes. Leave inaccessible legacy accounts unchanged.
-5. Apply ingress abuse limits suitable for the intended audience, especially for sign-in, OTP, uploads and AI. The application already enforces OTP and login quotas, payload limits and same-file AI locking. It does not provide a workspace-wide daily upload or Gemini usage quota. Keep early access restricted until the external checks pass.
+```bash
+sudo ln -s "$backend_release" /opt/devcollab/current.next
+sudo mv -Tf /opt/devcollab/current.next /opt/devcollab/current
+sudo ln -s "$web_release" /srv/devcollab-web/current.next
+sudo mv -Tf /srv/devcollab-web/current.next /srv/devcollab-web/current
+sudo systemctl daemon-reload
+sudo systemd-analyze verify /etc/systemd/system/devcollab.service
+sudo systemd-run --wait --pipe --collect --property=EnvironmentFile=/etc/devcollab/caddy.env \
+    /usr/bin/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+sudo systemctl enable devcollab caddy
+sudo systemctl restart devcollab
+curl -fsS --retry 8 --retry-connrefused http://127.0.0.1:5000/healthz
+sudo systemctl restart caddy
+```
 
-### Analytics index and plan checks
+Health returns HTTP 200 and `{"status":"ok"}` when MongoDB is reachable. Startup failures can be diagnosed using the sanitized stage in `sudo journalctl -u devcollab -n 30 --no-pager` and the [startup guide](AUTH_ATLAS_ACTIVATION.md#diagnose-startup-and-plan-rollback).
 
-Run only against the intended database with an authorized operator. Confirm these index key patterns with `getIndexes()`.
+## 5. Synthetic demo and smoke tests
+
+Register two synthetic users through normal OTP flows with approved inboxes. Create a demo team, accept an invitation, create a project and upload [the synthetic code fixture](../deploy/demo-example.js). Set one review to Approved and another to Changes Requested. Use one approved AI run on the fixture. Add a synthetic outsider to check access isolation. Keep the data representative of actual workflows.
+
+| Check                  | Expected                                                                                                                                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ingress and SPA        | HTTPS certificate valid, HTTP redirects, TCP 5000 unreachable externally, unapproved IP denied, and an approved client can reload `/analytics`.                                                                                                                                 |
+| REST and auth          | `/healthz` is 200, `/api/config/auth` reports both flags true, anonymous `/api/auth/me` is 401, and an unrelated origin receives no CORS permission.                                                                                                                            |
+| Socket.IO and roles    | Approved members receive a live comment or notification. Anonymous clients and outsiders receive no workspace events or records.                                                                                                                                                |
+| Uploads, review and AI | Authorized download matches the fixture after restart. Outsider download is denied. History, notifications and Analytics reflect only the seeded activity.                                                                                                                      |
+| Account management     | Complete password reset and secure email change, verify both notices, reject old REST and socket sessions, then verify the replacement sign-in still has workspace access. Use the [manual checklist](ACCOUNT_MANAGEMENT.md#manual-validation-checklist) with approved inboxes. |
+
+Recorded live checks passed for new-user OTP signup and login, authorized REST and sockets, verified-account workspace access and both flags persisting across restart. The legacy existing-user OTP check was skipped because those test inboxes were inaccessible. The live recovery attempt was interrupted. Password reset completion, email change, notice delivery, live session revocation and workspace access after those changes remain deferred. Prior automated and Atlas rehearsal passes support those flows. The demo does not use the legacy accounts.
+
+### Analytics indexes
+
+Verify these compound keys in the demo database after startup.
 
 | Collection          | Key                                     |
 | ------------------- | --------------------------------------- |
@@ -118,10 +200,45 @@ Run only against the intended database with an authorized operator. Confirm thes
 | `reviewactivities`  | `{ review: 1, createdAt: 1 }`           |
 | `aireviewhistories` | `{ review: 1, createdAt: 1 }`           |
 
-Use a representative, access-approved project and short UTC date range to review a read-only `explain("executionStats")`. Compare the winning plan, keys and documents examined, and returned rows. Also time `GET /api/analytics` for representative users and date ranges, including event lookups and broad scopes. The isolated test verifies index availability and the plan using a hint. It establishes neither an Atlas latency baseline nor production capacity. Project and team totals reflect current access. See the [Analytics metrics guide](ANALYTICS.md) for completion dates, AI run deduplication and the quality heuristic.
+Check `GET /api/analytics` for a member and outsider. Use `explain("executionStats")` on a short UTC date range with approved demo data to inspect the winning plan and documents examined. Existing hinted integration results establish index availability. Measure latency on the target host before judging capacity. [Analytics metrics](ANALYTICS.md)
 
-## Backup and rollback
+## 6. Backup and rollback
 
-Keep database and upload backups encrypted, off the application host and paired by release and timestamp. If managed Atlas backups are unavailable, pause writes while taking a scoped MongoDB archive and the matching upload copy. Record collection counts and upload hashes, then verify recovery in a separate scratch database and directory before relying on it. Reuse the existing verified backup procedure and protect SMTP, JWT, OTP and database secrets separately. Never route the app or send verification emails from a scratch restore. [Atlas backup and restore](https://www.mongodb.com/docs/atlas/backup-restore-cluster/)
+Pause writes and take a matched database and upload backup. Use MongoDB Database Tools from an authorized operator host or the VPS, scoped to the exact new demo SRV endpoint. Stream both backups through `age` using the backup recipient’s **public** key. Keep the private identity off the VPS. Keep checksums and count manifests with the encrypted backup off-host. Check every pipeline’s exit status before marking the backup complete.
 
-For a code or build regression, stop writes, switch both release links back to the last compatible version, keep the current data and security settings, restart and verify health, authentication, sockets and a known upload. A build that depended on original absolute upload paths may be incompatible after a host move. Test it or roll forward. Restore database and uploads as a matched pair only after approval for the data-loss window and successful scratch verification. Confirm the runtime user and upload directory before bringing the service back. Defer removing any temporary Atlas user or synthetic fixture until exact targets and effects are approved.
+```bash
+set -euo pipefail
+umask 077
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+AGE_RECIPIENT=REPLACE_WITH_PUBLIC_AGE_RECIPIENT
+test -n "$DEMO_ATLAS_HOST"
+sudo systemctl stop devcollab
+mongodump --uri="mongodb+srv://$DEMO_ATLAS_HOST/devcollab_demo?authSource=admin" \
+    --username devcollab_demo_backup --archive --gzip |
+    age -r "$AGE_RECIPIENT" -o "$stamp.database.archive.gz.age"
+sudo tar -C /srv/devcollab-data -cf - uploads |
+    age -r "$AGE_RECIPIENT" -o "$stamp.uploads.tar.age"
+sha256sum "$stamp.database.archive.gz.age" "$stamp.uploads.tar.age" > "$stamp.sha256"
+sudo systemctl start devcollab
+```
+
+The MongoDB Tools prompt reads the password privately. Reuse the verified secure backup prompt procedure if terminal input is unavailable. If any backup step fails, recover the paused service and retain the incomplete ciphertext separately. Verify recovery on a separate writable **local scratch** MongoDB instance with an empty restore namespace. Set `SCRATCH_UPLOAD_DIR` to a new directory in encrypted scratch storage. Use the same `stamp` recorded at backup time and compare restored document counts, indexes and upload hashes.
+
+```bash
+set -euo pipefail
+sha256sum -c "$stamp.sha256"
+test -n "$SCRATCH_MONGO_PORT"
+age -d -i "$AGE_IDENTITY" "$stamp.database.archive.gz.age" |
+    mongorestore --uri="mongodb://127.0.0.1:$SCRATCH_MONGO_PORT" --archive --gzip --stopOnError \
+        --nsInclude='devcollab_demo.*' --nsFrom='devcollab_demo.*' --nsTo='devcollab_demo_restore_check.*'
+mkdir -m 700 "$SCRATCH_UPLOAD_DIR"
+age -d -i "$AGE_IDENTITY" "$stamp.uploads.tar.age" | tar -xf - -C "$SCRATCH_UPLOAD_DIR"
+```
+
+Set `SCRATCH_MONGO_PORT` to the dedicated scratch instance’s loopback port. Verify its identity and confirm the destination database has no collections before restoring. Keep the scratch database disconnected from application services. [Atlas backup options](https://www.mongodb.com/docs/atlas/backup-restore-cluster/) · [MongoDB restore](https://www.mongodb.com/docs/database-tools/mongorestore/)
+
+For a code rollback, stop the backend, repoint both current links to the last verified compatible versions, restart, and check health, auth, sockets and one known upload. Preserve active data and secrets. A data rollback requires separate approval of the data-loss window and a verified matched restore of MongoDB and uploads.
+
+## Public release gates
+
+Keep private ingress until host smoke tests and off-host recovery pass. Before accepting public signups, settle the supported account-deletion procedure for real users, verify the deferred live account-management flows, and set an upload and Gemini usage budget. Profile currently presents account deletion as unavailable, although a protected backend endpoint exists. Existing controls enforce per-file limits, same-file AI locking and authentication throttles. Workspace-wide daily upload and Gemini quotas, failover and fully serialized workspace deletion remain outside this release. Deploy the vetted demo artwork while the original image’s redistribution rights remain unconfirmed.

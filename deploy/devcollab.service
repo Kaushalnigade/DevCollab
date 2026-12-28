@@ -1,0 +1,26 @@
+[Unit]
+Description=DevCollab private demo backend
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/srv/devcollab-data/uploads
+ConditionPathIsMountPoint=/srv/devcollab-data
+
+[Service]
+Type=simple
+User=devcollab
+Group=devcollab
+WorkingDirectory=/opt/devcollab/current/backend
+EnvironmentFile=/etc/devcollab/backend.env
+ExecStartPre=/usr/local/bin/node /opt/devcollab/current/deploy/check-demo-config.cjs
+ExecStart=/usr/local/bin/node server.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/devcollab-data/uploads
+
+[Install]
+WantedBy=multi-user.target
